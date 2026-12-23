@@ -512,14 +512,14 @@ export function createDraftSession<T>(options: DraftSessionOptions<T>): DraftSes
 
 export function draftBannerHtml(opts: { savedAt?: number; serverChanged?: boolean; discardBtnId: string }): string {
   const timeText = opts.savedAt ? ` (${esc(formatRelativeTimeJa(new Date(opts.savedAt).toISOString()))})` : '';
-  const staleNote = opts.serverChanged ? ' サーバー上で新しい更新があります。' : '';
+  const staleNote = opts.serverChanged ? ' The server has newer updates.' : '';
   return `
     <div class="draft-restored-banner" role="status">
       <div class="draft-restored-text">
         <span class="draft-restored-icon">${ICONS.clock}</span>
-        <span>下書きを復元しました${timeText}${esc(staleNote)}</span>
+        <span>Draft restored${timeText}${esc(staleNote)}</span>
       </div>
-      <button type="button" class="btn btn-xs" id="${esc(opts.discardBtnId)}">破棄して最新に戻す</button>
+      <button type="button" class="btn btn-xs" id="${esc(opts.discardBtnId)}">Discard and load latest</button>
     </div>
   `;
 }
@@ -531,7 +531,7 @@ export function draftStatusHtml(id: string): string {
 export function setDraftStatus(el: DraftStatusTarget | null, status: 'idle' | 'saved'): void {
   if (!el) return;
   if (status === 'saved') {
-    el.innerHTML = `${ICONS.check} <span>下書き保存済み</span>`;
+    el.innerHTML = `${ICONS.check} <span>Draft saved</span>`;
     el.classList.add('is-visible');
   } else {
     el.innerHTML = '';

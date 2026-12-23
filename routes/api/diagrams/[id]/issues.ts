@@ -11,10 +11,10 @@ export const GET = defineHandler(async (c) => {
   const { env, url } = apiContext(c);
   const { denied, user } = requireAuth(c.get('currentUser'));
   if (denied) return denied;
-  if (!diagramsEnabled(env) || user.link) return error('図が見つかりません', 404);
+  if (!diagramsEnabled(env) || user.link) return error('Diagram not found', 404);
   const id = rawParam(c, 'id');
   const access = await diagramAccess(env.DB, id, user.id);
-  if (!access || access.archived_at) return error('図が見つかりません', 404);
+  if (!access || access.archived_at) return error('Diagram not found', 404);
   return json(await diagramLinks(env.DB, id, user.id, url.searchParams), 200, { 'Cache-Control': 'private, no-store' });
 });
 

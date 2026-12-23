@@ -43,9 +43,9 @@ export const POST = defineHandler(async (c) => {
     !('anchor_id' in body) ||
     typeof body.anchor_id !== 'string'
   )
-    return error('指摘の入力を確認してください', 422);
+    return error('Please check the thread input', 422);
   const text = reviewText(body.body);
-  if (!text) return error('指摘は1〜10000文字で指定してください', 422);
+  if (!text) return error('Thread comment must be between 1 and 10,000 characters', 422);
   const thread = 't_' + user.id + '_' + key;
   const first = 'm_' + thread;
   const existing = await env.DB.prepare(
@@ -56,7 +56,7 @@ export const POST = defineHandler(async (c) => {
   if (existing)
     return existing.diagram_id === id && existing.anchor_id === body.anchor_id && existing.rev === body.rev && existing.body === text
       ? json({ thread_id: thread }, 200)
-      : error('異なる内容に同じ操作IDを使えません', 409);
+      : error('Cannot reuse the same idempotency key for different content', 409);
   const db = env.DB;
   const [insert, reply] = await db.batch([
     db
@@ -83,7 +83,7 @@ export const POST = defineHandler(async (c) => {
       )
       .bind(thread, id, body.anchor_id, body.rev, first, text)
       .first();
-    return match ? json({ thread_id: thread }) : error('指定された版や対象を確認できません', 409);
+    return match ? json({ thread_id: thread }) : error('Could not verify the specified version or target', 409);
   }
   return json({ thread_id: thread }, 201);
 });

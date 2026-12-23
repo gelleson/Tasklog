@@ -48,7 +48,7 @@ export async function findUpdate(
   if (!response.ok) throw new Error('Registry unavailable');
   const { versions } = await response.json<{ versions: Record<string, unknown> }>();
   const newer = Object.keys(versions).filter((v) => isUpgrade(current, v));
-  if (approved !== undefined && !newer.includes(approved)) throw new Error('承認した版が公開されていません');
+  if (approved !== undefined && !newer.includes(approved)) throw new Error('The approved release is not published');
   // Newest first. A newer release can require an intermediate one.
   let unavailable: unknown;
   for (const version of approved ? [approved] : newer.sort((a, b) => (isUpgrade(a, b) ? 1 : -1))) {

@@ -8,24 +8,24 @@ import { configPath, loadConfig, removeConfig, resolveSettings, saveConfig } fro
 import type { Io } from './io.ts';
 
 const HELP = [
-  '接続先の Tasklog と API キーを設定します。',
+  'Configure the Tasklog server URL and API key.',
   '',
-  '使い方:',
-  '  tasklog auth login [--url <URL>] [--with-token] [--project <キー>]',
+  'Usage:',
+  '  tasklog auth login [--url <URL>] [--with-token] [--project <key>]',
   '  tasklog auth status',
   '  tasklog auth logout',
   '',
-  'login のオプション:',
-  '  --url <URL>        Tasklog の URL（例: https://tasklog.example.com）',
-  '  --with-token       API キーを標準入力から読み込む（例: tasklog auth login --url <URL> --with-token < key.txt）',
-  '  --project <キー>   -p を省略したときに使うプロジェクト',
+  'login options:',
+  '  --url <URL>        Tasklog URL (e.g. https://tasklog.example.com)',
+  '  --with-token       Read the API key from stdin (e.g. tasklog auth login --url <URL> --with-token < key.txt)',
+  '  --project <key>    Default project to use when -p is omitted',
   '',
-  '端末から --with-token なしで login すると、ブラウザで許可して API キーを発行します。',
-  'API キーは画面右上のメニュー「個人設定・APIキー」で確認できます。',
-  '環境変数 TASKLOG_URL / TASKLOG_API_KEY / TASKLOG_PROJECT を設定している場合は、そちらが優先されます。',
+  'Running login interactively without --with-token opens your browser to approve access and issue an API key.',
+  'You can find your API key under "Personal Settings / API Keys" in the top-right menu.',
+  'Environment variables TASKLOG_URL, TASKLOG_API_KEY, and TASKLOG_PROJECT take precedence over saved values.',
 ].join('\n');
 
-const EXPIRED = '時間切れです。もう一度 tasklog auth login を実行してください';
+const EXPIRED = 'Timed out. Please run tasklog auth login again';
 const START_TIMEOUT_MS = 30_000;
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -82,12 +82,12 @@ async function pollLogin(transport: Transport, io: Io, started: Started, startMo
     }
     const answer = v.safeParse(Collected, rawAnswer);
     if (remainingMs() <= 0) return { failed: EXPIRED };
-    if (!answer.success) return { failed: 'サーバーから正しい認証応答を受け取れませんでした' };
+    if (!answer.success) return { failed: 'Received an invalid authentication response from the server' };
     const { status, api_key, expires_at } = answer.output;
     if (status === 'approved') {
-      return api_key ? { apiKey: api_key, expiresAt: expires_at } : { failed: 'サーバーから正しい認証応答を受け取れませんでした' };
+      return api_key ? { apiKey: api_key, expiresAt: expires_at } : { failed: 'Received an invalid authentication response from the server' };
     }
-    if (status === 'denied') return { failed: 'ブラウザで拒否されました' };
+    if (status === 'denied') return { failed: 'Authorization was denied in the browser' };
     if (status === 'expired') return { failed: EXPIRED };
   }
 }
@@ -109,7 +109,7 @@ async function browserLogin(url: string, io: Io): Promise<BrowserLogin> {
     throw err;
   }
   const parsed = v.safeParse(Started, rawStarted);
-  if (!parsed.success) return { failed: 'サーバーから正しいログイン開始応答を受け取れませんでした' };
+  if (!parsed.success) return { failed: 'Received an invalid login start response from the server' };
   const started = parsed.output;
   // Measure both monotonic and wall time from when the server answered so system suspend cannot stretch the deadline.
   const startMono = io.now();
@@ -119,7 +119,7 @@ async function browserLogin(url: string, io: Io): Promise<BrowserLogin> {
   try {
     target = new URL(started.verification_path, `${url}/`);
   } catch {
-    return { failed: 'サーバーが不正な確認先 URL を返したため、中止しました' };
+    return { failed: 'Aborted because the server returned an invalid verification URL' };
   }
   if (
     target.origin !== new URL(url).origin ||
@@ -129,11 +129,11 @@ async function browserLogin(url: string, io: Io): Promise<BrowserLogin> {
     target.password ||
     target.hash
   ) {
-    return { failed: 'サーバーが不正な確認先 URL を返したため、中止しました' };
+    return { failed: 'Aborted because the server returned an invalid verification URL' };
   }
-  io.err('ブラウザで次の URL を開き、表示された確認コードが一致することを確かめて許可してください。');
+  io.err('Open the following URL in your browser, verify the confirmation code matches, and approve access.');
   io.err(`  ${target.href}`);
-  io.err(`確認コード: ${started.user_code}`);
+  io.err(`Verification code: ${started.user_code}`);
   if (!io.env.SSH_CONNECTION && !io.env.SSH_TTY) await io.openBrowser(target.href);
   return pollLogin(transport, io, started, startMono, startWall);
 }
@@ -143,8 +143,8 @@ async function login(argv: readonly string[], io: Io): Promise<number> {
   const saved = loadConfig(io.env);
 
   let url = flagValue(parsed, 'url') ?? io.env.TASKLOG_URL ?? saved.url;
-  if (!url && io.interactive) url = (await io.ask('Tasklog の URL: ')).trim();
-  if (!url) throw new UsageError('--url で Tasklog の URL を指定してください');
+  if (!url && io.interactive) url = (await io.ask('Tasklog URL: ')).trim();
+  if (!url) throw new UsageError('Specify the Tasklog URL with --url');
   if (!/^https?:\/\//.test(url)) url = `https://${url}`;
   url = url.replace(/\/+$/, '');
 
@@ -156,53 +156,53 @@ async function login(argv: readonly string[], io: Io): Promise<number> {
     try {
       parsedUrl = new URL(url);
     } catch {
-      throw new UsageError(`Tasklog の URL が正しくありません: ${url}`);
+      throw new UsageError(`Invalid Tasklog URL: ${url}`);
     }
     if (parsedUrl.protocol === 'http:' && !LOOPBACK_HOSTS.has(parsedUrl.hostname)) {
-      io.err('この接続は暗号化されません。API キーが盗聴されるおそれがあります');
+      io.err('This connection is unencrypted. Your API key may be intercepted.');
     }
     const result = await browserLogin(url, io);
     if ('failed' in result) {
-      io.err(`エラー: ${result.failed}`);
+      io.err(`Error: ${result.failed}`);
       return 1;
     }
     if ('unsupported' in result) {
-      io.err('この Tasklog はブラウザでのログインに対応していません。API キーを入力してください');
-      apiKey = (await io.ask('API キー（入力は表示されません）: ', true)).trim();
+      io.err('This Tasklog server does not support browser login. Please enter your API key.');
+      apiKey = (await io.ask('API key (input is hidden): ', true)).trim();
     } else {
       ({ apiKey, expiresAt } = result);
     }
-  } else throw new UsageError('端末以外から実行するときは --with-token を付けて、API キーを標準入力から渡してください');
-  if (!apiKey) throw new UsageError('API キーが空です');
+  } else throw new UsageError('When running non-interactively, pass --with-token and provide the API key via stdin');
+  if (!apiKey) throw new UsageError('API key is empty');
 
   const me = await send(io.connect({ url, apiKey }), { method: 'GET', path: '/api/auth/me', query: {} }, Me);
-  if (!me.user) throw new UsageError('API キーが正しくありません。画面右上のメニュー「個人設定・APIキー」で確認してください');
+  if (!me.user) throw new UsageError('Invalid API key. Check "Personal Settings / API Keys" in the top-right menu');
 
   // Approving in the browser can take minutes, and another login may have saved meanwhile. Its project is kept when
   // it is for this server. There is no lock; as in tasklog 2.2, the last one to save wins.
   const latest = loadConfig(io.env);
   saveConfig(io.env, { url, apiKey, project: flagValue(parsed, 'project') ?? (latest.url === url ? latest : saved).project });
-  io.out(`${url} に ${me.user.name}（${me.user.user_id}）としてログインしました`);
-  io.out(`設定を保存しました: ${configPath(io.env)}`);
-  if (expiresAt) io.out(`API キーの有効期限: ${expiresAt.slice(0, 10)}`);
+  io.out(`Logged in to ${url} as ${me.user.name} (${me.user.user_id})`);
+  io.out(`Saved configuration to: ${configPath(io.env)}`);
+  if (expiresAt) io.out(`API key expires on: ${expiresAt.slice(0, 10)}`);
   return 0;
 }
 
 async function status(io: Io): Promise<number> {
   const { url, apiKey, project } = resolveSettings(io.env);
   if (!url || !apiKey) {
-    io.err('ログインしていません。tasklog auth login を実行してください');
+    io.err('Not logged in. Run tasklog auth login');
     return 1;
   }
   const me = await send(io.connect({ url, apiKey }), { method: 'GET', path: '/api/auth/me', query: {} }, Me);
   io.out(`URL: ${url}`);
-  io.out(`API キー: ${maskKey(apiKey)}（${io.env.TASKLOG_API_KEY ? '環境変数 TASKLOG_API_KEY' : configPath(io.env)}）`);
-  if (project) io.out(`既定のプロジェクト: ${project}`);
+  io.out(`API key: ${maskKey(apiKey)} (${io.env.TASKLOG_API_KEY ? 'TASKLOG_API_KEY env var' : configPath(io.env)})`);
+  if (project) io.out(`Default project: ${project}`);
   if (!me.user) {
-    io.err('この API キーでは認証できません');
+    io.err('Cannot authenticate with this API key');
     return 1;
   }
-  io.out(`ユーザー: ${me.user.name}（${me.user.user_id}、${me.user.role}）`);
+  io.out(`User: ${me.user.name} (${me.user.user_id}, ${me.user.role})`);
   return 0;
 }
 
@@ -213,11 +213,11 @@ export async function auth(argv: readonly string[], io: Io): Promise<number> {
   if (action === 'status') return status(io);
   if (action === 'logout') {
     removeConfig(io.env);
-    io.out('保存した接続先と API キーを削除しました');
+    io.out('Removed saved server URL and API key');
     return 0;
   }
   if (action !== undefined && action !== 'login' && action !== '--help' && action !== '-h') {
-    throw new UsageError(`不明なサブコマンドです: auth ${action}。login / status / logout のいずれかを指定してください`);
+    throw new UsageError(`Unknown subcommand: auth ${action}. Specify one of login / status / logout`);
   }
   io.out(HELP);
   return 0;

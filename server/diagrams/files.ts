@@ -30,7 +30,7 @@ export async function uploadBlob(ctx: DiagramContext) {
   const digest = url.searchParams.get('sha256') ?? '';
   const blob = blobId(purpose, digest);
   const bytes = await uploadBytes(request, purpose);
-  if ((await sha256(bytes)) !== digest) return invalid('送信した内容と SHA-256 が一致しません');
+  if ((await sha256(bytes)) !== digest) return invalid('Uploaded content does not match its SHA-256 digest');
   const token = await receipt(user.id, 'diagram.upload', key, [id, blob]);
   const prior = await priorResult<{ blob_id: string }>(env.DB, token);
   if (prior) return json(prior, 201);
@@ -100,12 +100,12 @@ export async function setRevisionPreview(ctx: DiagramContext) {
   const prior = await priorResult<{ rev: number }>(env.DB, token);
   if (prior) return json(prior);
   const revision = await requireRevision(env.DB, id, rev);
-  if (!revision.preview_pending || revision.room_seq !== seq) throw new DiagramError('この版のプレビューは確定できません', 409, 'CONFLICT');
+  if (!revision.preview_pending || revision.room_seq !== seq) throw new DiagramError('The preview for this revision cannot be finalized', 409, 'CONFLICT');
   if (body.source_sha256 === undefined || body.source_sha256 !== revision.sha256) return invalid();
   if (!files) await validateGrants(env.DB, id, user.id, [manifest]);
   const before = await readManifest(env.STORAGE, revision);
   const next = manifestValue(await revisionBytes(env.STORAGE, id, manifest, files));
-  if (next.import || pageGeometry(before) !== pageGeometry(next)) return invalid('プレビューのページまたは座標が変更されています');
+  if (next.import || pageGeometry(before) !== pageGeometry(next)) return invalid('Preview pages or coordinates have changed');
   if (!files) await validateGrants(env.DB, id, user.id, previewIds(next.pages));
   const previews = await checkPreviews(env.STORAGE, id, next.pages, false, files);
   if (files) await storeBundle(env.STORAGE, id, files, [manifest, ...previews]);

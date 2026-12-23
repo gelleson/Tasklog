@@ -15,7 +15,7 @@ const LOGIN_ACCOUNT_LIMIT = 10;
 const LOGIN_ACCOUNT_TOTAL_LIMIT = 100;
 // The longest email address mail can be delivered to.
 const MAX_LOGIN_LENGTH = 254;
-const LOGIN_RATE_LIMITED_MSG = 'ログイン試行が多すぎます。しばらく待ってから再試行してください。';
+const LOGIN_RATE_LIMITED_MSG = 'Too many login attempts. Please wait a moment and try again.';
 
 /**
  * The password step. A user with two-step verification on gets `{ mfa_required, mfa_token }` and no
@@ -29,8 +29,8 @@ export const POST = defineHandler(async (c) => {
     .trim()
     .toLowerCase();
   const password = String(body.password || '');
-  if (!login || !password) return error('メールアドレスとパスワードを入力してください', 400);
-  if (login.length > MAX_LOGIN_LENGTH) return error('メールアドレスまたはパスワードが正しくありません', 401);
+  if (!login || !password) return error('Please enter your email address and password', 400);
+  if (login.length > MAX_LOGIN_LENGTH) return error('Invalid email address or password', 401);
 
   const ip = clientRateKey(c.req.raw);
   const acctKey = `login:acct:${ip}:${login}`;
@@ -65,21 +65,21 @@ export const POST = defineHandler(async (c) => {
       .get()) ?? null;
   const passwordOk = await verifyPassword(password, row?.password_hash);
   if (!row || !passwordOk) {
-    await recordAuditLog(c.env.DB, { user: row, action: 'ログイン失敗', category: 'auth', target: login, request: c.req.raw });
-    return error('メールアドレスまたはパスワードが正しくありません', 401);
+    await recordAuditLog(c.env.DB, { user: row, action: 'Login failed', category: 'auth', target: login, request: c.req.raw });
+    return error('Invalid email address or password', 401);
   }
   await refundRateLimits(c.env.DB, taken);
   await clearRateLimits(c.env.DB, [acctKey]);
   if (row.status === 'pending') {
-    return error('スペース管理者の承認待ちのため、まだログインできません。', 403, 'PENDING_APPROVAL');
+    return error('Your account is awaiting Space Admin approval and cannot log in yet.', 403, 'PENDING_APPROVAL');
   }
   if (row.status === 'suspended') {
-    return error('このアカウントは停止されています。スペース管理者に確認してください。', 403, 'ACCOUNT_SUSPENDED');
+    return error('This account has been suspended. Please contact a Space Admin.', 403, 'ACCOUNT_SUSPENDED');
   }
   if (passwordSignInBlocked(await accountPolicy(c.env.DB), row.role)) {
     await recordAuditLog(c.env.DB, {
       user: row,
-      action: 'ログイン失敗',
+      action: 'Login failed',
       category: 'auth',
       target: login,
       details: { reason: 'sso_required' },
@@ -99,7 +99,7 @@ export const POST = defineHandler(async (c) => {
   const session = await createSession(c.env.DB, row.id);
   await recordAuditLog(c.env.DB, {
     user: row,
-    action: 'ログイン成功',
+    action: 'Login succeeded',
     category: 'auth',
     target: login,
     details: { method: 'password' },

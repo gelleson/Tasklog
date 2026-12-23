@@ -13,7 +13,7 @@ export type DiagramHandler = (context: DiagramContext) => Promise<Response>;
 /** All routes remain behind the existing API middleware and its session, origin and role checks. */
 export async function diagramRoute(c: CloudContext, guard: AuthGuard, handler: DiagramHandler): Promise<Response> {
   if (guard.denied) return guard.denied;
-  if (guard.user.link || !diagramsEnabled(c.env)) return error('図が見つかりません', 404, 'NOT_FOUND');
+  if (guard.user.link || !diagramsEnabled(c.env)) return error('Diagram not found', 404, 'NOT_FOUND');
   try {
     const params = c.req.param();
     const key = c.req.method === 'GET' ? '' : requestId(c.req.raw);
@@ -36,7 +36,7 @@ export async function inputBody(ctx: DiagramContext): Promise<Record<string, unk
 export function numberParam(value: unknown, allowZero = false): number {
   if (typeof value === 'string' && /^\d+$/.test(value)) value = Number(value);
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < (allowZero ? 0 : 1))
-    return invalid('数値の指定が正しくありません');
+    return invalid('Invalid numeric value');
   return value;
 }
 export function pageSize(url: URL) {
@@ -44,6 +44,6 @@ export function pageSize(url: URL) {
 }
 export function nameField(value: unknown) {
   if (typeof value !== 'string' || !value.trim() || Array.from(value.trim()).length > 200 || value.includes('\u0000'))
-    return invalid('名前は1文字以上200文字以内で指定してください');
+    return invalid('Name must be between 1 and 200 characters');
   return value.trim();
 }

@@ -17,7 +17,7 @@ export interface AuditSource {
 export interface AuditEntry {
   category: AuditCategory;
   action: string | ((source: AuditSource) => string);
-  /** A readable name for what changed, such as `TASK-12` or `TASK / メンバー #3`, never a URL. */
+  /** A readable name for what changed, such as `TASK-12` or `TASK / Member #3`, never a URL. */
   target: (source: AuditSource) => string;
   /** The handler consumes the request body, so the middleware keeps a copy only for the entries that set this. */
   readsBody?: true;
@@ -81,16 +81,16 @@ const proj = (action: AuditEntry['action'], target = projectOf, readsBody?: true
 const issueEntry = (action: AuditEntry['action'], target = issueOf): AuditEntry => ({ category: 'issue', action, target });
 
 const PROJECT_SETTINGS: [string, string, string, string, string][] = [
-  ['categories', 'カテゴリーを追加', 'カテゴリーを削除', 'カテゴリー', 'category'],
-  ['custom-fields', 'カスタム属性を追加', 'カスタム属性を削除', 'カスタム属性', 'customField'],
-  ['issue-types', '種別を追加', '種別を削除', '種別', 'issueType'],
-  ['statuses', '状態を追加', '状態を削除', '状態', 'status'],
-  ['milestones', 'マイルストーンを追加', 'マイルストーンを削除', 'マイルストーン', 'milestone'],
-  ['templates', '課題テンプレートを追加', '課題テンプレートを削除', 'テンプレート', 'template'],
+  ['categories', 'Add category', 'Delete category', 'Category', 'category'],
+  ['custom-fields', 'Add custom field', 'Delete custom field', 'Custom field', 'customField'],
+  ['issue-types', 'Add issue type', 'Delete issue type', 'Issue type', 'issueType'],
+  ['statuses', 'Add status', 'Delete status', 'Status', 'status'],
+  ['milestones', 'Add milestone', 'Delete milestone', 'Milestone', 'milestone'],
+  ['templates', 'Add issue template', 'Delete issue template', 'Template', 'template'],
 ];
 
-const projectUpdated = proj('プロジェクト設定を更新');
-const projectDeleted = proj('プロジェクトを削除');
+const projectUpdated = proj('Update project settings');
+const projectDeleted = proj('Delete project');
 
 /**
  * The audit log entry of every state-changing API route that does not record its own, keyed by `METHOD pattern`
@@ -100,60 +100,60 @@ const projectDeleted = proj('プロジェクトを削除');
  * listed here nor exempt below.
  */
 export const AUDIT_ROUTES: Readonly<Partial<Record<string, AuditEntry>>> = {
-  'POST /api/diagrams': proj('図を作成', (s) => numbered('図', s.params.id ?? s.result?.diagram?.id)),
-  'POST /api/diagrams/compose': proj('図を作成', (s) => numbered('図', s.result?.diagram?.id)),
-  'POST /api/diagrams/:id/content': proj('図の版を保存', (s) => numbered('図', s.params.id)),
-  'PATCH /api/diagrams/:id': proj('図の設定を更新', (s) => numbered('図', s.params.id ?? s.result?.diagram?.id)),
-  'POST /api/diagrams/:id/anchors': proj('図にアンカーを追加', (s) => numbered('図', s.params.id ?? s.result?.diagram?.id)),
-  'POST /api/diagrams/:id/blobs': proj('図のデータを保存', (s) => numbered('図', s.params.id ?? s.result?.diagram?.id)),
-  'POST /api/diagrams/:id/copy': proj('図を複製', (s) => numbered('図', s.params.id ?? s.result?.diagram?.id)),
-  'POST /api/diagrams/:id/preview': proj('図のプレビューを確定', (s) => numbered('図', s.params.id ?? s.result?.diagram?.id)),
-  'POST /api/diagrams/:id/restore': proj('図の版を復元', (s) => numbered('図', s.params.id ?? s.result?.diagram?.id)),
+  'POST /api/diagrams': proj('Create diagram', (s) => numbered('Diagram', s.params.id ?? s.result?.diagram?.id)),
+  'POST /api/diagrams/compose': proj('Create diagram', (s) => numbered('Diagram', s.result?.diagram?.id)),
+  'POST /api/diagrams/:id/content': proj('Save diagram revision', (s) => numbered('Diagram', s.params.id)),
+  'PATCH /api/diagrams/:id': proj('Update diagram settings', (s) => numbered('Diagram', s.params.id ?? s.result?.diagram?.id)),
+  'POST /api/diagrams/:id/anchors': proj('Add diagram anchor', (s) => numbered('Diagram', s.params.id ?? s.result?.diagram?.id)),
+  'POST /api/diagrams/:id/blobs': proj('Save diagram data', (s) => numbered('Diagram', s.params.id ?? s.result?.diagram?.id)),
+  'POST /api/diagrams/:id/copy': proj('Copy diagram', (s) => numbered('Diagram', s.params.id ?? s.result?.diagram?.id)),
+  'POST /api/diagrams/:id/preview': proj('Finalize diagram preview', (s) => numbered('Diagram', s.params.id ?? s.result?.diagram?.id)),
+  'POST /api/diagrams/:id/restore': proj('Restore diagram revision', (s) => numbered('Diagram', s.params.id ?? s.result?.diagram?.id)),
   'PUT /api/diagrams/:id/revisions/:rev/votes/:anchor': proj(
-    '図の投票を更新',
-    (s) => `${numbered('図', s.params.id)} / ${numbered('版', s.params.rev)} / ${numbered('アンカー', s.params.anchor)}`
+    'Update diagram vote',
+    (s) => `${numbered('Diagram', s.params.id)} / ${numbered('Rev', s.params.rev)} / ${numbered('Anchor', s.params.anchor)}`
   ),
-  'POST /api/diagrams/:id/revisions': proj('図の版を保存', (s) => numbered('図', s.params.id ?? s.result?.diagram?.id)),
-  'PATCH /api/diagram-spaces/:id': proj('図スペースの所有者を更新', (s) => numbered('図スペース', s.params.id)),
-  'POST /api/diagram-spaces': proj('共有スペースを作成', (s) => numbered('図スペース', s.result?.space?.id)),
+  'POST /api/diagrams/:id/revisions': proj('Save diagram revision', (s) => numbered('Diagram', s.params.id ?? s.result?.diagram?.id)),
+  'PATCH /api/diagram-spaces/:id': proj('Update diagram space owner', (s) => numbered('Diagram space', s.params.id)),
+  'POST /api/diagram-spaces': proj('Create shared diagram space', (s) => numbered('Diagram space', s.result?.space?.id)),
   'PUT /api/diagram-spaces/:id/members/:userId': proj(
-    '図のメンバー権限を更新',
-    (s) => `${numbered('図スペース', s.params.id)} / ${numbered('メンバー', s.params.userId)}`
+    'Update diagram member role',
+    (s) => `${numbered('Diagram space', s.params.id)} / ${numbered('Member', s.params.userId)}`
   ),
   'DELETE /api/diagram-spaces/:id/members/:userId': proj(
-    '図のメンバー権限を削除',
-    (s) => `${numbered('図スペース', s.params.id)} / ${numbered('メンバー', s.params.userId)}`
+    'Remove diagram member role',
+    (s) => `${numbered('Diagram space', s.params.id)} / ${numbered('Member', s.params.userId)}`
   ),
-  'POST /api/diagrams/:id/public-crops': proj('図の固定範囲を共有する', (s) => numbered('図', s.params.id)),
-  'DELETE /api/diagrams/:id/public-crops/:cropId': proj('図の公開範囲を取り消す', (s) => numbered('図', s.params.id)),
-  'POST /api/diagrams/:id/issues': issueEntry('図から課題を追加'),
-  'POST /api/diagrams/:id/links': proj('図に課題を関連付ける', (s) => numbered('図', s.params.id)),
-  'PATCH /api/diagrams/:id/links/:link': proj('図と課題の関連位置を再指定する', (s) => numbered('図', s.params.id)),
-  'DELETE /api/diagrams/:id/links/:link': proj('図の関連付けを解除する', (s) => numbered('図', s.params.id)),
-  'POST /api/diagrams/:id/threads': proj('図に指摘を付ける', (s) => numbered('図', s.params.id)),
-  'POST /api/diagrams/:id/threads/:thread/messages': proj('図の指摘に返信する', (s) => numbered('図', s.params.id)),
-  'PATCH /api/diagrams/:id/threads/:thread': proj('図の指摘状態を更新する', (s) => numbered('図', s.params.id)),
+  'POST /api/diagrams/:id/public-crops': proj('Share fixed diagram region', (s) => numbered('Diagram', s.params.id)),
+  'DELETE /api/diagrams/:id/public-crops/:cropId': proj('Revoke shared diagram region', (s) => numbered('Diagram', s.params.id)),
+  'POST /api/diagrams/:id/issues': issueEntry('Add issue from diagram'),
+  'POST /api/diagrams/:id/links': proj('Link issue to diagram', (s) => numbered('Diagram', s.params.id)),
+  'PATCH /api/diagrams/:id/links/:link': proj('Update diagram issue link anchor', (s) => numbered('Diagram', s.params.id)),
+  'DELETE /api/diagrams/:id/links/:link': proj('Unlink issue from diagram', (s) => numbered('Diagram', s.params.id)),
+  'POST /api/diagrams/:id/threads': proj('Add diagram review comment', (s) => numbered('Diagram', s.params.id)),
+  'POST /api/diagrams/:id/threads/:thread/messages': proj('Reply to diagram review comment', (s) => numbered('Diagram', s.params.id)),
+  'PATCH /api/diagrams/:id/threads/:thread': proj('Update diagram review thread status', (s) => numbered('Diagram', s.params.id)),
 
   'POST /api/connector/grants': {
     category: 'auth',
-    action: (s) => (s.result?.decision === 'allow' ? 'AI 連携を許可' : 'AI 連携を拒否'),
+    action: (s) => (s.result?.decision === 'allow' ? 'Allow AI connection' : 'Deny AI connection'),
     target: (s) => text(s.result?.client),
   },
-  'PATCH /api/connector/grants/:id': { category: 'auth', action: 'AI 連携の対象を変更', target: (s) => numbered('接続', s.params.id) },
-  'DELETE /api/connector/grants/:id': { category: 'auth', action: 'AI 連携を解除', target: (s) => numbered('接続', s.params.id) },
-  'POST /api/projects': proj('プロジェクトを作成'),
+  'PATCH /api/connector/grants/:id': { category: 'auth', action: 'Update AI connection scope', target: (s) => numbered('Connection', s.params.id) },
+  'DELETE /api/connector/grants/:id': { category: 'auth', action: 'Revoke AI connection', target: (s) => numbered('Connection', s.params.id) },
+  'POST /api/projects': proj('Create project'),
   'PATCH /api/projects/:key': projectUpdated,
   'DELETE /api/projects/:key': projectDeleted,
   // The catch-all forwards `/api/projects/:key/` (trailing slash) to the project handlers and answers 404 otherwise.
   'PATCH /api/projects/:key/*': projectUpdated,
   'DELETE /api/projects/:key/*': projectDeleted,
   'POST /api/projects/:key/members': proj(
-    (s) => (s.body.team_id === undefined ? 'プロジェクトメンバーを追加' : 'チームのメンバーをプロジェクトに追加'),
+    (s) => (s.body.team_id === undefined ? 'Add project member' : 'Add team members to project'),
     (s) =>
-      inProject(s, s.body.team_id === undefined ? numbered('メンバー', s.body.user_id) : named('チーム', s.result?.team, s.body.team_id)),
+      inProject(s, s.body.team_id === undefined ? numbered('Member', s.body.user_id) : named('Team', s.result?.team, s.body.team_id)),
     true
   ),
-  'DELETE /api/projects/:key/members/:id': proj('プロジェクトメンバーを削除', (s) => inProject(s, numbered('メンバー', s.params.id))),
+  'DELETE /api/projects/:key/members/:id': proj('Remove project member', (s) => inProject(s, numbered('Member', s.params.id))),
   ...Object.fromEntries(
     PROJECT_SETTINGS.flatMap(([slug, addAction, delAction, label, field]) => [
       [`POST /api/projects/:key/${slug}`, settingAdded(addAction, label, field)],
@@ -161,190 +161,190 @@ export const AUDIT_ROUTES: Readonly<Partial<Record<string, AuditEntry>>> = {
     ])
   ),
 
-  'PATCH /api/projects/:key/statuses/:id': settingUpdated('状態を更新', '状態', 'status'),
-  'PATCH /api/projects/:key/categories/:id': settingUpdated('カテゴリーを更新', 'カテゴリー', 'category'),
-  'PUT /api/projects/:key/statuses/order': proj('状態を並べ替え'),
-  'PUT /api/projects/:key/categories/order': proj('カテゴリーを並べ替え'),
-  'POST /api/projects/:key/shares': proj('プロジェクト共有リンクを作成', (s) => inProject(s, numbered('共有リンク', s.result?.link?.id))),
-  'DELETE /api/projects/:key/shares/:id': proj('プロジェクト共有リンクを削除', (s) => inProject(s, numbered('共有リンク', s.params.id))),
+  'PATCH /api/projects/:key/statuses/:id': settingUpdated('Update status', 'Status', 'status'),
+  'PATCH /api/projects/:key/categories/:id': settingUpdated('Update category', 'Category', 'category'),
+  'PUT /api/projects/:key/statuses/order': proj('Reorder statuses'),
+  'PUT /api/projects/:key/categories/order': proj('Reorder categories'),
+  'POST /api/projects/:key/shares': proj('Create project share link', (s) => inProject(s, numbered('Share link', s.result?.link?.id))),
+  'DELETE /api/projects/:key/shares/:id': proj('Delete project share link', (s) => inProject(s, numbered('Share link', s.params.id))),
 
-  'POST /api/projects/:key/issues': issueEntry('課題を追加'),
-  'PATCH /api/issues/:key': issueEntry('課題を更新'),
-  'PATCH /api/issues/:key/ball': issueEntry('ボール持ちを変更'),
-  'DELETE /api/issues/:key': issueEntry('課題を削除'),
-  'POST /api/issues/:key/comments': issueEntry('コメントを追加', (s) => `${issueOf(s)} / ${numbered('コメント', s.result?.commentId)}`),
-  'PATCH /api/issues/:key/comments/:id': issueEntry('コメントを編集', (s) => `${issueOf(s)} / ${numbered('コメント', s.params.id)}`),
-  'DELETE /api/issues/:key/comments/:id': issueEntry('コメントを削除', (s) => `${issueOf(s)} / ${numbered('コメント', s.params.id)}`),
-  'POST /api/issues/:key/relations': issueEntry('関連課題を追加', (s) => `${issueOf(s)} / 関連 ${text(s.result?.related?.issue_key)}`),
-  'DELETE /api/issues/:key/relations/:id': issueEntry('関連課題を削除', (s) => `${issueOf(s)} / ${numbered('関連', s.params.id)}`),
+  'POST /api/projects/:key/issues': issueEntry('Add issue'),
+  'PATCH /api/issues/:key': issueEntry('Update issue'),
+  'PATCH /api/issues/:key/ball': issueEntry('Change ball holder'),
+  'DELETE /api/issues/:key': issueEntry('Delete issue'),
+  'POST /api/issues/:key/comments': issueEntry('Add comment', (s) => `${issueOf(s)} / ${numbered('Comment', s.result?.commentId)}`),
+  'PATCH /api/issues/:key/comments/:id': issueEntry('Edit comment', (s) => `${issueOf(s)} / ${numbered('Comment', s.params.id)}`),
+  'DELETE /api/issues/:key/comments/:id': issueEntry('Delete comment', (s) => `${issueOf(s)} / ${numbered('Comment', s.params.id)}`),
+  'POST /api/issues/:key/relations': issueEntry('Add related issue', (s) => `${issueOf(s)} / Related ${text(s.result?.related?.issue_key)}`),
+  'DELETE /api/issues/:key/relations/:id': issueEntry('Remove related issue', (s) => `${issueOf(s)} / ${numbered('Relation', s.params.id)}`),
   'POST /api/issues/:key/checklists': issueEntry(
-    'チェックリストを追加',
-    (s) => `${issueOf(s)} / ${numbered('チェックリスト', s.result?.checklist?.id)}`
+    'Add checklist',
+    (s) => `${issueOf(s)} / ${numbered('Checklist', s.result?.checklist?.id)}`
   ),
   'PATCH /api/issues/:key/checklists/:id': issueEntry(
-    'チェックリストを編集',
-    (s) => `${issueOf(s)} / ${numbered('チェックリスト', s.params.id)}`
+    'Edit checklist',
+    (s) => `${issueOf(s)} / ${numbered('Checklist', s.params.id)}`
   ),
   'DELETE /api/issues/:key/checklists/:id': issueEntry(
-    'チェックリストを削除',
-    (s) => `${issueOf(s)} / ${numbered('チェックリスト', s.params.id)}`
+    'Delete checklist',
+    (s) => `${issueOf(s)} / ${numbered('Checklist', s.params.id)}`
   ),
   'POST /api/issues/:key/checklists/:id/items': issueEntry(
-    'チェックリストの項目を追加',
-    (s) => `${issueOf(s)} / ${numbered('項目', s.result?.item?.id)}`
+    'Add checklist item',
+    (s) => `${issueOf(s)} / ${numbered('Item', s.result?.item?.id)}`
   ),
   'PATCH /api/issues/:key/checklist-items/:id': issueEntry(
-    'チェックリストの項目を更新',
-    (s) => `${issueOf(s)} / ${numbered('項目', s.params.id)}`
+    'Update checklist item',
+    (s) => `${issueOf(s)} / ${numbered('Item', s.params.id)}`
   ),
   'DELETE /api/issues/:key/checklist-items/:id': issueEntry(
-    'チェックリストの項目を削除',
-    (s) => `${issueOf(s)} / ${numbered('項目', s.params.id)}`
+    'Delete checklist item',
+    (s) => `${issueOf(s)} / ${numbered('Item', s.params.id)}`
   ),
-  'POST /api/issues/:key/share': issueEntry('外部共有リンクを設定'),
-  'DELETE /api/issues/:key/share': issueEntry('外部共有リンクを削除'),
-  'POST /api/projects/:key/issues/batch': issueEntry('課題を一括登録', (s) => inProject(s, `${text(s.result?.created)}件`)),
+  'POST /api/issues/:key/share': issueEntry('Set external share link'),
+  'DELETE /api/issues/:key/share': issueEntry('Delete external share link'),
+  'POST /api/projects/:key/issues/batch': issueEntry('Batch create issues', (s) => inProject(s, `${text(s.result?.created)} items`)),
   'POST /api/projects/:key/issues/bulk': issueEntry(
-    (s) => (s.result?.deleted === undefined ? '課題を一括更新' : '課題を一括削除'),
-    (s) => inProject(s, `${text(s.result?.deleted ?? s.result?.updated)}件`)
+    (s) => (s.result?.deleted === undefined ? 'Bulk update issues' : 'Bulk delete issues'),
+    (s) => inProject(s, `${text(s.result?.deleted ?? s.result?.updated)} items`)
   ),
 
-  'POST /api/projects/:key/wikis': { category: 'wiki', action: 'Wikiページを作成', target: (s) => inProject(s, wikiOf(s)) },
-  'PATCH /api/projects/:key/wikis/:wiki{.+}': { category: 'wiki', action: 'Wikiページを更新', target: (s) => inProject(s, wikiOf(s)) },
-  'DELETE /api/projects/:key/wikis/:wiki{.+}': { category: 'wiki', action: 'Wikiページを削除', target: (s) => inProject(s, wikiOf(s)) },
+  'POST /api/projects/:key/wikis': { category: 'wiki', action: 'Create Wiki page', target: (s) => inProject(s, wikiOf(s)) },
+  'PATCH /api/projects/:key/wikis/:wiki{.+}': { category: 'wiki', action: 'Update Wiki page', target: (s) => inProject(s, wikiOf(s)) },
+  'DELETE /api/projects/:key/wikis/:wiki{.+}': { category: 'wiki', action: 'Delete Wiki page', target: (s) => inProject(s, wikiOf(s)) },
   'POST /api/projects/:key/documents': {
     category: 'wiki',
-    action: 'ドキュメントを作成',
-    target: (s) => inProject(s, named('ドキュメント', s.result?.document?.title, s.result?.document?.id)),
+    action: 'Create document',
+    target: (s) => inProject(s, named('Document', s.result?.document?.title, s.result?.document?.id)),
   },
   'PATCH /api/projects/:key/documents/:id': {
     category: 'wiki',
-    action: 'ドキュメントを更新',
-    target: (s) => inProject(s, named('ドキュメント', s.result?.document?.title, s.params.id)),
+    action: 'Update document',
+    target: (s) => inProject(s, named('Document', s.result?.document?.title, s.params.id)),
   },
   'DELETE /api/projects/:key/documents/:id': {
     category: 'wiki',
-    action: 'ドキュメントを削除',
-    target: (s) => inProject(s, numbered('ドキュメント', s.params.id)),
+    action: 'Delete document',
+    target: (s) => inProject(s, numbered('Document', s.params.id)),
   },
 
   'POST /api/projects/:key/files/folder': {
     category: 'file',
-    action: 'フォルダーを作成',
+    action: 'Create folder',
     target: (s) => {
       const parent = text(s.result?.folder?.folder_path);
-      return inProject(s, `フォルダー ${parent === '/' ? '' : parent}/${text(s.result?.folder?.filename)}`);
+      return inProject(s, `Folder ${parent === '/' ? '' : parent}/${text(s.result?.folder?.filename)}`);
     },
   },
   'POST /api/projects/:key/files/upload': {
     category: 'file',
-    action: 'ファイルをアップロード',
-    target: (s) => inProject(s, named('ファイル', s.result?.attachment?.filename, s.result?.attachment?.id)),
+    action: 'Upload file',
+    target: (s) => inProject(s, named('File', s.result?.attachment?.filename, s.result?.attachment?.id)),
   },
   'PATCH /api/attachments/:id': {
     category: 'file',
-    action: 'ファイルを更新',
-    target: (s) => named('ファイル', s.result?.attachment?.filename, s.params.id),
+    action: 'Update file',
+    target: (s) => named('File', s.result?.attachment?.filename, s.params.id),
   },
-  'DELETE /api/attachments/:id': { category: 'file', action: 'ファイルを削除', target: (s) => numbered('ファイル', s.params.id) },
+  'DELETE /api/attachments/:id': { category: 'file', action: 'Delete file', target: (s) => numbered('File', s.params.id) },
   'POST /api/projects/:key/files/shares': {
     category: 'file',
-    action: 'ファイル共有リンクを作成',
-    target: (s) => inProject(s, `${numbered('共有リンク', s.result?.link?.id)} (${text(s.result?.link?.filenames?.join(', '))})`),
+    action: 'Create file share link',
+    target: (s) => inProject(s, `${numbered('Share link', s.result?.link?.id)} (${text(s.result?.link?.filenames?.join(', '))})`),
   },
   'DELETE /api/projects/:key/files/shares/:id': {
     category: 'file',
-    action: 'ファイル共有リンクを削除',
-    target: (s) => inProject(s, numbered('共有リンク', s.params.id)),
+    action: 'Delete file share link',
+    target: (s) => inProject(s, numbered('Share link', s.params.id)),
   },
 
-  'POST /api/projects/:key/releases': proj('リリースを登録', (s) => inProject(s, text(s.result?.release?.tag))),
-  'PATCH /api/projects/:key/releases/:id': proj('リリースのマイルストーンを変更', (s) => inProject(s, text(s.result?.release?.tag))),
-  'DELETE /api/projects/:key/releases/:id': proj('リリースを削除', (s) => inProject(s, text(s.result?.release?.tag))),
+  'POST /api/projects/:key/releases': proj('Register release', (s) => inProject(s, text(s.result?.release?.tag))),
+  'PATCH /api/projects/:key/releases/:id': proj('Change release milestone', (s) => inProject(s, text(s.result?.release?.tag))),
+  'DELETE /api/projects/:key/releases/:id': proj('Delete release', (s) => inProject(s, text(s.result?.release?.tag))),
   'POST /api/projects/:key/git/repos': {
     category: 'git',
-    action: 'Gitリポジトリを連携',
+    action: 'Connect Git repository',
     target: (s) => inProject(s, `${text(s.result?.repo?.owner)}/${text(s.result?.repo?.repo)}`),
   },
   'PATCH /api/projects/:key/git/repos/:id': {
     category: 'git',
-    action: 'Gitリポジトリの設定を更新',
+    action: 'Update Git repository settings',
     target: (s) => {
       const owner = text(s.result?.repo?.owner);
       const repo = text(s.result?.repo?.repo);
-      return inProject(s, owner && repo ? `${owner}/${repo}` : numbered('リポジトリ', s.params.id));
+      return inProject(s, owner && repo ? `${owner}/${repo}` : numbered('Repository', s.params.id));
     },
   },
   'DELETE /api/projects/:key/git/repos/:id': {
     category: 'git',
-    action: 'Gitリポジトリの連携を解除',
-    target: (s) => inProject(s, numbered('リポジトリ', s.params.id)),
+    action: 'Disconnect Git repository',
+    target: (s) => inProject(s, numbered('Repository', s.params.id)),
   },
 
   'POST /api/projects/:key/webhooks': {
     category: 'webhook',
-    action: 'Webhookを追加',
+    action: 'Add Webhook',
     target: (s) => inProject(s, named('Webhook', s.result?.webhook?.name, s.result?.webhook?.id)),
   },
   'PATCH /api/projects/:key/webhooks/:id': {
     category: 'webhook',
-    action: 'Webhookを更新',
+    action: 'Update Webhook',
     target: (s) => inProject(s, numbered('Webhook', s.params.id)),
   },
   'DELETE /api/projects/:key/webhooks/:id': {
     category: 'webhook',
-    action: 'Webhookを削除',
+    action: 'Delete Webhook',
     target: (s) => inProject(s, numbered('Webhook', s.params.id)),
   },
 
   'POST /api/projects/:key/recurring-issues': {
     category: 'project',
-    action: '繰り返しタスクを追加',
-    target: (s) => inProject(s, named('繰り返しタスク', s.result?.rule?.name, s.result?.rule?.id)),
+    action: 'Add recurring issue',
+    target: (s) => inProject(s, named('Recurring issue', s.result?.rule?.name, s.result?.rule?.id)),
   },
   'PATCH /api/projects/:key/recurring-issues/:id': {
     category: 'project',
-    action: '繰り返しタスクを更新',
-    target: (s) => inProject(s, named('繰り返しタスク', s.result?.rule?.name, s.params.id)),
+    action: 'Update recurring issue',
+    target: (s) => inProject(s, named('Recurring issue', s.result?.rule?.name, s.params.id)),
   },
   'DELETE /api/projects/:key/recurring-issues/:id': {
     category: 'project',
-    action: '繰り返しタスクを削除',
-    target: (s) => inProject(s, numbered('繰り返しタスク', s.params.id)),
+    action: 'Delete recurring issue',
+    target: (s) => inProject(s, numbered('Recurring issue', s.params.id)),
   },
   'POST /api/projects/:key/recurring-issues/:id/run': {
     category: 'issue',
-    action: '繰り返しタスクを手動実行',
-    target: (s) => text(s.result?.issue?.issue_key) || inProject(s, numbered('繰り返しタスク', s.params.id)),
+    action: 'Run recurring issue manually',
+    target: (s) => text(s.result?.issue?.issue_key) || inProject(s, numbered('Recurring issue', s.params.id)),
   },
 
   'POST /api/projects/:key/import/csv': {
     category: 'import',
-    action: 'CSVから課題をインポート',
-    target: (s) => inProject(s, `${text(s.result?.imported)}件`),
+    action: 'Import issues from CSV',
+    target: (s) => inProject(s, `${text(s.result?.imported)} items`),
   },
-  'POST /api/migration/json/import': { category: 'import', action: 'JSONからプロジェクトをインポート', target: importedProjects },
+  'POST /api/migration/json/import': { category: 'import', action: 'Import projects from JSON', target: importedProjects },
 
-  'POST /api/teams': { category: 'team', action: 'チームを作成', target: (s) => text(s.result?.team?.name) },
-  'DELETE /api/teams/:id': { category: 'team', action: 'チームを削除', target: (s) => numbered('チーム', s.params.id) },
+  'POST /api/teams': { category: 'team', action: 'Create team', target: (s) => text(s.result?.team?.name) },
+  'DELETE /api/teams/:id': { category: 'team', action: 'Delete team', target: (s) => numbered('Team', s.params.id) },
   'POST /api/teams/:id/members': {
     category: 'team',
-    action: 'チームメンバーを追加',
-    target: (s) => `${numbered('チーム', s.params.id)} / ${numbered('メンバー', s.body.user_id)}`,
+    action: 'Add team member',
+    target: (s) => `${numbered('Team', s.params.id)} / ${numbered('Member', s.body.user_id)}`,
     readsBody: true,
   },
   'DELETE /api/teams/:id/members/:userId': {
     category: 'team',
-    action: 'チームメンバーを削除',
-    target: (s) => `${numbered('チーム', s.params.id)} / ${numbered('メンバー', s.params.userId)}`,
+    action: 'Remove team member',
+    target: (s) => `${numbered('Team', s.params.id)} / ${numbered('Member', s.params.userId)}`,
   },
 
-  'POST /api/users': { category: 'user', action: 'ユーザーを追加', target: (s) => text(s.result?.user?.email) },
-  'POST /api/ai/diagram': { category: 'ai', action: 'AIで図案を生成', target: () => '作図ボード' },
+  'POST /api/users': { category: 'user', action: 'Add user', target: (s) => text(s.result?.user?.email) },
+  'POST /api/ai/diagram': { category: 'ai', action: 'Generate diagram with AI', target: () => 'Diagram board' },
   'POST /api/ai/review': {
     category: 'ai',
-    action: 'AI文章レビューを実行',
-    target: (s) => (s.body.target === 'issue' ? '課題の詳細' : 'コメント'),
+    action: 'Run AI text review',
+    target: (s) => (s.body.target === 'issue' ? 'Issue description' : 'Comment'),
     readsBody: true,
   },
 };

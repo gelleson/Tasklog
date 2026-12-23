@@ -13,14 +13,14 @@ export async function importDiagram(file: File, signal?: AbortSignal): Promise<D
   let abort: (() => void) | undefined;
   try {
     return await new Promise<DiagramImport>((resolve, reject) => {
-      abort = () => reject(signal?.reason ?? new DOMException('中止しました', 'AbortError'));
+      abort = () => reject(signal?.reason ?? new DOMException('Cancelled', 'AbortError'));
       signal?.addEventListener('abort', abort, { once: true });
       worker.onmessage = ({ data }: MessageEvent<ImportResponse>) => {
         if ('error' in data) reject(new Error(data.error));
         else resolve(data.result);
       };
-      worker.onerror = (error) => reject(new Error(error.message || '図の読み込みに失敗しました'));
-      worker.onmessageerror = () => reject(new Error('図の読み込み結果を取得できませんでした'));
+      worker.onerror = (error) => reject(new Error(error.message || 'Failed to load diagram'));
+      worker.onmessageerror = () => reject(new Error('Failed to retrieve diagram import result'));
       worker.postMessage({ file, format });
     });
   } finally {
@@ -36,7 +36,7 @@ export function remapImportedAssets(scene: Scene, ids: ReadonlyMap<string, strin
     elements: page.elements.map((shape) => {
       if (shape.kind !== 'image') return shape;
       const assetId = ids.get(shape.assetId);
-      if (!assetId) throw new Error('画像の保存が完了していません');
+      if (!assetId) throw new Error('Image upload is not complete');
       return { ...shape, assetId };
     }),
   }));

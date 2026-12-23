@@ -15,5 +15,5 @@ export const DELETE = defineHandler(async (c) => {
   const res = await orm(c.env.DB)
     .delete(fileShareLinks)
     .where(and(eq(fileShareLinks.id, Number(id)), eq(fileShareLinks.project_id, project.id)));
-  return res.meta.changes ? json({ ok: true }) : error('共有リンクが見つかりません', 404);
+  return res.meta.changes ? json({ ok: true }) : error('Share link not found', 404);
 });

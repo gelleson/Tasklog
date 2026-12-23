@@ -22,12 +22,12 @@ export const POST = defineHandler(async (c) => {
     taken.push({ key: rule.key, resetAt: used.resetAt });
     if (!used.allowed) {
       await refundRateLimits(c.env.DB, taken);
-      return rateLimitError(used.retryAfterSec, 'パスワードの試行が多すぎます。しばらく待ってから再試行してください。');
+      return rateLimitError(used.retryAfterSec, 'Too many password attempts. Please wait a moment and try again.');
     }
   }
   const { password } = await parseBody(c.req.raw);
   if (typeof password !== 'string' || !password || password.length > 128 || !(await verifyPassword(password, open.link.password_hash))) {
-    return error('パスワードが正しくありません', 401, 'INVALID_PASSWORD');
+    return error('Invalid password', 401, 'INVALID_PASSWORD');
   }
   // Viewers who know the password must not use up the link's budget for the next ones.
   await refundRateLimits(c.env.DB, taken);

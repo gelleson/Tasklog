@@ -4,7 +4,7 @@ import { sha256 } from './storage.ts';
 
 export function requestId(request: Request) {
   const key = request.headers.get('Idempotency-Key');
-  if (!isRequestId(key)) return invalid('Idempotency-Key に UUID を指定してください');
+  if (!isRequestId(key)) return invalid('Idempotency-Key must be a UUID');
   return key.toLowerCase();
 }
 
@@ -73,5 +73,5 @@ export async function commitOnce<T extends object>(
   }
   const concurrent = await priorResult<T>(db, token);
   if (concurrent) return concurrent;
-  throw new DiagramError('図の状態が更新されています。再読み込みしてください', 409, 'CONFLICT', options.current);
+  throw new DiagramError('The diagram state has changed. Please reload.', 409, 'CONFLICT', options.current);
 }

@@ -11,7 +11,7 @@ export const GET = defineHandler(async (c) => {
   if (url.search) {
     if (!enabled) return unavailable();
     const client = await authorization(c.env, url);
-    if (!client) return error('接続リクエストが無効です。連携元でやり直してください。');
+    if (!client) return error('Invalid connection request. Please retry from the integrating app.');
     return json({
       client: client.name,
       scope: client.scope,

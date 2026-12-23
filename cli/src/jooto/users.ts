@@ -41,28 +41,28 @@ export function readUserMap(file: string | undefined): UserMap {
   try {
     text = readFileSync(file, 'utf8');
   } catch (err) {
-    throw new UsageError(`--user-map のファイルを読み込めません: ${file}（${err instanceof Error ? err.message : String(err)}）`);
+    throw new UsageError(`Cannot read --user-map file: ${file} (${err instanceof Error ? err.message : String(err)})`);
   }
   let map: unknown;
   try {
     map = JSON.parse(text);
   } catch {
-    throw new UsageError(`--user-map の内容が JSON として正しくありません: ${file}`);
+    throw new UsageError(`--user-map content is not valid JSON: ${file}`);
   }
-  if (!isRecord(map)) throw new UsageError('--user-map は JSON のオブジェクトにしてください');
+  if (!isRecord(map)) throw new UsageError('--user-map must be a JSON object');
   const normalized: UserMap = {};
   Object.setPrototypeOf(normalized, null);
   for (const [key, value] of Object.entries(map)) {
     if (!key.trim() || key.trim() === 'name:')
-      throw new UsageError('--user-map のキーにメールアドレスまたは name:<表示名> を指定してください');
+      throw new UsageError('--user-map keys must be an email address or name:<display name>');
     const valid =
       value === null ||
       (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) ||
       (typeof value === 'string' && EMAIL.test(value.trim().toLowerCase()));
-    if (!valid) throw new UsageError(`--user-map の「${key}」の値は、メールアドレス、ユーザー ID（数値）、null のどれかにしてください`);
+    if (!valid) throw new UsageError(`Value for "${key}" in --user-map must be an email address, a numeric user ID, or null`);
     // Display names are exact identifiers. Only email addresses ignore case and surrounding spaces.
     const name = key.startsWith('name:') ? key : key.trim().toLowerCase();
-    if (Object.hasOwn(normalized, name)) throw new UsageError(`--user-map のキーが重複しています: ${key}`);
+    if (Object.hasOwn(normalized, name)) throw new UsageError(`Duplicate key in --user-map: ${key}`);
     normalized[name] = value;
   }
   return normalized;
@@ -143,8 +143,8 @@ export function linksFor(users: readonly Pick<BundleUser, 'ref'>[], decisions: R
   return fields;
 }
 
-const RESULTS = { existing: '既存のユーザー', invite: '招待', none: '結び付けなし', unconfirmed: '確かめられない ID' } as const;
-const BASES = { map: '対応表', email: 'メールアドレス' } as const;
+const RESULTS = { existing: 'Existing user', invite: 'Invite', none: 'Unlinked', unconfirmed: 'Unconfirmed ID' } as const;
+const BASES = { map: 'user map', email: 'email' } as const;
 
 /** The ids of the user map that are not among `ids`. */
 export function mappedIdsOutside(map: UserMap, ids: ReadonlySet<number>): [key: string, id: number][] {
@@ -158,9 +158,9 @@ export function decisionRows(decisions: readonly UserDecision[]): { name: string
     result:
       decision.user_id === null
         ? decision.result === 'unconfirmed'
-          ? 'サーバーで照合（未確認）'
+          ? 'Verify on server (unconfirmed)'
           : RESULTS[decision.result]
-        : `${RESULTS[decision.result]}（ID ${decision.user_id}）`,
+        : `${RESULTS[decision.result]} (ID ${decision.user_id})`,
     by: decision.by === null ? '' : BASES[decision.by],
   }));
 }

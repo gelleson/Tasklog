@@ -111,31 +111,31 @@ function buildDefaultGroups(): PaletteGroup[] {
     {
       href: link ? `${base}/issues` : '/search',
       iconHtml: `<span class="cmd-palette-item-icon">${ICONS.search}</span>`,
-      title: '課題の詳細検索を開く',
-      snippet: link ? 'このプロジェクトの課題を絞り込み' : 'プロジェクト横断でステータス・担当者・日付などの条件で絞り込み',
+      title: 'Open advanced issue search',
+      snippet: link ? 'Filter issues in this project' : 'Filter across projects by status, assignee, date, and more',
     },
   ];
   if (!link || state.currentProject?.chart_enabled) {
     actions.push({
       href: `${base}/gantt`,
       iconHtml: `<span class="cmd-palette-item-icon">${ICONS.gantt}</span>`,
-      title: 'ガントチャートを開く',
+      title: 'Open Gantt Chart',
     });
   }
-  if (link) return [{ label: 'クイック移動', items: actions }];
+  if (link) return [{ label: 'Quick Navigation', items: actions }];
   if (state.currentProject) {
     actions.unshift({
       href: `/projects/${encodeURIComponent(state.currentProject.project_key)}/add`,
       iconHtml: `<span class="cmd-palette-item-icon">${ICONS.plus}</span>`,
-      title: `${state.currentProject.project_key} に課題を追加`,
+      title: `Add Issue to ${state.currentProject.project_key}`,
       projectKey: state.currentProject.project_key,
     });
   }
-  groups.push({ label: 'クイック移動', items: actions });
+  groups.push({ label: 'Quick Navigation', items: actions });
 
   if (state.projects.length > 0) {
     groups.push({
-      label: 'プロジェクト',
+      label: 'Projects',
       items: state.projects.slice(0, 6).map((p) => ({
         href: `/projects/${encodeURIComponent(p.project_key)}`,
         iconHtml: `<span class="cmd-palette-proj-dot" style="background:${safeColor(p.icon_color)}">${esc(String(p.project_key).slice(0, 2))}</span>`,
@@ -153,7 +153,7 @@ function buildResultGroups(query: string, data: QuickSearchResponse): PaletteGro
 
   if (data.issues.length > 0) {
     groups.push({
-      label: '課題',
+      label: 'Issues',
       items: data.issues.map((i) => ({
         href: `/view/${encodeURIComponent(i.issue_key)}`,
         iconHtml: `<span class="cmd-palette-item-icon">${ICONS.issues}</span>`,
@@ -182,7 +182,7 @@ function buildResultGroups(query: string, data: QuickSearchResponse): PaletteGro
 
   if (data.documents.length > 0) {
     groups.push({
-      label: 'ドキュメント',
+      label: 'Documents',
       items: data.documents.map((d) => ({
         href: `/projects/${encodeURIComponent(d.project_key)}/docs?doc=${d.id}`,
         iconHtml: `<span class="cmd-palette-item-icon">${ICONS.docs}</span>`,
@@ -195,7 +195,7 @@ function buildResultGroups(query: string, data: QuickSearchResponse): PaletteGro
 
   if (data.projects.length > 0) {
     groups.push({
-      label: 'プロジェクト',
+      label: 'Projects',
       items: data.projects.map((p) => ({
         href: `/projects/${encodeURIComponent(p.project_key)}`,
         iconHtml: `<span class="cmd-palette-proj-dot" style="background:${safeColor(p.icon_color)}">${esc(p.project_key.slice(0, 2))}</span>`,
@@ -207,13 +207,13 @@ function buildResultGroups(query: string, data: QuickSearchResponse): PaletteGro
   }
 
   groups.push({
-    label: '詳細検索',
+    label: 'Advanced Search',
     items: [
       {
         href: issueSearchHref(query),
         iconHtml: `<span class="cmd-palette-item-icon">${ICONS.search}</span>`,
-        title: `「${query}」で課題の詳細検索を開く`,
-        snippet: groups.length ? undefined : '該当する項目が見つかりませんでした。条件を変えて検索できます。',
+        title: `Open advanced issue search for "${query}"`,
+        snippet: groups.length ? undefined : 'No matching items found. Try adjusting your search.',
       },
     ],
   });
@@ -229,11 +229,11 @@ export function openCommandPalette(): void {
   }
 
   const link = state.user.link;
-  const hint = link ? 'このプロジェクトの課題を検索' : '日本語・かな・全角半角対応';
+  const hint = link ? 'Search issues in this project' : 'Search issues, Wiki, Documents, and Projects';
   const dlg = document.createElement('dialog');
   dlg.className = 'cmd-palette-dialog';
   dlg.setAttribute('closedby', 'any');
-  dlg.setAttribute('aria-label', 'クイック検索');
+  dlg.setAttribute('aria-label', 'Quick search');
   dlg.innerHTML = `
     <div class="cmd-palette-head">
       <span class="cmd-palette-head-icon">${ICONS.search}</span>
@@ -245,19 +245,19 @@ export function openCommandPalette(): void {
         aria-expanded="true"
         aria-controls="cmd-palette-listbox"
         aria-autocomplete="list"
-        placeholder="${link ? 'このプロジェクトの課題を検索...' : '課題・Wiki・ドキュメント・プロジェクトを検索...'}"
+        placeholder="${link ? 'Search issues in this project...' : 'Search issues, Wiki, Documents, and projects...'}"
         autocomplete="off"
         spellcheck="false"
       />
-      <button type="button" class="cmd-palette-clear" id="cmd-palette-clear" hidden aria-label="検索語をクリア">${ICONS.close}</button>
+      <button type="button" class="cmd-palette-clear" id="cmd-palette-clear" hidden aria-label="Clear search">${ICONS.close}</button>
       <kbd class="cmd-palette-kbd">Esc</kbd>
     </div>
     <div class="cmd-palette-body" id="cmd-palette-listbox" role="listbox"></div>
     <div class="cmd-palette-foot">
       <div class="cmd-palette-hints">
-        <span class="cmd-palette-hint"><kbd class="cmd-palette-kbd">↑↓</kbd> 選択</span>
-        <span class="cmd-palette-hint"><kbd class="cmd-palette-kbd">Enter</kbd> 開く</span>
-        <span class="cmd-palette-hint"><kbd class="cmd-palette-kbd">Esc</kbd> 閉じる</span>
+        <span class="cmd-palette-hint"><kbd class="cmd-palette-kbd">↑↓</kbd> Navigate</span>
+        <span class="cmd-palette-hint"><kbd class="cmd-palette-kbd">Enter</kbd> Open</span>
+        <span class="cmd-palette-hint"><kbd class="cmd-palette-kbd">Esc</kbd> Close</span>
       </div>
       <span id="cmd-palette-count"></span>
     </div>
@@ -363,12 +363,12 @@ export function openCommandPalette(): void {
       if (mySeq !== reqSeq || activeDialog !== dlg) return;
 
       const total = data.issues.length + data.wikis.length + data.documents.length + data.projects.length;
-      renderGroups(buildResultGroups(q, data), total ? `${total}件ヒット` : '0件');
+      renderGroups(buildResultGroups(q, data), total ? `${total} result${total === 1 ? '' : 's'}` : '0 results');
     } catch (err) {
       if (mySeq !== reqSeq || activeDialog !== dlg) return;
-      const msg = (err as ApiError).message || '検索に失敗しました';
+      const msg = (err as ApiError).message || 'Search failed';
       listEl.innerHTML = `<div class="cmd-palette-status is-error">${esc(msg)}</div>`;
-      countEl.textContent = 'エラー';
+      countEl.textContent = 'Error';
     }
   };
 
@@ -382,7 +382,7 @@ export function openCommandPalette(): void {
       return;
     }
     // Invalidate the old selection immediately, including during the debounce delay.
-    listEl.innerHTML = '<div class="cmd-palette-status">検索中...</div>';
+    listEl.innerHTML = '<div class="cmd-palette-status">Searching...</div>';
     countEl.textContent = '';
     input.removeAttribute('aria-activedescendant');
     flatItems = [];

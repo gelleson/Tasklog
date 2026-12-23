@@ -21,10 +21,10 @@ export function reviewKey(request: Request): string | null {
 }
 
 export async function reviewAccess(env: Env, user: AuthUser, id: string, write = false) {
-  if (!diagramsEnabled(env) || user.link) return { denied: error('図が見つかりません', 404), access: null };
+  if (!diagramsEnabled(env) || user.link) return { denied: error('Diagram not found', 404), access: null };
   const access = await diagramAccess(env.DB, id, user.id);
-  if (!access || access.archived_at) return { denied: error('図が見つかりません', 404), access: null };
-  if (write && !access.canComment) return { denied: error('この図には指摘を付けられません', 403), access: null };
+  if (!access || access.archived_at) return { denied: error('Diagram not found', 404), access: null };
+  if (write && !access.canComment) return { denied: error('You cannot add review comments to this diagram', 403), access: null };
   return { denied: null, access };
 }
 

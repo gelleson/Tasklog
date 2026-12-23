@@ -59,13 +59,13 @@ function collectArguments(op: Operation, parsed: Parsed, defaultProject: string 
     else if (defaultProject) args.project = defaultProject;
     else
       throw new UsageError(
-        'プロジェクトを -p で指定してください（例: -p TASK）。環境変数 TASKLOG_PROJECT で既定のプロジェクトを設定できます'
+        'Specify a project with -p (e.g. -p TASK). You can set a default with the TASKLOG_PROJECT environment variable'
       );
   }
   for (const { name } of positional) {
     if (values.length > 0) args[name] = values.shift();
   }
-  if (values.length > 0) throw new UsageError(`引数が多すぎます: ${values.join(' ')}`);
+  if (values.length > 0) throw new UsageError(`Too many arguments: ${values.join(' ')}`);
   return args;
 }
 
@@ -86,13 +86,13 @@ function printResult(op: Operation, data: unknown, parsed: Parsed, io: Io): void
     return;
   }
   if (rows.length === 0) {
-    io.err('該当するデータはありません');
+    io.err('No matching records');
     return;
   }
   const columns = all && isRecord(rows[0]) ? Object.keys(rows[0]) : (fields ?? op.list.columns);
   io.out(renderTable(rows, columns));
   const total = valueAt(data, 'total');
-  if (typeof total === 'number' && total > rows.length) io.err(`全 ${total} 件のうち ${rows.length} 件を表示しています`);
+  if (typeof total === 'number' && total > rows.length) io.err(`Showing ${rows.length} of ${total} items`);
 }
 
 /** Runs a command of the catalogue and returns the exit code. */
@@ -116,14 +116,14 @@ export async function runCommand(op: Operation, argv: readonly string[], io: Io)
 
   const transport = io.connect(requireConnection(io.env));
   if (op.destructive && !flagOn(parsed, 'yes')) {
-    if (!io.interactive) throw new UsageError(`「${op.summary}」は元に戻せません。実行するには --yes を付けてください`);
+    if (!io.interactive) throw new UsageError(`"${op.summary}" cannot be undone. Pass --yes to confirm`);
     const target = positionalArguments(op)
       .map(({ name }) => args[name])
       .concat(takesProject(op) ? [args.project] : [])
       .join(' ');
-    const answer = await io.ask(`${op.summary}（${target}）。元に戻せません。実行しますか？ [y/N] `);
+    const answer = await io.ask(`${op.summary} (${target}). This cannot be undone. Continue? [y/N] `);
     if (!/^y(es)?$/i.test(answer.trim())) {
-      io.err('中止しました');
+      io.err('Cancelled');
       return 1;
     }
   }

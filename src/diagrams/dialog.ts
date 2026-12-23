@@ -6,7 +6,7 @@ export function openDiagramPanel(
   mount: (panel: HTMLElement, close: () => void, dialog: HTMLDialogElement) => void | Promise<void>
 ) {
   if (signal.aborted) return;
-  openModal(title, '<p role="status">読み込み中…</p>', async (dialog, close) => {
+  openModal(title, '<p role="status">Loading...</p>', async (dialog, close) => {
     const panel = dialog.querySelector<HTMLElement>('.modal-body')!;
     dialog.classList.add('diagram-dialog');
     const leave = () => {
@@ -19,7 +19,7 @@ export function openDiagramPanel(
     } catch (err) {
       if (!signal.aborted && dialog.open && dialog.isConnected) {
         panel.setAttribute('role', 'alert');
-        panel.textContent = err instanceof Error ? err.message : '読み込みに失敗しました。';
+        panel.textContent = err instanceof Error ? err.message : 'Failed to load.';
       }
     }
   });

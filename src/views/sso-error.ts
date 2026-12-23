@@ -1,13 +1,13 @@
 /** Login screen messages for the `sso_error` code the SSO callback redirects back with. */
 const SSO_ERROR_MESSAGES: Record<string, string> = {
-  state: 'SSO ログインの有効期限が切れたか、別のタブで始めたログインです。もう一度「SSO でログイン」からやり直してください。',
-  denied: 'IdP でログインが取り消されたか、拒否されました。',
-  config: 'SSO が無効になっているか、設定が足りません。スペース管理者に連絡してください。',
-  token: 'IdP からトークンを受け取れませんでした。しばらくしてからやり直すか、スペース管理者に連絡してください。',
+  state: 'Your SSO sign-in session expired or was started in another tab. Please try "Sign in with SSO" again.',
+  denied: 'Sign-in was canceled or denied by the IdP.',
+  config: 'SSO is disabled or missing required configuration. Please contact your space admin.',
+  token: 'Could not receive a token from the IdP. Please try again later or contact your space admin.',
   id_token:
-    'IdP から受け取った ID トークンを検証できませんでした。スペース管理者に SSO 設定（Issuer・Client ID）の確認を依頼してください。',
-  email: 'IdP が確認済みのメールアドレスを返しませんでした。',
-  account: 'このメールアドレスの有効な Tasklog アカウントがありません。スペース管理者にアカウントの追加を依頼してください。',
+    'Could not verify the ID token received from the IdP. Please ask your space admin to check the SSO settings (Issuer and Client ID).',
+  email: 'The IdP did not return a verified email address.',
+  account: 'There is no active Tasklog account for this email address. Please ask your space admin to add an account.',
 };
 
 export function ssoErrorNotice(search: string): string {

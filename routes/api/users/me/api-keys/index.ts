@@ -54,18 +54,18 @@ export const POST = defineHandler(async (c) => {
   const body = await parseBody(request);
 
   if (body.memo !== undefined && body.memo !== null && typeof body.memo !== 'string') {
-    return error('メモは文字列で入力してください', 400);
+    return error('Memo must be a string', 400);
   }
   const memo = String(body.memo ?? '').trim();
-  if (memo.length > MEMO_MAX_LENGTH) return error(`メモは${MEMO_MAX_LENGTH}文字以内で入力してください`, 400);
+  if (memo.length > MEMO_MAX_LENGTH) return error(`Memo must be ${MEMO_MAX_LENGTH} characters or fewer`, 400);
 
   let expiresAt: string | null = null;
   if (body.expires_at !== undefined && body.expires_at !== null) {
     const expiresMs = typeof body.expires_at === 'string' ? parseIsoInstant(body.expires_at) : null;
     if (expiresMs === null) {
-      return error('有効期限はタイムゾーン付きのISO 8601形式の日時で指定してください（例: 2027-03-31T23:59:59+09:00）', 400);
+      return error('Expiration must be an ISO 8601 timestamp with timezone (e.g., 2027-03-31T23:59:59+09:00)', 400);
     }
-    if (expiresMs <= Date.now()) return error('有効期限には現在より後の日時を指定してください', 400);
+    if (expiresMs <= Date.now()) return error('Expiration must be in the future', 400);
     expiresAt = new Date(expiresMs).toISOString().replace('T', ' ').slice(0, 19);
   }
 
@@ -75,7 +75,7 @@ export const POST = defineHandler(async (c) => {
     .bind(user.id, apiKey, memo, expiresAt, now)
     .run();
   const id = res.meta.last_row_id;
-  await recordAuditLog(env.DB, { user, action: 'APIキーを発行', category: 'security', target: memo || `#${id}`, request });
+  await recordAuditLog(env.DB, { user, action: 'Issued API key', category: 'security', target: memo || `#${id}`, request });
   const created = { id, api_key: apiKey, memo, expires_at: expiresAt, last_used_at: null, created_at: now };
   return json({ api_key: present(created, now) }, 201);
 });

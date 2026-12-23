@@ -14,7 +14,7 @@ export const POST = defineHandler(async (c) => {
   const target = await getIssueByKeyOrId(c.env.DB, body.related_issue_key || body.related_issue_id);
   // An issue of a project the user does not belong to is answered like a missing one, so its summary does not leak.
   if (!target || target.id === issue.id || !(await projectRole(c.env.DB, user, target.project_id))) {
-    return error('有効な関連課題キーを指定してください', 400);
+    return error('Please specify a valid related issue key', 400);
   }
   await orm(c.env.DB)
     .insert(issueRelations)

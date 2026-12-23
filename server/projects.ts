@@ -163,10 +163,10 @@ export async function requireProject(c: CloudContext, notFoundCode?: string): Pr
   const projectKey = decodeURIComponent(rawParam(c, 'key'));
   const project = await getProjectByKeyOrId(env.DB, projectKey);
   if (!project || project.importing) {
-    return { denied: error('プロジェクトが見つかりません', 404, notFoundCode), user: null, project: null, role: null };
+    return { denied: error('Project not found', 404, notFoundCode), user: null, project: null, role: null };
   }
   const role = user.role === 'admin' ? 'admin' : await projectRole(env.DB, user, project.id);
-  if (!role) return { denied: error('プロジェクトが見つかりません', 404, notFoundCode), user: null, project: null, role: null };
+  if (!role) return { denied: error('Project not found', 404, notFoundCode), user: null, project: null, role: null };
   return { denied: null, user, project, role };
 }
 
@@ -174,7 +174,7 @@ export async function requireProject(c: CloudContext, notFoundCode?: string): Pr
 export async function requireProjectAdmin(c: CloudContext, notFoundCode?: string): Promise<ProjectGuard> {
   const guard = await requireProject(c, notFoundCode);
   if (guard.denied || guard.role === 'admin') return guard;
-  return { denied: error('変更にはプロジェクト管理者の権限が必要です。', 403, 'FORBIDDEN'), user: null, project: null, role: null };
+  return { denied: error('Project admin privileges are required for this change.', 403, 'FORBIDDEN'), user: null, project: null, role: null };
 }
 
 /**
@@ -189,12 +189,12 @@ export const projectFallback = defineHandler(async (c) => {
 
 export type ProjectFeature = 'chart' | 'wiki' | 'files' | 'git';
 
-const FEATURE_LABELS: Record<ProjectFeature, string> = { chart: 'チャート', wiki: 'Wiki', files: 'ファイル共有', git: 'Git' };
+const FEATURE_LABELS: Record<ProjectFeature, string> = { chart: 'Charts', wiki: 'Wiki', files: 'File sharing', git: 'Git' };
 
 /** A 403 when the project turned `feature` off in its settings, otherwise null. */
 export function featureDisabled(project: ProjectRow, feature: ProjectFeature): Response | null {
   if (project[`${feature}_enabled`]) return null;
-  return error(`このプロジェクトでは${FEATURE_LABELS[feature]}を使用しない設定になっています`, 403, 'FEATURE_DISABLED');
+  return error(`${FEATURE_LABELS[feature]} is disabled for this project`, 403, 'FEATURE_DISABLED');
 }
 
 export async function withProjectBody(
@@ -206,8 +206,8 @@ export async function withProjectBody(
   return fn({ env: c.env, project: guard.project, user: guard.user, body: await parseBody(c.req.raw) });
 }
 
-const COLOR_ERROR = '色は #RRGGBB 形式で指定してください';
-const ORDER_ERROR = 'ids に並べる順の ID を重複なく指定してください';
+const COLOR_ERROR = 'Color must be in #RRGGBB format';
+const ORDER_ERROR = 'ids must contain unique IDs in the desired order';
 
 const trimmedNameSchema = (emptyError: string) => v.pipe(v.string(emptyError), v.trim(), v.minLength(1, emptyError));
 
@@ -229,7 +229,7 @@ const boolFlagSchema = v.pipe(
         v.picklist(['0', '1', 'true', 'false', 'on', 'off'])
       ),
     ],
-    '真偽値が正しくありません'
+    'Invalid boolean value'
   ),
   v.transform((val) => (parseBoolFlag(val) ? 1 : 0))
 );
@@ -243,7 +243,7 @@ const patchSchemas = {
         is_closed: v.optional(boolFlagSchema),
         hidden_on_board: v.optional(boolFlagSchema),
       }),
-      v.check((o) => Object.keys(o).length > 0, '変更する項目を指定してください')
+      v.check((o) => Object.keys(o).length > 0, 'Specify at least one field to update')
     ),
   categories: (emptyNameError: string) =>
     v.pipe(
@@ -251,7 +251,7 @@ const patchSchemas = {
         name: v.optional(trimmedNameSchema(emptyNameError)),
         color: v.optional(hexColorSchema(true)),
       }),
-      v.check((o) => Object.keys(o).length > 0, '変更する項目を指定してください')
+      v.check((o) => Object.keys(o).length > 0, 'Specify at least one field to update')
     ),
 } as const;
 
@@ -304,7 +304,7 @@ export async function createColorOrderedResource(
     );
     if (!parsed.success) return error(parsed.issues[0].message, 400);
     const { name, color } = parsed.output;
-    if (bounded && name.length > MAX_NAME_LENGTH) return error(`カテゴリー名は${MAX_NAME_LENGTH}文字以内で入力してください`, 400);
+    if (bounded && name.length > MAX_NAME_LENGTH) return error(`Category name must be ${MAX_NAME_LENGTH} characters or fewer`, 400);
     const flags = withClosed ? v.safeParse(StatusCreateFlagsSchema, body, { abortEarly: true }) : null;
     if (flags && !flags.success) return error(flags.issues[0].message, 400);
 
@@ -326,7 +326,7 @@ export async function createColorOrderedResource(
     // The answer carries the list as well: only the server knows where the new row went.
     const [res, list] = await env.DB.batch(table === 'issue_types' ? [insert] : [insert, listStatement(env.DB, table, project.id)]);
     if (!res.meta.changes) {
-      return error(`カテゴリーは1プロジェクトに${MAX_LIST_ROWS_PER_PROJECT}件まで登録できます`, 400, 'LIMIT_EXCEEDED');
+      return error(`A project can have up to ${MAX_LIST_ROWS_PER_PROJECT} categories`, 400, 'LIMIT_EXCEEDED');
     }
     const item: Record<string, unknown> = { id: res.meta.last_row_id, project_id: project.id, name, color };
     if (withClosed) Object.assign(item, { is_closed: isClosed, hidden_on_board: hiddenOnBoard });
@@ -430,7 +430,7 @@ export async function reorderProjectResource(
     ]);
     // The refusal carries the list as it is now, so the caller can order that one.
     if (updated.meta.changes !== ids.length) {
-      const message = '一覧が変わっています。いまの並びを確かめて、もう一度並べ替えてください';
+      const message = 'The list has changed. Review the current order and try reordering again';
       return json({ error: { code: 'CONFLICT', message }, current: read.results }, 409);
     }
     return json({ [key]: read.results });
@@ -459,7 +459,7 @@ export async function deleteProjectResource(
 // `.` and `..` are read as path steps in a page URL. Pages are looked up by name before id, so a guest's
 // digits-only name would answer for the page that has that id.
 export function wikiNameProblem(name: string, guest: boolean): string | null {
-  if (name === '.' || name === '..') return 'Wikiページ名に「.」「..」は使えません';
-  if (guest && /^\d+$/.test(name)) return 'ゲストユーザーは数字だけのWikiページ名を付けられません';
+  if (name === '.' || name === '..') return 'Wiki page name cannot be "." or ".."';
+  if (guest && /^\d+$/.test(name)) return 'Guest users cannot create Wiki pages with numeric-only names';
   return null;
 }

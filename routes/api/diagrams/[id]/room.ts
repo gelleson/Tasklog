@@ -13,10 +13,10 @@ export const GET = defineHandler(async (c) => {
   const id = c.req.param('id');
   if (!id) return apiNotFound(c);
   const session = await requestSession(request, env.DB, auth.user.id);
-  if (!session) return error('ログインが必要です', 401, 'UNAUTHORIZED');
+  if (!session) return error('Authentication required', 401, 'UNAUTHORIZED');
   const access = await roomAccess(env.DB, id, auth.user.id);
   if (!access) return apiNotFound(c);
-  if (!access.canEdit) return error('図の編集権限がありません', 403, 'FORBIDDEN');
-  if (access.write_mode !== 'room' || access.format !== 'scene') return error('共同編集の対象外です', 409, 'CONFLICT');
+  if (!access.canEdit) return error('You do not have permission to edit this diagram', 403, 'FORBIDDEN');
+  if (access.write_mode !== 'room' || access.format !== 'scene') return error('This diagram does not support collaborative editing', 409, 'CONFLICT');
   return openRoom(env, request, id, auth.user.id, session.id, access.epoch);
 });

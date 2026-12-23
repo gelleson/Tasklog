@@ -72,11 +72,11 @@ async function prepareRow(scope: BatchScope, row: BatchRow, base: string, send: 
   if (row.request?.uncertain) return row.request;
   const fields = row.fields;
   const summary = fields.summary.trim();
-  if (!summary || summary.length > 200) throw new Error('件名を1〜200文字で入力してください');
+  if (!summary || summary.length > 200) throw new Error('Enter a Summary between 1 and 200 characters');
   const parent = fields.parentKey.trim().toUpperCase();
   const prefix = scope.projectKey + '-';
   if (parent && (!parent.startsWith(prefix) || !/^[1-9]\d*$/.test(parent.slice(prefix.length))))
-    throw new Error('同じプロジェクトの親課題キーを指定してください');
+    throw new Error('Specify a parent issue key from the same project');
   check();
   if (row.anchor?.rev !== scope.rev) row.anchor = { rev: scope.rev, key: crypto.randomUUID() };
   const anchor = row.anchor;
@@ -86,7 +86,7 @@ async function prepareRow(scope: BatchScope, row: BatchRow, base: string, send: 
       headers: header(anchor.key),
       body: { rev: scope.rev, target: { kind: 'element', pageId: scope.pageId, elementId: row.elementId } },
     });
-    if (typeof anchor_id !== 'string' || !anchor_id.startsWith('a_')) throw new Error('図形の参照先を確認できません');
+    if (typeof anchor_id !== 'string' || !anchor_id.startsWith('a_')) throw new Error('Could not verify shape reference');
     anchor.id = anchor_id;
   }
   const body: IssueBody = {
@@ -120,7 +120,7 @@ export function issueBatch(scope: BatchScope, rows: BatchRow[], send: Send, live
     let next = 0;
     let stopped = '';
     function check() {
-      if (stopped || !live()) throw new Error(stopped || '課題の作成を中断しました');
+      if (stopped || !live()) throw new Error(stopped || 'Issue creation cancelled');
     }
     async function work() {
       while (next < queue.length && live() && !stopped) {
@@ -156,24 +156,24 @@ export function issueBatch(scope: BatchScope, rows: BatchRow[], send: Send, live
             link.anchor_id !== request.body.anchor_id ||
             link.issue_id !== issue.id
           )
-            throw new Error('課題との関連付けを確認できません');
+            throw new Error('Could not verify issue link');
           request.uncertain = false;
           row.issueKey = issue.issue_key;
           row.state = 'created';
         } catch (err) {
           const status = errorStatus(err);
-          if ([401, 403, 404].includes(status)) stopped = '図の編集権限を確認してください';
-          if (status === 409) stopped = '図の最新版を開き、関連課題を確認してください';
+          if ([401, 403, 404].includes(status)) stopped = 'Please check edit permissions for this diagram';
+          if (status === 409) stopped = 'Open the latest revision and check linked issues';
           row.state = 'failed';
           row.error =
             stopped ||
             (row.request?.uncertain
-              ? '結果不明。同じ内容で再送して確認してください'
+              ? 'Unknown result. Retry with the same content to verify'
               : status === 429
-                ? 'しばらく待ってから再送してください'
+                ? 'Please wait a moment and retry'
                 : err instanceof Error
                   ? err.message
-                  : '作成できませんでした');
+                  : 'Failed to create');
         }
         changed(row);
       }
@@ -184,7 +184,7 @@ export function issueBatch(scope: BatchScope, rows: BatchRow[], send: Send, live
       while (next < queue.length) {
         const row = queue[next++];
         row.state = 'failed';
-        row.error = stopped || '未送信';
+        row.error = stopped || 'Not sent';
         changed(row);
       }
       return stopped;

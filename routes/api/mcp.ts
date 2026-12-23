@@ -37,7 +37,7 @@ export function inProcessTransport(c: CloudContext, user: AuthUser, routes: Rout
     if (!file || !handler) {
       return {
         status: 404,
-        data: { error: { code: 'NOT_FOUND', message: `APIエンドポイントが見つかりません: ${request.method} ${request.path}` } },
+        data: { error: { code: 'NOT_FOUND', message: `API endpoint not found: ${request.method} ${request.path}` } },
       };
     }
 
@@ -53,7 +53,7 @@ export function inProcessTransport(c: CloudContext, user: AuthUser, routes: Rout
     app.on(request.method, routePattern(file), handler);
     app.onError((err) => {
       console.error('Tasklog API error in an MCP tool call:', err);
-      return error('サーバー内部でエラーが発生しました', 500, 'INTERNAL_ERROR');
+      return error('Internal server error', 500, 'INTERNAL_ERROR');
     });
 
     const url = new URL(request.path, c.req.url);

@@ -28,8 +28,8 @@ export const POST = defineHandler(async (c) => {
   )
     .bind(await sha256Hex(token), expires, nowSql(), Number(id))
     .run();
-  if (!res.meta.changes) return error('招待待ちのユーザーにだけ招待リンクを発行できます。', 409, 'NOT_INVITED');
-  await recordAuditLog(env.DB, { user, action: '招待リンクを発行', category: 'user', target: `user#${id}`, request });
+  if (!res.meta.changes) return error('Invite links can only be issued for pending invited users.', 409, 'NOT_INVITED');
+  await recordAuditLog(env.DB, { user, action: 'Issued invite link', category: 'user', target: `user#${id}`, request });
   // A row deleted in between still fails on null.
   const invitee = ((await orm(env.DB)
     .select({ name: users.name, email: users.email })

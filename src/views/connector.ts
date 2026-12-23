@@ -31,46 +31,46 @@ interface Settings extends Account {
   grants: Grant[];
 }
 
-const message = (err: unknown) => (err instanceof Error ? err.message : '操作に失敗しました。');
+const message = (err: unknown) => (err instanceof Error ? err.message : 'Operation failed.');
 
 const eventLabels = new Map([
-  ['issue.created', '課題の作成'],
-  ['issue.updated', '更新'],
-  ['issue.commented', '公開コメント'],
+  ['issue.created', 'Issue Created'],
+  ['issue.updated', 'Updated'],
+  ['issue.commented', 'Public Comment'],
 ]);
 
 function grantCard(grant: Grant) {
   const canWatch = grant.scope.includes('events:subscribe');
-  const edits = grant.scope.includes('items:delete') ? '・編集・削除' : '・編集';
-  const permissions = ['課題の閲覧' + (grant.scope.includes('tasks:write') ? edits : '')];
-  if (grant.scope.includes('diagrams:read')) permissions.push(grant.scope.includes('diagrams:write') ? '図の閲覧・作成・編集' : '図の閲覧');
-  if (grant.scope.includes('content:read')) permissions.push('資料の閲覧' + (grant.scope.includes('content:write') ? edits : ''));
+  const edits = grant.scope.includes('items:delete') ? ', Edit, Delete' : ', Edit';
+  const permissions = ['View Issues' + (grant.scope.includes('tasks:write') ? edits : '')];
+  if (grant.scope.includes('diagrams:read')) permissions.push(grant.scope.includes('diagrams:write') ? 'View, Create, and Edit Diagrams' : 'View Diagrams');
+  if (grant.scope.includes('content:read')) permissions.push('View Content' + (grant.scope.includes('content:write') ? edits : ''));
   const projects = grant.projects
     .map((project) => {
       const events = grant.watches.filter((s) => s.project_id === project.id).map((s) => eventLabels.get(s.name) ?? s.name);
       const key = esc(project.project_key);
-      const target = /^\d+$/.test(key) ? `プロジェクト ID ${project.id}` : key;
+      const target = /^\d+$/.test(key) ? `Project ID ${project.id}` : key;
       return `<div class="flex items-start gap-2 mt-3"><span class="connector-mark" style="background:${safeColor(project.icon_color)}"></span>
         <div>${esc(project.name)} (${key})
-        ${events.length ? `<small class="connector-watch">${ICONS.bell} ${esc([...new Set(events)].join('・'))}を購読中</small>` : ''}
-        ${canWatch && grant.client_name === 'ChatGPT' ? `<button type="button" class="auth-link-button" data-copy="${target}">${ICONS.copy} Dots 用の依頼文をコピー</button>` : ''}
+        ${events.length ? `<small class="connector-watch">${ICONS.bell} Subscribed to ${esc([...new Set(events)].join(', '))}</small>` : ''}
+        ${canWatch && grant.client_name === 'ChatGPT' ? `<button type="button" class="auth-link-button" data-copy="${target}">${ICONS.copy} Copy prompt for Dots</button>` : ''}
         </div></div>`;
     })
     .join('');
   return `<article class="connector-grant">
     <strong>${esc(grant.client_name)}</strong>
-    <small>${permissions.join('、')} ・ ${new Date(grant.expires_at).toLocaleDateString('ja-JP')} まで</small>
-    ${projects || '<p>共有中のプロジェクトはありません。</p>'}
-    ${canWatch ? (grant.watches.length ? '' : '<p class="auth-notice mt-3">購読は許可済みです。通知を始めるには、連携先に対象と通知条件を一度伝えてください。</p>') : '<p>通知の購読は許可されていません。</p>'}
-    <div class="connector-actions flex justify-end gap-2 mt-3"><button class="btn" data-edit="${grant.id}">プロジェクトを変更</button>
-    <button class="btn" data-revoke="${grant.id}">連携を解除</button></div></article>`;
+    <small>${permissions.join(' / ')} - until ${new Date(grant.expires_at).toLocaleDateString('en-US')}</small>
+    ${projects || '<p>No shared projects.</p>'}
+    ${canWatch ? (grant.watches.length ? '' : '<p class="auth-notice mt-3">Subscriptions are allowed. To start receiving notifications, tell the connected app once what to watch and when to notify you.</p>') : '<p>Notification subscriptions are not allowed.</p>'}
+    <div class="connector-actions flex justify-end gap-2 mt-3"><button class="btn" data-edit="${grant.id}">Change Projects</button>
+    <button class="btn" data-revoke="${grant.id}">Disconnect</button></div></article>`;
 }
 
 export async function renderConnector(root: HTMLElement, current: () => boolean) {
   root.innerHTML = `<main class="auth-page connector"><section class="auth-card auth-card-wide">
     <div class="auth-brand"><div class="auth-brand-icon">T</div><strong>Tasklog</strong>
-    <a href="/" data-nav="/">Tasklog に戻る</a></div>
-    <div class="connector-body" aria-live="polite">読み込み中...</div>
+    <a href="/" data-nav="/">Back to Tasklog</a></div>
+    <div class="connector-body" aria-live="polite">Loading...</div>
     <p class="connector-error" role="alert"></p>
     </section></main>`;
   const panel = root.querySelector<HTMLElement>('.connector-body')!;
@@ -86,11 +86,11 @@ export async function renderConnector(root: HTMLElement, current: () => boolean)
     const selected = new Set(grant?.projects.map((p) => p.id));
     const option = (id: string, title: string, detail: string) =>
       `<label class="flex items-start gap-2 mb-2"><input type="checkbox" name="${id}"><span><strong>${title}</strong><small>${detail}</small></span></label>`;
-    panel.innerHTML = `<h1>${esc(client)}${grant ? ' の共有範囲' : ' と連携'}</h1>
-      <p>${esc(data.account)} さんとして共有します。社内メモと社内限定 Wiki は対象外です。</p>
+    panel.innerHTML = `<h1>${grant ? `Shared Scope for ${esc(client)}` : `Connect to ${esc(client)}`}</h1>
+      <p>Sharing as ${esc(data.account)}. Internal Notes and internal-only Wikis are excluded.</p>
       <form>
-        <div class="flex items-center justify-between gap-2"><h2>共有するプロジェクト</h2><span class="text-sm mt-3" id="chosen" role="status"></span></div>
-        <input type="search" class="form-control" placeholder="プロジェクト名・キーで検索" aria-label="プロジェクトを検索">
+        <div class="flex items-center justify-between gap-2"><h2>Projects to Share</h2><span class="text-sm mt-3" id="chosen" role="status"></span></div>
+        <input type="search" class="form-control" placeholder="Search by project name or key" aria-label="Search projects">
         <div class="connector-list">${data.projects
           .map(
             (p) => `<label class="connector-project flex items-center gap-2">
@@ -99,22 +99,22 @@ export async function renderConnector(root: HTMLElement, current: () => boolean)
           <strong>${esc(p.name)}</strong><small>${esc(p.project_key)}</small></label>`
           )
           .join('')}
-          <p class="connector-none" hidden>該当するプロジェクトがありません。</p></div>
+          <p class="connector-none" hidden>No matching projects.</p></div>
         ${
           grant
-            ? '<p>選択を外したプロジェクトのイベント購読は停止します。</p>'
-            : `<h2>許可する操作</h2>
-        <p class="flex items-center gap-2">${ICONS.check} 課題・公開コメントの閲覧と担当者候補の確認</p>
-        ${scope.includes('tasks:write') ? option('write', '課題と公開コメントの編集', '課題の作成、担当者・確認者の変更、ボールの受け渡し、コメントの投稿ができます。') : ''}
-        ${scope.includes('content:read') ? option('content', '資料の閲覧', 'Wiki、ドキュメント、共有ファイルを読めます。') : ''}
-        ${scope.includes('content:read') && scope.includes('content:write') ? option('contentWrite', '資料の編集', 'Wiki や文書の作成・更新、ファイルの追加や移動ができます。') : ''}
-        ${scope.includes('diagrams:read') ? option('diagrams', '図とテンプレートの閲覧', '選択したプロジェクトの図と履歴を確認できます。自分が編集できる図では図形と文字も読めます。') : ''}
-        ${scope.includes('diagrams:read') && scope.includes('diagrams:write') ? option('diagramsWrite', '図の作成と編集', 'テンプレートから作成し、単独編集中の図の名前や文字の変更、ページの追加ができます。') : ''}
-        ${scope.includes('items:delete') && (scope.includes('tasks:write') || scope.includes('content:write')) ? option('delete', '削除を許可', '編集できる対象を1件ずつ削除できます。課題や Wiki を消すと、そのコメントや添付も消えます。') : ''}
-        ${scope.includes('events:subscribe') ? option('events', '通知の購読を許可', '接続後、Dots などに対象と通知条件を一度伝えると、以降は自動で届きます。') : ''}`
+            ? '<p>Event subscriptions for unchecked projects will stop.</p>'
+            : `<h2>Allowed Actions</h2>
+        <p class="flex items-center gap-2">${ICONS.check} View Issues, public comments, and assignee candidates</p>
+        ${scope.includes('tasks:write') ? option('write', 'Edit Issues and public comments', 'Create issues, change assignees and reviewers, pass the ball, and post comments.') : ''}
+        ${scope.includes('content:read') ? option('content', 'View content', 'Read Wikis, Documents, and shared Files.') : ''}
+        ${scope.includes('content:read') && scope.includes('content:write') ? option('contentWrite', 'Edit content', 'Create and update Wikis and Documents, and add or move Files.') : ''}
+        ${scope.includes('diagrams:read') ? option('diagrams', 'View Diagrams and templates', 'Check Diagrams and history in selected projects. For Diagrams you can edit, shapes and text can also be read.') : ''}
+        ${scope.includes('diagrams:read') && scope.includes('diagrams:write') ? option('diagramsWrite', 'Create and edit Diagrams', 'Create from templates, rename or edit text in single-editor Diagrams, and add pages.') : ''}
+        ${scope.includes('items:delete') && (scope.includes('tasks:write') || scope.includes('content:write')) ? option('delete', 'Allow deletion', 'Delete editable items one at a time. Deleting an Issue or Wiki also removes its comments and attachments.') : ''}
+        ${scope.includes('events:subscribe') ? option('events', 'Allow notification subscriptions', 'After connecting, tell Dots or another app the target and conditions once, and updates will arrive automatically.') : ''}`
         }
-        <div class="connector-actions flex justify-end gap-2 mt-3"><button class="btn" type="button" id="deny">${grant ? 'キャンセル' : '拒否'}</button>
-        <button class="btn btn-primary" type="submit" disabled>${grant ? '変更を保存' : '選択したプロジェクトを許可'}</button></div>
+        <div class="connector-actions flex justify-end gap-2 mt-3"><button class="btn" type="button" id="deny">${grant ? 'Cancel' : 'Deny'}</button>
+        <button class="btn btn-primary" type="submit" disabled>${grant ? 'Save Changes' : 'Allow Selected Projects'}</button></div>
       </form>`;
     const form = panel.querySelector('form')!;
     const projects = [...form.querySelectorAll<HTMLInputElement>('input[name=project]')];
@@ -134,7 +134,7 @@ export async function renderConnector(root: HTMLElement, current: () => boolean)
       enable('diagramsWrite', checked('diagrams'));
       enable('delete', checked('write') || checked('contentWrite'));
       const count = projects.filter((p) => p.checked).length;
-      panel.querySelector('#chosen')!.textContent = count + ' 件選択';
+      panel.querySelector('#chosen')!.textContent = count + ' selected';
       submit.disabled = busy || !count;
       deny.disabled = busy;
       const filter = search.value.trim().toLowerCase();
@@ -193,55 +193,55 @@ export async function renderConnector(root: HTMLElement, current: () => boolean)
 
   function manage(data: Settings) {
     const connected = data.grants.length > 0;
-    const setup = `<h2>MCP 接続先 URL</h2>
+    const setup = `<h2>MCP Endpoint URL</h2>
       <div class="flex items-center justify-between gap-2">
-        <input class="form-control" readonly aria-label="接続先 URL" value="${esc(data.endpoint)}">
-        <button type="button" class="btn btn-primary" id="copy">${ICONS.copy} コピー</button>
+        <input class="form-control" readonly aria-label="Endpoint URL" value="${esc(data.endpoint)}">
+        <button type="button" class="btn btn-primary" id="copy">${ICONS.copy} Copy</button>
       </div>
-      ${location.protocol === 'https:' ? '' : '<p class="auth-notice">ローカル確認用の URL です。外部のアプリからは、公開した HTTPS の URL を使ってください。</p>'}
-      <p>Web 版の <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Plugins ${ICONS.externalLink}</a> で「＋ → Add custom MCP server」を開きます。名前を Tasklog にして URL を貼り付け、OAuth の動的登録（DCR）を選んでください。</p>
-      <p>追加後、Tasklog にログインし、共有するプロジェクトと許可する操作を選びます。Claude のカスタムコネクタにも同じ URL を使えます。</p>`;
-    panel.innerHTML = `<h1>AI 連携</h1>
+      ${location.protocol === 'https:' ? '' : '<p class="auth-notice">This is a local URL. For external apps, use your published HTTPS URL.</p>'}
+      <p>In the web version of <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Plugins ${ICONS.externalLink}</a>, open "+ -> Add custom MCP server". Name it Tasklog, paste the URL, and choose OAuth Dynamic Client Registration (DCR).</p>
+      <p>After adding it, sign in to Tasklog and select the projects to share and allowed actions. You can use the same URL for Claude custom connectors.</p>`;
+    panel.innerHTML = `<h1>AI Integrations</h1>
       ${
         state.diagramsEnabled && state.user?.role !== 'guest' && !state.user?.link
           ? `<section class="connector-create-diagram">
-        <h2>Tasklogで図を作る</h2>
-        <p>${document.body.dataset.ai === 'on' ? '作りたい図を文章で説明すると、編集できる図案を生成します。' : '手順を矢印や改行で区切ると、編集できる図になります。'}外部アプリとの接続は不要です。</p>
-        <a class="btn btn-primary" href="/diagrams?ai=1" data-nav="/diagrams?ai=1">${document.body.dataset.ai === 'on' ? ICONS.sparkle + ' AIで作図' : ICONS.diagram + ' テキストから作図'}${ICONS.arrowRight}</a>
+        <h2>Create Diagrams in Tasklog</h2>
+        <p>${document.body.dataset.ai === 'on' ? 'Describe the diagram you want in plain text to generate an editable draft.' : 'Separate steps with arrows or line breaks to build an editable diagram.'} No external app connection is required.</p>
+        <a class="btn btn-primary" href="/diagrams?ai=1" data-nav="/diagrams?ai=1">${document.body.dataset.ai === 'on' ? ICONS.sparkle + ' Draw with AI' : ICONS.diagram + ' Draw from Text'}${ICONS.arrowRight}</a>
       </section>`
           : ''
       }
-      <h2>外部AIを接続（MCP）</h2>
-      <p>ChatGPT や Dots から、タスクの受け渡しや資料の確認ができます。</p>
-      ${data.enabled ? (connected ? '' : setup) : '<p class="auth-notice">AI 連携は未設定です。スペースの運用者が MCP_CONNECTOR_SECRET を設定すると接続できます。</p>'}
+      <h2>Connect External AI (MCP)</h2>
+      <p>Hand off tasks and check content from ChatGPT or Dots.</p>
+      ${data.enabled ? (connected ? '' : setup) : '<p class="auth-notice">AI Integrations are not configured. Set MCP_CONNECTOR_SECRET as the space operator to enable connections.</p>'}
       ${
         connected
-          ? `<div class="flex items-center justify-between"><h2>接続中のアプリ</h2><button type="button" class="auth-link-button" id="reload">購読状況を更新</button></div>
+          ? `<div class="flex items-center justify-between"><h2>Connected Apps</h2><button type="button" class="auth-link-button" id="reload">Refresh Subscriptions</button></div>
         ${data.grants.map(grantCard).join('')}`
           : ''
       }
-      ${data.enabled && connected ? `<details class="mt-3"><summary>別のアプリを接続する</summary>${setup}</details>` : ''}
+      ${data.enabled && connected ? `<details class="mt-3"><summary>Connect another app</summary>${setup}</details>` : ''}
       ${
         data.enabled && state.diagramsEnabled
-          ? `<details class="mt-3"><summary>外部AIから図を作るには</summary>
-        <p>接続時に保存先のプロジェクトを選び、「図とテンプレートの閲覧」と「図の作成と編集」を許可します。以前の接続に権限を加えるには再接続してください。</p>
-        <p>依頼例　「次の四半期の目標」という図を OKR 計画のテンプレートから作って。目標は「初回登録を簡単にする」。編集リンクも教えて。</p>
-        <p>共同編集中の図は確定版を読めます。個人用の図は共有されません。</p></details>`
+          ? `<details class="mt-3"><summary>How to create Diagrams from external AI</summary>
+        <p>When connecting, pick a destination project and allow "View Diagrams and templates" and "Create and edit Diagrams". Reconnect to add permissions to an existing connection.</p>
+        <p>Example prompt: Create a Diagram titled "Next Quarter Goals" from the OKR Planning template with the objective "Simplify onboarding", and share the edit link.</p>
+        <p>For collaboratively edited Diagrams, the committed version can be read. Personal Diagrams are not shared.</p></details>`
           : ''
       }
-      <details class="mt-3"><summary>スマホから Dots に頼むには</summary>
-        <p>Web 版で接続した後、スマホで Dots を開き、Tasklog を利用できることを確認します。</p>
-        <p>「今週が期限の自分のタスクを見せて」<br>「金曜までに見積書を送るタスクを作って」<br>「自分がボールを持っている課題を見せて」<br>「最新の議事録を Wiki にまとめて」</p>
+      <details class="mt-3"><summary>How to ask Dots from your phone</summary>
+        <p>After connecting on the web, open Dots on your phone and confirm Tasklog is available.</p>
+        <p>"Show my tasks due this week"<br>"Create a task to send the quote by Friday"<br>"Show issues where I hold the ball"<br>"Summarize the latest meeting notes in the Wiki"</p>
       </details>`;
     const reload = panel.querySelector<HTMLButtonElement>('#reload');
     if (reload) reload.onclick = () => void load();
     const copy = panel.querySelector<HTMLButtonElement>('#copy');
-    if (copy) copy.onclick = () => void copyText(data.endpoint, '接続先 URL をコピーしました');
+    if (copy) copy.onclick = () => void copyText(data.endpoint, 'Endpoint URL copied');
     for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
       button.onclick = () =>
         void copyText(
-          `Tasklog の ${button.dataset.copy} で課題の作成・更新・公開コメントの追加を購読して。変化があったら要点と課題のリンクをこのチャットに知らせて。課題は変更しないで。`,
-          '依頼文をコピーしました。Dots に貼り付けて送信してください。'
+          `Subscribe to issue creation, updates, and public comments for ${button.dataset.copy} in Tasklog. When something changes, post a summary and issue link to this chat. Do not modify issues.`,
+          'Prompt copied. Paste and send it in Dots.'
         );
     }
     for (const grant of data.grants) {
@@ -249,7 +249,7 @@ export async function renderConnector(root: HTMLElement, current: () => boolean)
         choose(data, grant.client_name, grant.scope.split(' '), grant);
       const revoke = panel.querySelector<HTMLButtonElement>(`[data-revoke="${grant.id}"]`)!;
       revoke.onclick = async () => {
-        if (!confirm(grant.client_name + ' の連携を解除しますか？ この接続のイベント購読も停止します。')) return;
+        if (!confirm('Disconnect ' + grant.client_name + '? Event subscriptions for this connection will also stop.')) return;
         revoke.disabled = true;
         try {
           await api(endpoint + '/' + grant.id, { method: 'DELETE' });

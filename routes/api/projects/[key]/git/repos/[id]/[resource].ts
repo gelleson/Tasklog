@@ -51,7 +51,7 @@ export const GET = defineHandler(async (c) => {
     .from(githubRepos)
     .where(and(eq(githubRepos.id, Number(id)), eq(githubRepos.project_id, project.id)))
     .get();
-  if (!repoRow) return error('連携リポジトリが見つかりません', 404);
+  if (!repoRow) return error('Connected repository not found', 404);
 
   const token = await resolveToken(env, repoRow);
   const repoPath = `/repos/${encodeURIComponent(repoRow.owner)}/${encodeURIComponent(repoRow.repo)}`;
@@ -76,7 +76,7 @@ export const GET = defineHandler(async (c) => {
   // GitHub endpoint. The address fetch will use must still be this resource of this repository.
   const sentPath = new URL(`${GITHUB_API}${ghPath}`).pathname;
   const inResource = resource === 'contents' ? sentPath.startsWith(`${repoPath}/contents/`) : sentPath === `${repoPath}/${resource}`;
-  if (!inResource) return error('パスが正しくありません', 400);
+  if (!inResource) return error('Invalid path', 400);
 
   try {
     const res = await githubFetch(ghPath, token);

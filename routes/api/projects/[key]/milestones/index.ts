@@ -7,15 +7,15 @@ const MAX_DESCRIPTION_LENGTH = 1000;
 
 export const POST = defineHandler(async (c) =>
   withProjectBody(c, await requireProject(c, 'NOT_FOUND'), async ({ env, project, body }) => {
-    if (!body.name) return error('マイルストーン名を入力してください', 400);
+    if (!body.name) return error('Please enter a Milestone name', 400);
     const name = String(body.name).trim();
-    if (name.length > MAX_NAME_LENGTH) return error(`マイルストーン名は${MAX_NAME_LENGTH}文字以内で入力してください`, 400);
+    if (name.length > MAX_NAME_LENGTH) return error(`Milestone name must be ${MAX_NAME_LENGTH} characters or fewer`, 400);
     const description = String(body.description || '');
-    if (description.length > MAX_DESCRIPTION_LENGTH) return error(`説明は${MAX_DESCRIPTION_LENGTH}文字以内で入力してください`, 400);
+    if (description.length > MAX_DESCRIPTION_LENGTH) return error(`Description must be ${MAX_DESCRIPTION_LENGTH} characters or fewer`, 400);
     const startDate = body.start_date || '';
     const releaseDueDate = body.release_due_date || '';
     if (![startDate, releaseDueDate].every((date) => date === '' || isIssueDate(date))) {
-      return error('日付は YYYY-MM-DD 形式で入力してください', 400);
+      return error('Date must be in YYYY-MM-DD format', 400);
     }
     // Counting in the INSERT itself keeps parallel requests from passing the limit together.
     const res = await env.DB.prepare(
@@ -25,7 +25,7 @@ export const POST = defineHandler(async (c) =>
       .bind(project.id, name, description, startDate, releaseDueDate, project.id, MAX_LIST_ROWS_PER_PROJECT)
       .run();
     if (!res.meta.changes) {
-      return error(`マイルストーンは1プロジェクトに${MAX_LIST_ROWS_PER_PROJECT}件まで登録できます`, 400, 'LIMIT_EXCEEDED');
+      return error(`A Project can have up to ${MAX_LIST_ROWS_PER_PROJECT} Milestones`, 400, 'LIMIT_EXCEEDED');
     }
     return json(
       {

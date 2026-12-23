@@ -15,6 +15,6 @@ export const DELETE = defineHandler(async (c) => {
   const res = await orm(c.env.DB)
     .delete(teamMembers)
     .where(and(eq(teamMembers.team_id, Number(id)), eq(teamMembers.user_id, Number(userId))));
-  if (!res.meta.changes) return error('このユーザーはチームのメンバーではありません', 404, 'NOT_FOUND');
+  if (!res.meta.changes) return error('This user is not a Member of the Team', 404, 'NOT_FOUND');
   return json({ ok: true });
 });

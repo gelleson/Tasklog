@@ -220,52 +220,52 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
   function buildConflictFields(payload: Record<string, unknown>, current: ApiData): ConflictFieldDiff[] {
     const findName = (list: ApiData[], idVal: unknown) => {
       const idText = asText(idVal);
-      if (idText === '') return '未設定';
+      if (idText === '') return 'Unset';
       return list.find((item: ApiData) => String(item.id) === idText)?.name || idText;
     };
     const findNames = (list: ApiData[], ids: unknown, fallbackId?: unknown) => {
       const arr = Array.isArray(ids) ? ids : fallbackId != null && fallbackId !== '' ? [fallbackId] : [];
-      if (arr.length === 0) return '未設定';
+      if (arr.length === 0) return 'Unset';
       return arr.map((v) => findName(list, v)).join(', ');
     };
     return [
-      { label: '状態', localValue: findName(meta.statuses, payload.status_id), serverValue: findName(meta.statuses, current.status_id) },
+      { label: 'Status', localValue: findName(meta.statuses, payload.status_id), serverValue: findName(meta.statuses, current.status_id) },
       {
-        label: '種別',
+        label: 'Issue Type',
         localValue: findName(meta.issueTypes, payload.issue_type_id),
         serverValue: findName(meta.issueTypes, current.issue_type_id),
       },
       {
-        label: '優先度',
+        label: 'Priority',
         localValue: priorityLabel(Number(payload.priority_id || 3)),
         serverValue: priorityLabel(Number(current.priority_id || 3)),
       },
       {
-        label: '担当者',
+        label: 'Assignee',
         localValue: findNames(meta.members, payload.assignee_ids, payload.assignee_id),
         serverValue: findNames(meta.members, current.assignee_ids, current.assignee_id),
       },
       {
-        label: 'カテゴリー',
+        label: 'Category',
         localValue: findNames(meta.categories, payload.category_ids),
         serverValue: findNames(meta.categories, current.category_ids, current.category_id),
       },
       {
-        label: 'マイルストーン',
+        label: 'Milestone',
         localValue: findName(meta.milestones, payload.milestone_id),
         serverValue: findName(meta.milestones, current.milestone_id),
       },
       {
-        label: 'ボール持ち',
-        localValue: 'ball_holder_id' in payload ? findName(meta.members, payload.ball_holder_id) : '変更なし（現在の保持者を維持）',
+        label: 'Ball Holder',
+        localValue: 'ball_holder_id' in payload ? findName(meta.members, payload.ball_holder_id) : 'Unchanged (keep current holder)',
         serverValue: current.ball_holder_name || findName(meta.members, current.ball_holder_id),
       },
-      { label: '開始日', localValue: asText(payload.start_date), serverValue: String(current.start_date || '') },
-      { label: '開始時刻', localValue: asText(payload.start_time), serverValue: String(current.start_time || '') },
-      { label: '期限日', localValue: asText(payload.due_date), serverValue: String(current.due_date || '') },
-      { label: '期限時刻', localValue: asText(payload.due_time), serverValue: String(current.due_time || '') },
-      { label: '予定時間 (h)', localValue: asText(payload.estimated_hours), serverValue: String(current.estimated_hours ?? '') },
-      { label: '実績時間 (h)', localValue: asText(payload.actual_hours), serverValue: String(current.actual_hours ?? '') },
+      { label: 'Start Date', localValue: asText(payload.start_date), serverValue: String(current.start_date || '') },
+      { label: 'Start Time', localValue: asText(payload.start_time), serverValue: String(current.start_time || '') },
+      { label: 'Due Date', localValue: asText(payload.due_date), serverValue: String(current.due_date || '') },
+      { label: 'Due Time', localValue: asText(payload.due_time), serverValue: String(current.due_time || '') },
+      { label: 'Estimated Hours (h)', localValue: asText(payload.estimated_hours), serverValue: String(current.estimated_hours ?? '') },
+      { label: 'Actual Hours (h)', localValue: asText(payload.actual_hours), serverValue: String(current.actual_hours ?? '') },
     ];
   }
 
@@ -302,17 +302,17 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
     const others = meta.categories.filter((c: ApiData) => Number(c.id) !== primaryId && !extraCategoryIds.includes(Number(c.id)));
     if (extraCategoryIds.length === 0 && !extraCategoriesOpen) {
       return primaryId && others.length > 0
-        ? '<button type="button" class="text-xs" id="form-cat-more" style="background:none;border:none;color:var(--link);cursor:pointer;padding:2px 0;white-space:nowrap;">+ 他のカテゴリーも付ける</button>'
+        ? '<button type="button" class="text-xs" id="form-cat-more" style="background:none;border:none;color:var(--link);cursor:pointer;padding:2px 0;white-space:nowrap;">+ Add another category</button>'
         : '';
     }
     const chips = extraCategoryIds
       .map((id) => {
         const c = meta.categories.find((cat: ApiData) => Number(cat.id) === id);
-        return c ? `<button type="button" class="notify-chip selected" data-cat-remove="${id}" title="外す">${esc(c.name)} ×</button>` : '';
+        return c ? `<button type="button" class="notify-chip selected" data-cat-remove="${id}" title="Remove">${esc(c.name)} ×</button>` : '';
       })
       .join('');
     const add = others.length
-      ? `<select class="form-control" id="form-cat-add" style="width:auto;" aria-label="他のカテゴリーを追加"><option value="">他のカテゴリーを追加</option>${optionsHtml(others, '')}</select>`
+      ? `<select class="form-control" id="form-cat-add" style="width:auto;" aria-label="Add another category"><option value="">Add another category</option>${optionsHtml(others, '')}</select>`
       : '';
     return `<div class="notify-chips" style="align-items:center;flex-basis:100%;">${chips}${add}</div>`;
   }
@@ -326,7 +326,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
       if (holderId != null && holderId !== '' && !ballOptions.some((m: ApiData) => Number(m.id) === Number(holderId))) {
         ballOptions.push({
           id: holderId,
-          name: Number(holderId) === Number(existing?.ball_holder_id) ? existing.ball_holder_name || 'メンバー外' : 'メンバー外',
+          name: Number(holderId) === Number(existing?.ball_holder_id) ? existing.ball_holder_name || 'Non-member' : 'Non-member',
         });
       }
     }
@@ -337,20 +337,20 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
       <div style="max-width:1080px;margin:0 auto;">
         <div class="bl-section-head" style="margin-bottom:12px;">
           <div>
-            <h2 class="bl-section-h2" style="margin-bottom:6px;">${existing ? `課題の編集 (${esc(existing.issue_key)})` : '課題の追加'}</h2>
+            <h2 class="bl-section-h2" style="margin-bottom:6px;">${existing ? `Edit Issue (${esc(existing.issue_key)})` : 'Add Issue'}</h2>
             ${
               meta.project.subtasking_enabled
                 ? `<button type="button" id="pick-parent-btn" style="background:none;border:none;padding:0;color:var(--link);font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
               ${ICONS.subtask}
-              <span id="parent-label-text">${selectedParentLabel ? `親課題: ${esc(selectedParentLabel)} (変更)` : '親課題を設定する'}</span>
+              <span id="parent-label-text">${selectedParentLabel ? `Parent Issue: ${esc(selectedParentLabel)} (Change)` : 'Set Parent Issue'}</span>
             </button>`
                 : ''
             }
           </div>
           <div class="flex items-center gap-2">
             ${draftStatusHtml('issue-draft-status')}
-            <button type="button" class="btn" id="top-preview-btn">プレビュー</button>
-            <button type="button" class="btn btn-dark" id="top-submit-btn" style="min-width:86px;">${existing ? '保存' : '追加'}</button>
+            <button type="button" class="btn" id="top-preview-btn">Preview</button>
+            <button type="button" class="btn btn-dark" id="top-submit-btn" style="min-width:86px;">${existing ? 'Save' : 'Add'}</button>
           </div>
         </div>
 
@@ -361,16 +361,16 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
 
           <div class="flex items-center gap-3 mb-2" style="flex-wrap:wrap;">
             <div style="width:210px;">
-              <select class="form-control" name="issue_type_id" id="form-type-sel" aria-label="種別">
+              <select class="form-control" name="issue_type_id" id="form-type-sel" aria-label="Issue Type">
                 ${optionsHtml(meta.issueTypes, initialValues.issue_type_id)}
               </select>
             </div>
             ${
               !existing && templates.length > 0
                 ? `<div class="flex items-center gap-2">
-                    <span class="text-xs text-muted" style="display:inline-flex;align-items:center;gap:4px;">${ICONS.template} テンプレート:</span>
+                    <span class="text-xs text-muted" style="display:inline-flex;align-items:center;gap:4px;">${ICONS.template} Template:</span>
                     <select class="form-control" id="form-template-sel" style="width:220px;">
-                      <option value="">テンプレートを選択して適用...</option>
+                      <option value="">Select a template to apply...</option>
                       ${optionsHtml(templates)}
                     </select>
                   </div>`
@@ -379,13 +379,13 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
           </div>
 
           <div class="mb-3">
-            <input class="form-control" name="summary" id="issue-summary-in" required value="${esc(initialValues.summary)}" placeholder="件名" style="height:38px;font-size:14px;" />
+            <input class="form-control" name="summary" id="issue-summary-in" required value="${esc(initialValues.summary)}" placeholder="Summary" style="height:38px;font-size:14px;" />
           </div>
 
           <div class="card">
             <div class="card-body" style="padding:18px 20px;">
               <div class="md-editor-box mb-3" id="issue-md-editor">
-                <textarea name="description" id="issue-desc-input" style="min-height:210px;" placeholder="課題の詳細（@を入力してメンバーに通知 / 画像の貼り付け・ドラッグ＆ドロップ対応）">${esc(initialValues.description)}</textarea>
+                <textarea name="description" id="issue-desc-input" style="min-height:210px;" placeholder="Issue description (type @ to notify members, paste or drag & drop images)">${esc(initialValues.description)}</textarea>
                 <div id="issue-desc-preview" class="md-body" style="display:none;padding:14px;min-height:210px;background:#fafafa;"></div>
                 ${renderMarkdownToolbarHtml('issue')}
               </div>
@@ -393,7 +393,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
               <!-- Related issues bar -->
               <div style="border:1px solid #e0e0e0;border-radius:4px;padding:9px 14px;background:#fafafa;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <div class="flex items-center gap-2" style="flex-wrap:wrap;">
-                  <button type="button" id="add-related-btn" style="background:none;border:none;padding:0;font-weight:700;color:#333;cursor:pointer;font-size:12px;">+ 関連課題を追加</button>
+                  <button type="button" id="add-related-btn" style="background:none;border:none;padding:0;font-weight:700;color:#333;cursor:pointer;font-size:12px;">+ Add Related Issue</button>
                 </div>
                 <div id="related-chips" class="flex gap-1" style="flex-wrap:wrap;">
                   ${relatedIssueKeys.map((k) => `<span class="subtask-badge">${esc(k)}</span>`).join('')}
@@ -403,7 +403,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
               <!-- 2-Column Metadata Grid -->
               <div class="issue-meta-table" style="margin-top:8px;">
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">状態</span>
+                  <span class="issue-meta-label">Status</span>
                   <div class="issue-meta-val">
                     <span class="status-dot" id="status-preview-dot" style="background:${safeColor(currentStatusObj?.color, '#E5484D')}"></span>
                     <select class="form-control" name="status_id" id="form-status-sel">
@@ -418,33 +418,33 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
                 </div>
 
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">担当者</span>
+                  <span class="issue-meta-label">Assignee</span>
                   <div class="issue-meta-val" style="flex-wrap:wrap;">
                     <div id="form-assignees-host" style="flex:1;min-width:180px;"></div>
-                    <button type="button" class="btn-pill" id="assign-me-btn" style="flex-shrink:0;">${ICONS.me} 私が担当</button>
+                    <button type="button" class="btn-pill" id="assign-me-btn" style="flex-shrink:0;">${ICONS.me} Assign to me</button>
                   </div>
                 </div>
 
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">確認者</span>
+                  <span class="issue-meta-label">Reviewer</span>
                   <div class="issue-meta-val">
                     <div id="form-reviewers-host" style="flex:1;min-width:180px;"></div>
                   </div>
                 </div>
 
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">ボール持ち</span>
+                  <span class="issue-meta-label">Ball Holder</span>
                   <div class="issue-meta-val">
                     <select class="form-control" name="ball_holder_id" id="form-ball-sel">
-                      <option value="">未設定</option>
+                      <option value="">Unset</option>
                       ${optionsHtml(ballOptions, initialValues.ball_holder_id)}
                     </select>
-                    <button type="button" class="btn-pill" id="ball-me-btn" style="flex-shrink:0;">${ICONS.send} 自分が持つ</button>
+                    <button type="button" class="btn-pill" id="ball-me-btn" style="flex-shrink:0;">${ICONS.send} Take ball</button>
                   </div>
                 </div>
 
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">優先度</span>
+                  <span class="issue-meta-label">Priority</span>
                   <div class="issue-meta-val">
                     <select class="form-control" name="priority_id" id="form-priority-sel">
                       ${optionsHtml(state.priorities, initialValues.priority_id)}
@@ -453,50 +453,50 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
                 </div>
 
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">マイルストーン</span>
+                  <span class="issue-meta-label">Milestone</span>
                   <div class="issue-meta-val">
                     <select class="form-control" name="milestone_id" id="form-ms-sel">
                       <option value=""></option>
                       ${optionsHtml(meta.milestones, initialValues.milestone_id)}
                     </select>
-                    <button type="button" class="btn-circle" id="quick-add-ms" title="マイルストーンを追加">+</button>
+                    <button type="button" class="btn-circle" id="quick-add-ms" title="Add Milestone">+</button>
                   </div>
                 </div>
 
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">カテゴリー</span>
+                  <span class="issue-meta-label">Category</span>
                   <div class="issue-meta-val" style="flex-wrap:wrap;">
                     <select class="form-control" name="category_id" id="form-cat-sel" style="flex:1 1 0;min-width:0;">
                       <option value=""></option>
                       ${optionsHtml(meta.categories, initialValues.category_ids[0] ?? '')}
                     </select>
-                    <button type="button" class="btn-circle" id="quick-add-cat" title="カテゴリーを追加">+</button>
+                    <button type="button" class="btn-circle" id="quick-add-cat" title="Add Category">+</button>
                     <span id="form-cat-extra" style="display:contents;">${extraCategoriesHtml(initialValues.category_ids[0] ?? 0)}</span>
                   </div>
                 </div>
 
                 <div class="issue-meta-row${timesShown ? ' has-times' : ''}" id="form-dates-row">
-                  <span class="issue-meta-label">開始日 / 期限日<button type="button" class="btn btn-xs mt-2" id="form-time-toggle">${timesShown ? '時刻を外す' : '時刻を設定'}</button></span>
+                  <span class="issue-meta-label">Start Date / Due Date<button type="button" class="btn btn-xs mt-2" id="form-time-toggle">${timesShown ? 'Remove time' : 'Set time'}</button></span>
                   <div class="issue-meta-val">
-                    <input class="form-control" type="date" name="start_date" value="${esc(initialValues.start_date)}" aria-label="開始日" />
-                    <input class="form-control issue-time-input" type="time" name="start_time" value="${esc(initialValues.start_time)}" aria-label="開始時刻" ${timesShown ? '' : 'hidden'} />
-                    <span class="text-muted">〜</span>
-                    <input class="form-control" type="date" name="due_date" value="${esc(initialValues.due_date)}" aria-label="期限日" />
-                    <input class="form-control issue-time-input" type="time" name="due_time" value="${esc(initialValues.due_time)}" aria-label="期限時刻" ${timesShown ? '' : 'hidden'} />
+                    <input class="form-control" type="date" name="start_date" value="${esc(initialValues.start_date)}" aria-label="Start Date" />
+                    <input class="form-control issue-time-input" type="time" name="start_time" value="${esc(initialValues.start_time)}" aria-label="Start Time" ${timesShown ? '' : 'hidden'} />
+                    <span class="text-muted">to</span>
+                    <input class="form-control" type="date" name="due_date" value="${esc(initialValues.due_date)}" aria-label="Due Date" />
+                    <input class="form-control issue-time-input" type="time" name="due_time" value="${esc(initialValues.due_time)}" aria-label="Due Time" ${timesShown ? '' : 'hidden'} />
                   </div>
                 </div>
 
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">予定時間 (h)</span>
+                  <span class="issue-meta-label">Estimated Hours (h)</span>
                   <div class="issue-meta-val">
-                    <input class="form-control" type="number" step="0.5" min="0" name="estimated_hours" value="${esc(initialValues.estimated_hours)}" placeholder="例: 4.0" />
+                    <input class="form-control" type="number" step="0.5" min="0" name="estimated_hours" value="${esc(initialValues.estimated_hours)}" placeholder="e.g. 4.0" />
                   </div>
                 </div>
 
                 <div class="issue-meta-row">
-                  <span class="issue-meta-label">実績時間 (h)</span>
+                  <span class="issue-meta-label">Actual Hours (h)</span>
                   <div class="issue-meta-val">
-                    <input class="form-control" type="number" step="0.5" min="0" name="actual_hours" value="${esc(initialValues.actual_hours)}" placeholder="例: 2.5" />
+                    <input class="form-control" type="number" step="0.5" min="0" name="actual_hours" value="${esc(initialValues.actual_hours)}" placeholder="e.g. 2.5" />
                   </div>
                 </div>
                 ${customFieldRowsHtml(meta.customFields || [], initialValues.custom_fields)}
@@ -505,7 +505,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
               <!-- Notify Users Multi-Select (in-app + email notification) -->
               <div class="mt-3" style="padding:12px 14px;border:1px solid #e4e4e4;border-radius:4px;background:#fafafa;">
                 <div class="text-xs" style="font-weight:700;color:#444;margin-bottom:8px;display:flex;align-items:center;gap:5px;">
-                  ${ICONS.bell} お知らせするユーザー（アプリ内通知＆メール通知）
+                  ${ICONS.bell} Notify Users (in-app and email notifications)
                 </div>
                 <div id="issue-notify-host">${renderNotifyChipsHtml(meta.members, notifyUserIds, 'issue-notify')}</div>
               </div>
@@ -514,7 +514,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
                 !existing
                   ? `<div class="mt-3" id="issue-dropzone" style="padding:14px;border:1px dashed #bdbdbd;border-radius:4px;background:#fafafa;text-align:center;">
                       <label style="cursor:pointer;color:var(--link);font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:5px;">
-                        ${ICONS.paperclip} ファイル・画像を添付する（複数選択・ドラッグ＆ドロップ対応 / Cloudflare R2保存）
+                        ${ICONS.paperclip} Attach files or images (multiple selection / drag & drop supported, stored on Cloudflare R2)
                         <input type="file" id="issue-attach-input" multiple style="display:none;" />
                       </label>
                       <div id="attach-file-list" class="flex gap-2 mt-2" style="justify-content:center;flex-wrap:wrap;"></div>
@@ -523,10 +523,10 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
               }
 
               <div class="flex justify-between items-center mt-3" style="padding-top:14px;border-top:1px solid #ececec;">
-                <button type="button" class="btn" id="cancel-issue-btn">キャンセル</button>
+                <button type="button" class="btn" id="cancel-issue-btn">Cancel</button>
                 <div class="flex gap-2">
-                  <button type="button" class="btn" id="bottom-preview-btn">プレビュー</button>
-                  <button type="submit" class="btn btn-dark" style="min-width:96px;">${existing ? '保存' : '追加'}</button>
+                  <button type="button" class="btn" id="bottom-preview-btn">Preview</button>
+                  <button type="submit" class="btn btn-dark" style="min-width:96px;">${existing ? 'Save' : 'Add'}</button>
                 </div>
               </div>
             </div>
@@ -604,7 +604,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
     if (discardBtn) {
       discardBtn.onclick = async () => {
         await resetToLatestServer();
-        toast('下書きを破棄して最新の内容に戻しました');
+        toast('Draft discarded and reverted to latest version');
       };
     }
 
@@ -646,7 +646,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
           assigneePicker.setSelected(selectedAssigneeIds);
         }
         session.schedule();
-        toast(`テンプレート「${tpl.name}」を適用しました`);
+        toast(`Applied template "${tpl.name}"`);
       };
     }
 
@@ -663,7 +663,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
       ballHolderExplicit = initialValues.ball_holder_explicit || (e.target as HTMLSelectElement).value !== initialValues.ball_holder_id;
     });
 
-    // "私が担当" and "自分が持つ" quick buttons
+    // "Assign to me" and "Take ball" quick buttons
     container.querySelector<HTMLElement>('#assign-me-btn')!.onclick = () => {
       const uid = state.user?.id ? Number(state.user.id) : null;
       if (!uid) return;
@@ -681,7 +681,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
         if (![...sel.options].some((option) => option.value === String(state.user.id))) {
           const option = container.ownerDocument.createElement('option');
           option.value = String(state.user.id);
-          option.textContent = state.user.name || 'メンバー外';
+          option.textContent = state.user.name || 'Non-member';
           sel.appendChild(option);
         }
         sel.value = String(state.user.id);
@@ -749,14 +749,14 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.summary)}</span>
             </div>`
             )
-            .join('') || '<div class="dropdown-empty">該当する課題はありません</div>';
+            .join('') || '<div class="dropdown-empty">No matching issues</div>';
         openModal(
-          '親課題を選択',
+          'Select Parent Issue',
           `
-          <input class="form-control mb-2" id="parent-search" placeholder="課題キーまたは件名で検索..." autofocus />
+          <input class="form-control mb-2" id="parent-search" placeholder="Search by issue key or summary..." autofocus />
           <div style="max-height:320px;overflow-y:auto;border:1px solid #e5e5e5;border-radius:4px;">
-            <div class="dropdown-item" data-pid="" data-plbl=""><em>（親課題を設定しない）</em></div>
-            <div id="parent-list"><div class="dropdown-empty">読み込み中...</div></div>
+            <div class="dropdown-item" data-pid="" data-plbl=""><em>(No parent issue)</em></div>
+            <div id="parent-list"><div class="dropdown-empty">Loading...</div></div>
           </div>
         `,
           (box, close) => {
@@ -768,8 +768,8 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
                   selectedParentLabel = el.dataset.plbl!;
                   container.querySelector<HTMLInputElement>('#parent-issue-id-in')!.value = selectedParentId;
                   container.querySelector<HTMLElement>('#parent-label-text')!.textContent = selectedParentLabel
-                    ? `親課題: ${selectedParentLabel} (変更)`
-                    : '親課題を設定する';
+                    ? `Parent Issue: ${selectedParentLabel} (Change)`
+                    : 'Set Parent Issue';
                   session.schedule();
                   close();
                 };
@@ -801,7 +801,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
 
     // Related issue quick add
     container.querySelector<HTMLElement>('#add-related-btn')!.onclick = () => {
-      const key = prompt(`関連付ける課題キーを入力（例: ${projectKey}-1）`);
+      const key = prompt(`Enter related issue key (e.g. ${projectKey}-1)`);
       if (key && !relatedIssueKeys.includes(key.trim().toUpperCase())) {
         relatedIssueKeys.push(key.trim().toUpperCase());
         container.querySelector<HTMLElement>('#related-chips')!.innerHTML = relatedIssueKeys
@@ -813,14 +813,14 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
 
     // Quick add milestone / category
     container.querySelector<HTMLElement>('#quick-add-ms')!.onclick = async () => {
-      const name = prompt('新しいマイルストーン名');
+      const name = prompt('New milestone name');
       if (!name) return;
       const res = await api(`/api/projects/${encodeURIComponent(projectKey)}/milestones`, { method: 'POST', body: { name } });
       meta.milestones.push(res.milestone);
       const sel = container.querySelector<HTMLElement>('#form-ms-sel')!;
       sel.insertAdjacentHTML('beforeend', `<option value="${res.milestone.id}" selected>${esc(res.milestone.name)}</option>`);
       session.schedule();
-      toast(`マイルストーン「${name}」を追加しました`);
+      toast(`Added milestone "${name}"`);
     };
     const catSel = container.querySelector<HTMLSelectElement>('#form-cat-sel')!;
     const catExtra = container.querySelector<HTMLElement>('#form-cat-extra')!;
@@ -861,7 +861,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
         if (!show) input.value = '';
       }
       container.querySelector('#form-dates-row')!.classList.toggle('has-times', show);
-      timeToggle.textContent = show ? '時刻を外す' : '時刻を設定';
+      timeToggle.textContent = show ? 'Remove time' : 'Set time';
       session.schedule();
     };
     for (const [dateName, timeName] of [
@@ -875,14 +875,14 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
       });
     }
     container.querySelector<HTMLElement>('#quick-add-cat')!.onclick = async () => {
-      const name = prompt('新しいカテゴリー名');
+      const name = prompt('New category name');
       if (!name) return;
       const res = await api(`/api/projects/${encodeURIComponent(projectKey)}/categories`, { method: 'POST', body: { name } });
       meta.categories.push(res.category);
       catSel.insertAdjacentHTML('beforeend', `<option value="${res.category.id}" selected>${esc(res.category.name)}</option>`);
       renderExtraCategories();
       session.schedule();
-      toast(`カテゴリー「${name}」を追加しました`);
+      toast(`Added category "${name}"`);
     };
 
     // Submit form
@@ -894,7 +894,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
       payload.reviewer_ids = reviewerPicker.getSelected();
       // Omit an untouched holder on edit so the latest holder is kept (including on
       // a conflict overwrite); send a deliberate pick, including clearing it to null
-      // or pressing "自分が持つ" for the value already shown.
+      // or pressing "Take ball" for the value already shown.
       if (existing && !isBallHolderExplicit(asText(payload.ball_holder_id))) delete payload.ball_holder_id;
       else payload.ball_holder_id = payload.ball_holder_id ? Number(payload.ball_holder_id) : null;
       payload.category_ids = withPrimary(Number(payload.category_id) || 0);
@@ -911,7 +911,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
             }
           })
         );
-        if (failed.length > 0) toast(`関連課題を追加できませんでした: ${failed.join(', ')}`, 'error');
+        if (failed.length > 0) toast(`Failed to add related issues: ${failed.join(', ')}`, 'error');
       };
 
       const submitUpdate = async (expectedUpdatedAt?: string): Promise<void> => {
@@ -921,16 +921,16 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
           session.dispose();
           await draftStore.clear(userId, draftScope);
           await addRelations(existing.issue_key);
-          toast(res.commentId ? `${existing.issue_key} を更新しました` : '変更はありません');
+          toast(res.commentId ? `Updated ${existing.issue_key}` : 'No changes');
           navigate(`/view/${existing.issue_key}`);
         } catch (err) {
           if (isConflictError(err)) {
             openConflictModal({
-              entityLabel: `課題 ${existing.issue_key}`,
-              titleLabel: '件名',
+              entityLabel: `Issue ${existing.issue_key}`,
+              titleLabel: 'Summary',
               localTitle: asText(payload.summary),
               serverTitle: String(err.current.summary || ''),
-              bodyLabel: '詳細',
+              bodyLabel: 'Description',
               localBody: asText(payload.description),
               serverBody: String(err.current.description || ''),
               extraFields: buildConflictFields(payload, err.current),
@@ -938,7 +938,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
               serverUpdatedBy: err.current.updated_by_name,
               onReloadLatest: async () => {
                 await resetToLatestServer();
-                toast('最新の内容を読み込みました');
+                toast('Loaded latest version');
               },
               onOverwrite: async () => {
                 await submitUpdate(err.current.updated_at);
@@ -968,7 +968,7 @@ export async function renderIssueForm(container: HTMLElement, projectKey: string
             return api(`/api/projects/${encodeURIComponent(projectKey)}/files/upload`, { method: 'POST', body: up });
           }),
         ]);
-        toast(`課題 ${res.issue.issue_key} を登録しました`);
+        toast(`Created issue ${res.issue.issue_key}`);
         navigate(`/view/${res.issue.issue_key}`);
       } catch (err) {
         toast((err as Error).message, 'error');

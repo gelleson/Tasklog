@@ -38,7 +38,7 @@ export async function issueUpdateToken(io: Io, account: string, name: string) {
   const scope = group?.scopes.find((s) => /^com\.cloudflare\.[a-z.]+\.worker(\.script)?$/.test(s));
   if (!group || !scope) return null;
   const worker = await api<{ id: string; name: string }>('/workers/workers/' + encodeURIComponent(name));
-  if (worker.name !== name || !/^[a-f0-9]{32}$/i.test(worker.id)) throw new UsageError('対象 Worker の ID を確認できません');
+  if (worker.name !== name || !/^[a-f0-9]{32}$/i.test(worker.id)) throw new UsageError('Could not verify target Worker ID');
   const resources = { ['com.cloudflare.api.account.' + account]: { [scope + '.' + worker.id]: '*' } };
   const label = name + '-updates-' + crypto.randomUUID().slice(0, 8);
   const token = await api<Issued>('/tokens', 'POST', {
@@ -46,9 +46,9 @@ export async function issueUpdateToken(io: Io, account: string, name: string) {
     policies: [{ effect: 'allow', permission_groups: [{ id: group.id }], resources }],
   }).catch(() => {
     throw new UsageError(
-      '更新専用トークンの発行を確認できません。Cloudflare で「' +
+      'Could not confirm creation of the update token. Check Cloudflare for "' +
         label +
-        '」の有無を確認し、必要なら失効させてから TASKLOG_UPDATE_TOKEN を指定してください'
+        '", revoke it if needed, and then specify TASKLOG_UPDATE_TOKEN'
     );
   });
   const revoke = async () => {
@@ -56,8 +56,8 @@ export async function issueUpdateToken(io: Io, account: string, name: string) {
       if (!token.id) throw new Error('No token ID');
       await api('/tokens/' + encodeURIComponent(token.id), 'DELETE');
     } catch (err) {
-      const reason = err instanceof Error ? err.name : '通信失敗';
-      io.err('Cloudflare で使用していないトークン「' + label + '」を失効させてください（' + reason + '）');
+      const reason = err instanceof Error ? err.name : 'request failed';
+      io.err('Please revoke the unused token "' + label + '" in Cloudflare (' + reason + ')');
     }
   };
   const policy = token.policies?.[0];
@@ -72,7 +72,7 @@ export async function issueUpdateToken(io: Io, account: string, name: string) {
     !isDeepStrictEqual(policy.resources, resources)
   ) {
     await revoke();
-    throw new UsageError('発行されたトークンの対象と権限を確認できません。TASKLOG_UPDATE_TOKEN を指定してください');
+    throw new UsageError('Could not verify scope and permissions of the issued token. Specify TASKLOG_UPDATE_TOKEN');
   }
   return { value: token.value, label, revoke };
 }

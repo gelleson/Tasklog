@@ -16,7 +16,7 @@ export const POST = defineHandler(async (c) => {
   const { request, env } = apiContext(c);
   // A key lifts the CSRF check, and opening a link needs none, so a keyed request could plant a link session.
   if (hasAuthHeaderWithoutSession(request) || c.req.query('apiKey'))
-    return error('共有リンクはAPIキーを付けずに開いてください', 400, 'INVALID_INPUT');
+    return error('Please open share links without an API key', 400, 'INVALID_INPUT');
   const missKey = `pshare:miss:${clientRateKey(request)}`;
   const missed = await isRateLimited(env.DB, missKey, MISS_LIMIT);
   if (!missed.allowed) return rateLimitError(missed.retryAfterSec);
@@ -33,17 +33,17 @@ export const POST = defineHandler(async (c) => {
   if (!token || !link) {
     const miss = await consumeRateLimit(env.DB, { key: missKey, limit: MISS_LIMIT, windowSec: 900 });
     if (!miss.allowed) return rateLimitError(miss.retryAfterSec);
-    return error('共有リンクが見つからないか、削除されています', 404, 'SHARE_NOT_FOUND');
+    return error('Share link not found or has been deleted', 404, 'SHARE_NOT_FOUND');
   }
   // A session answers every request before the link cookie, so a signed-in visitor opens the project as themselves or not at all.
   const user = c.get('currentUser');
   if (user) {
     if (await projectRole(env.DB, user, link.project_id)) return json({ project_key: link.project_key });
-    const message = 'ログイン中のアカウントはこのプロジェクトに参加していません。ログアウトすると、共有リンクとして開けます。';
+    const message = 'Your logged-in account is not a Member of this Project. Log out to open this as a share link.';
     return error(message, 409, 'SIGNED_IN');
   }
   if (link.password_hash !== null) {
-    if (password === undefined) return error('パスワードを入力してください', 401, 'PASSWORD_REQUIRED');
+    if (password === undefined) return error('Please enter the password', 401, 'PASSWORD_REQUIRED');
     const refused = await sharePasswordRefusal(env.DB, request, `pshare:pw:${link.id}`, link.password_hash, password);
     if (refused) return refused;
   }

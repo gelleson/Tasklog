@@ -62,23 +62,23 @@ export function renderDocumentPreviewSwitchHtml(): string {
       id="doc-preview-switch"
       role="switch"
       aria-checked="false"
-      aria-label="プレビュー表示を切替"
-      title="プレビュー表示を切替 (Cmd/Ctrl+Shift+P)"
+      aria-label="Toggle preview"
+      title="Toggle preview (Cmd/Ctrl+Shift+P)"
     >
       <span class="doc-preview-switch-track" aria-hidden="true">
         <span class="doc-preview-switch-thumb"></span>
         <span class="doc-preview-switch-icon is-edit">${icon('edit', 13)}</span>
         <span class="doc-preview-switch-icon is-preview">${icon('eye', 14)}</span>
       </span>
-      <span class="doc-preview-switch-label">プレビュー</span>
+      <span class="doc-preview-switch-label">Preview</span>
     </button>
   `;
 }
 
 /** Renders the live preview body containing the current icon, title, and sanitized Markdown. */
 export function renderDocumentPreviewHtml(input: DocDraftData): string {
-  const displayTitle = input.title.trim() || '無題のドキュメント';
-  const bodySource = input.content.trim() ? input.content : '（内容なし）';
+  const displayTitle = input.title.trim() || 'Untitled Document';
+  const bodySource = input.content.trim() ? input.content : '(No content)';
   return `
     <header class="doc-preview-header">
       <span class="icon-inline doc-preview-icon">${docIconHtml(input.icon, 20)}</span>
@@ -94,26 +94,26 @@ export function renderDocumentEditFormHtml({ initial, restoredDraft, serverChang
     <form id="doc-edit-form" class="card doc-edit-card">
       <div class="card-header doc-edit-header">
         <div class="doc-edit-header-main">
-          <span>ドキュメントを編集</span>
+          <span>Edit Document</span>
           ${renderDocumentPreviewSwitchHtml()}
         </div>
         <div class="doc-edit-header-actions">
           ${draftStatusHtml('doc-draft-status')}
-          <button type="button" class="btn btn-sm" id="doc-cancel-btn">キャンセル</button>
-          <button type="submit" class="btn btn-primary btn-sm">保存</button>
+          <button type="button" class="btn btn-sm" id="doc-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save</button>
         </div>
       </div>
       <div class="card-body doc-edit-body">
         ${restoredDraft ? draftBannerHtml({ savedAt: restoredDraft.savedAt, serverChanged: serverChangedSinceDraft, discardBtnId: 'doc-draft-discard-btn' }) : ''}
         <div class="doc-edit-pane" id="doc-edit-pane">
           <div class="doc-meta-row">
-            <select class="form-control doc-icon-select" name="icon" id="doc-icon-select" aria-label="アイコン">
+            <select class="form-control doc-icon-select" name="icon" id="doc-icon-select" aria-label="Icon">
               ${DOC_PICKER_ICONS.map((k) => `<option value="${k}" ${initial.icon === k ? 'selected' : ''}>${k}</option>`).join('')}
             </select>
-            <input class="form-control doc-title-input" name="title" id="doc-title-input" value="${esc(initial.title)}" required placeholder="タイトル" />
+            <input class="form-control doc-title-input" name="title" id="doc-title-input" value="${esc(initial.title)}" required placeholder="Title" />
           </div>
           <div class="md-editor-box" id="doc-md-editor">
-            <textarea name="content" id="doc-content-ta" class="doc-content-textarea" placeholder="Markdownでドキュメントを記述...（画像貼付/D&D対応）">${esc(initial.content)}</textarea>
+            <textarea name="content" id="doc-content-ta" class="doc-content-textarea" placeholder="Write your document in Markdown... (supports image paste and drag & drop)">${esc(initial.content)}</textarea>
             ${renderMarkdownToolbarHtml('doc', { mention: false, showPreviewButton: false })}
           </div>
         </div>
@@ -240,7 +240,7 @@ export async function renderDocuments(container: HTMLElement, projectKey: string
             <div>
               <div class="doc-tree-item${activeClass}" style="--doc-depth:${depth}" data-doc-id="${d.id}">
                 <span class="doc-tree-label">${docIconHtml(d.icon, 14)} ${esc(d.title)}</span>
-                <button type="button" class="icon-btn doc-tree-add-btn" data-needs="member" data-add-child="${d.id}" title="子ドキュメントを追加">+</button>
+                <button type="button" class="icon-btn doc-tree-add-btn" data-needs="member" data-add-child="${d.id}" title="Add child document">+</button>
               </div>
               ${childrenHtml}
             </div>
@@ -301,15 +301,15 @@ export async function renderDocuments(container: HTMLElement, projectKey: string
               <span class="doc-view-title">${esc(current.title)}</span>
             </div>
             <div class="flex gap-2">
-              <button type="button" class="btn-pill" id="doc-edit-btn" data-needs="member">${ICONS.edit} 編集</button>
-              <button type="button" class="btn-pill" id="doc-add-sub-btn" data-needs="member">+ 子ページ</button>
-              <button type="button" class="btn-pill doc-del-btn" id="doc-del-btn" data-needs="member">削除</button>
+              <button type="button" class="btn-pill" id="doc-edit-btn" data-needs="member">${ICONS.edit} Edit</button>
+              <button type="button" class="btn-pill" id="doc-add-sub-btn" data-needs="member">+ Child Page</button>
+              <button type="button" class="btn-pill doc-del-btn" id="doc-del-btn" data-needs="member">Delete</button>
             </div>
           </div>
           <div class="card-body doc-view-body">
-            <div class="md-body">${renderMarkdown(current.content || 'まだ内容がありません。「編集」から記述できます。', { diagrams: true })}</div>
+            <div class="md-body">${renderMarkdown(current.content || 'No content yet. Click "Edit" to start writing.', { diagrams: true })}</div>
             <div class="text-xs text-muted mt-3 doc-view-meta">
-              最終更新: ${esc(current.updated_by_name || '')} (${esc(formatDateTime(current.updated_at))})
+              Last updated: ${esc(current.updated_by_name || '')} (${esc(formatDateTime(current.updated_at))})
             </div>
           </div>
         </div>
@@ -319,9 +319,9 @@ export async function renderDocuments(container: HTMLElement, projectKey: string
         <div class="card">
           <div class="empty-state doc-empty-state">
             <div class="doc-empty-icon">${icon('docs', 30)}</div>
-            <p class="doc-empty-title">ドキュメントがまだありません</p>
-            <p class="text-sm text-muted doc-empty-desc">階層構造で仕様書・議事録・設計ドキュメントを整理できます。</p>
-            <button type="button" class="btn btn-primary" id="doc-empty-create" data-needs="member">+ 最初のドキュメントを作成</button>
+            <p class="doc-empty-title">No Documents yet</p>
+            <p class="text-sm text-muted doc-empty-desc">Organize specs, meeting notes, and design documents in a hierarchy.</p>
+            <button type="button" class="btn btn-primary" id="doc-empty-create" data-needs="member">+ Create First Document</button>
           </div>
         </div>
       `;
@@ -329,20 +329,20 @@ export async function renderDocuments(container: HTMLElement, projectKey: string
 
     container.innerHTML = `
       <div class="bl-section-head">
-        <span class="doc-section-title">ドキュメント</span>
-        <button type="button" class="btn-pill" id="doc-new-root" data-needs="member">+ ドキュメントを追加</button>
+        <span class="doc-section-title">Documents</span>
+        <button type="button" class="btn-pill" id="doc-new-root" data-needs="member">+ Add Document</button>
       </div>
       <div class="docs-layout">
         <div class="card doc-tree-card">
-          <div class="text-xs text-muted doc-tree-heading">ツリー (${docs.length})</div>
-          ${buildTree() || '<div class="text-xs text-muted doc-tree-empty">ページなし</div>'}
+          <div class="text-xs text-muted doc-tree-heading">Tree (${docs.length})</div>
+          ${buildTree() || '<div class="text-xs text-muted doc-tree-empty">No pages</div>'}
         </div>
         <div>${mainHtml}</div>
       </div>
     `;
 
     const createDoc = async (parentId: number | null = null) => {
-      const title = prompt('ドキュメントのタイトルを入力してください', '新しいドキュメント');
+      const title = prompt('Enter a title for the document', 'New Document');
       if (!title) return;
       const res = await api(`/api/projects/${encodeURIComponent(projectKey)}/documents`, {
         method: 'POST',
@@ -388,11 +388,11 @@ export async function renderDocuments(container: HTMLElement, projectKey: string
         const descendants = countDescendants(current.id);
         const promptText =
           descendants > 0
-            ? `ドキュメント「${current.title}」と配下の${descendants}件の子ドキュメントを削除しますか？`
-            : `ドキュメント「${current.title}」を削除しますか？`;
+            ? `Delete document "${current.title}" and its ${descendants} child documents?`
+            : `Delete document "${current.title}"?`;
         if (!confirm(promptText)) return;
         await api(`/api/projects/${encodeURIComponent(projectKey)}/documents/${current.id}`, { method: 'DELETE' });
-        toast('ドキュメントを削除しました');
+        toast('Document deleted');
         activeId = null;
         editMode = false;
         await load();
@@ -465,7 +465,7 @@ export async function renderDocuments(container: HTMLElement, projectKey: string
         discardBtn.onclick = async () => {
           disposeEditorBindings();
           await draftStore.clear(userId, docScope);
-          toast('下書きを破棄して最新の内容に戻しました');
+          toast('Draft discarded and reverted to latest content');
           await load();
         };
       }
@@ -479,26 +479,26 @@ export async function renderDocuments(container: HTMLElement, projectKey: string
           });
           disposeEditorBindings();
           await draftStore.clear(userId, docScope);
-          toast('ドキュメントを保存しました');
+          toast('Document saved');
           editMode = false;
           await load();
         } catch (err) {
           if (isConflictError(err)) {
             openConflictModal({
-              entityLabel: `ドキュメント「${current.title}」`,
-              titleLabel: 'タイトル',
+              entityLabel: `Document "${current.title}"`,
+              titleLabel: 'Title',
               localTitle: asText(body.title),
               serverTitle: String(err.current.title || ''),
-              bodyLabel: '本文',
+              bodyLabel: 'Body',
               localBody: asText(body.content),
               serverBody: String(err.current.content || ''),
-              extraFields: [{ label: 'アイコン', localValue: asText(body.icon), serverValue: String(err.current.icon || '') }],
+              extraFields: [{ label: 'Icon', localValue: asText(body.icon), serverValue: String(err.current.icon || '') }],
               serverUpdatedAt: err.current.updated_at,
               serverUpdatedBy: err.current.updated_by_name,
               onReloadLatest: async () => {
                 disposeEditorBindings();
                 await draftStore.clear(userId, docScope);
-                toast('最新の内容を読み込みました');
+                toast('Loaded latest content');
                 await load();
               },
               onOverwrite: async () => {

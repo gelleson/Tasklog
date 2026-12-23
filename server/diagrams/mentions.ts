@@ -75,6 +75,6 @@ export async function refreshDiagramMentions(
     await env.DB.batch(stmts);
   } catch (err) {
     // A secondary index failure must not ask for a replay of an accepted edit.
-    console.error('図の参照索引を更新できません', err instanceof Error ? err.name : 'Error');
+    console.error('Failed to update diagram mention index', err instanceof Error ? err.name : 'Error');
   }
 }

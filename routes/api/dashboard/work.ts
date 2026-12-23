@@ -45,7 +45,7 @@ export const PATCH = defineHandler(async (c) => {
   const body = await parseBody(c.req.raw);
   const change = workChange(body);
   if (!change || !versionNumber(body.issue_id) || !body.issue_id)
-    return error('課題と自分の仕事の状態を確認してください', 400, 'INVALID_WORK');
+    return error('Please check the issue and your work status', 400, 'INVALID_WORK');
   const visible = visibleProjects(user, 'i.project_id');
   const saved = await saveWork(
     c.env.DB,
@@ -55,6 +55,6 @@ export const PATCH = defineHandler(async (c) => {
     WHERE i.id=? AND ${visible.sql} AND COALESCE(w.version,0)=?`,
     [user.id, user.id, body.issue_id, ...visible.params, change.version]
   ).run();
-  if (!saved.meta.changes) return error('仕事の状態が変更されたか、課題を表示できません。再読み込みしてください。', 409, 'CONFLICT');
+  if (!saved.meta.changes) return error('The work status has changed or the issue is not accessible. Please reload.', 409, 'CONFLICT');
   return json({ ok: true, work_version: change.version + 1 });
 });

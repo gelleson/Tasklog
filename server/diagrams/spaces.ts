@@ -48,7 +48,7 @@ export async function destination(ctx: DiagramContext, body: Record<string, unkn
     await db
       .prepare(
         `INSERT OR IGNORE INTO diagram_spaces(id,kind,name,owner_id)
-      SELECT ?,'personal','個人',id FROM users WHERE id=? AND status='active' AND import_staging=0 AND role<>'guest'`
+      SELECT ?,'personal','Personal',id FROM users WHERE id=? AND status='active' AND import_staging=0 AND role<>'guest'`
       )
       .bind(candidate, user.id)
       .run();
@@ -120,10 +120,10 @@ export async function setMember(ctx: DiagramContext) {
   const team = await space(ctx, id);
   if (team.kind !== 'team' || team.role !== 'owner') return forbidden();
   const target = numberParam(params.userId);
-  if (target === user.id) return invalid('所有者の権限は変更できません');
+  if (target === user.id) return invalid('Cannot change the owner role');
   const remove = request.method === 'DELETE';
   const role = remove ? null : (await inputBody(ctx)).role;
-  if (!remove && role !== 'viewer' && role !== 'commenter' && role !== 'editor') return invalid('チームの権限が正しくありません');
+  if (!remove && role !== 'viewer' && role !== 'commenter' && role !== 'editor') return invalid('Invalid team role');
   const token = await receipt(user.id, 'team.member', key, [id, target, role]);
   const write = remove
     ? db
@@ -204,10 +204,10 @@ export async function transferSpace(ctx: DiagramContext) {
   }
   const current = await space(ctx, id);
   if (current.kind === 'project' || current.owner_id !== user.id || current.role !== 'owner') return forbidden();
-  if (owner === user.id) return invalid('新しい所有者を指定してください');
+  if (owner === user.id) return invalid('Specify a different owner');
   if (current.kind === 'personal' && (body.kind !== 'team' || body.confirm_transfer !== true))
-    return invalid('個人の図を別のチームとして移管することを確認してください');
-  const name = current.kind === 'personal' ? nameField(body.name ?? '引き継いだ図') : current.name;
+    return invalid('Confirm transferring the personal diagram space as a separate team');
+  const name = current.kind === 'personal' ? nameField(body.name ?? 'Transferred diagrams') : current.name;
   const write = db
     .prepare(
       `UPDATE diagram_spaces SET kind='team',owner_id=?,name=?
@@ -245,7 +245,7 @@ export async function deleteOwnerWithHandoff(db: D1Database, owner: number, admi
         `UPDATE diagram_spaces SET name=CASE WHEN kind='personal' THEN ? ELSE name END,kind='team',owner_id=?
       WHERE owner_id=? AND ${allowed}`
       )
-      .bind('引き継いだ個人図 #' + owner, admin, owner, admin),
+      .bind('Transferred personal diagrams #' + owner, admin, owner, admin),
     db.prepare(`UPDATE projects SET created_by=NULL WHERE created_by=? AND ${allowed}`).bind(owner, admin),
     db.prepare(`DELETE FROM users WHERE id=? AND import_staging=0 AND ${allowed}`).bind(owner, admin),
   ]);

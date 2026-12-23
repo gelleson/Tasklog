@@ -52,7 +52,7 @@ export async function linkGuest(c: CloudContext): Promise<AuthUser | Response | 
   if (!used.allowed) return rateLimitError(used.retryAfterSec);
   const { id, project_id, project_key, created_at } = row;
   // Id 0 is no user, so whatever is looked up by the reader's id finds nothing.
-  const reader = { id: 0, user_id: '', email: '', name: '共有リンク', avatar_color: '#495057', avatar_url: null, created_at };
+  const reader = { id: 0, user_id: '', email: '', name: 'Share link', avatar_color: '#495057', avatar_url: null, created_at };
   return { ...reader, role: 'guest', link: { id, project_id, project_key } };
 }
 
@@ -88,14 +88,14 @@ const siteOf = (c: CloudContext) => new URL(c.req.url).origin;
 
 // The line inbound mail puts ahead of the text it files (`server/inbound-email.ts`) holds its sender's address,
 // and a copy of that text that was cut short can end inside the address.
-const MAIL_SENDER = /(送信元: |メール返信 \()[^\s@]+(?:@\S*|(?![\s\S]))/g;
+const MAIL_SENDER = /(From: |Email reply \(|送信元: |メール返信 \()[^\s@]+(?:@\S*|(?![\s\S]))/g;
 
 function withoutSender(key: string, value: unknown): unknown {
   if (typeof value !== 'string') return value;
   // A column of stored JSON is answered as text as well, where a line break is an escape and would not end the address.
   const stored: unknown = key.endsWith('_json') ? safeJsonParse(value, undefined) : undefined;
   if (stored !== undefined) return JSON.stringify(stored, withoutSender);
-  return value.replace(MAIL_SENDER, (_line, lead: string) => (lead === '送信元: ' ? '' : 'メール返信:'));
+  return value.replace(MAIL_SENDER, (_line, lead: string) => (lead === 'From: ' || lead === '送信元: ' ? '' : 'Email reply:'));
 }
 
 /** The answer for a link: the same one, without the address of whoever mailed an issue or a comment in. */

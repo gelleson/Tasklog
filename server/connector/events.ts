@@ -13,9 +13,9 @@ import { allowedCallback, eventOrigins, postSigned, seal, unseal, validSecret, v
 import type { Destination, EventEnv } from './webhook.ts';
 
 const names = new Map([
-  ['issue.created', 'プロジェクトに課題が作成されたとき。チャットからの登録も含む。'],
-  ['issue.updated', '課題の状態・担当・ボール持ち・期限などが変更されたとき。この接続からの更新を除く。'],
-  ['issue.commented', '課題に公開コメントだけが追加されたとき。この接続からの返信を除く。'],
+  ['issue.created', 'When an issue is created in the project, including from chat.'],
+  ['issue.updated', 'When an issue status, assignee, ball holder, due date, or other field changes (excluding updates from this connection).'],
+  ['issue.commented', 'When a public comment is added to an issue (excluding replies from this connection).'],
 ]);
 const DELIVERY_BATCH = 20;
 const canSubscribe = `${LIVE_USER} AND p.archived=0 AND p.importing=0
@@ -36,7 +36,7 @@ function catalog() {
         project: {
           type: ['string', 'integer'],
           minimum: 1,
-          description: 'list_projects のプロジェクトキーまたは ID。数字だけのキーは ID を数値で指定する。',
+          description: 'Project key or ID from list_projects. For numeric-only keys, pass the numeric ID.',
         },
       },
       required: ['project'],
@@ -75,7 +75,7 @@ export async function eventRequest(env: EventEnv, grant: Connection, method: str
   const key = project.project_key;
   const hash = await digest(env, JSON.stringify([grant.id, delivery.url]));
   const id = 'sub_' + (await digest(env, JSON.stringify([hash, name, key])));
-  const action = method === 'events/unsubscribe' ? '課題の購読を解除' : '課題を購読';
+  const action = method === 'events/unsubscribe' ? 'Unsubscribe from issue events' : 'Subscribe to issue events';
   if (method === 'events/unsubscribe') {
     if (legacy && legacy.id !== project.id) {
       const subscribed = await env.DB.prepare(

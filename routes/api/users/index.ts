@@ -49,8 +49,8 @@ export const POST = defineHandler(async (c) => {
     .replace(/[^a-z0-9_.-]/g, '')
     .slice(0, 32);
 
-  if (!email || !name) return error('メールアドレスと氏名は必須です', 400);
-  if (!validEmail(email)) return error('メールアドレスの形式が正しくありません', 400);
+  if (!email || !name) return error('Email address and name are required', 400);
+  if (!validEmail(email)) return error('Invalid email address format', 400);
   const weakPassword = await passwordPolicyError(env.DB, password);
   if (weakPassword) return weakPassword;
   const exists = await orm(env.DB)
@@ -58,14 +58,14 @@ export const POST = defineHandler(async (c) => {
     .from(users)
     .where(or(eq(users.email, email), eq(users.user_id, uid)))
     .get();
-  if (exists) return error('既に登録されているユーザーです', 409);
+  if (exists) return error('This user is already registered', 409);
 
   const pwHash = await hashPassword(password);
   const color =
     body.avatar_color === undefined || body.avatar_color === ''
       ? AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]
       : String(body.avatar_color).trim();
-  if (!isValidHexColor(color)) return error('アイコン色は #RRGGBB 形式で指定してください', 400);
+  if (!isValidHexColor(color)) return error('Icon color must be in #RRGGBB format', 400);
   const res = await orm(env.DB).insert(users).values({ user_id: uid, email, name, password_hash: pwHash, role, avatar_color: color }).run();
   const created =
     (await orm(env.DB)

@@ -2,7 +2,7 @@ import '../css/share.css';
 import { api, esc, ICONS, toast } from '../api.ts';
 import type { ApiError } from '../api.ts';
 
-const BADGE = 'プロジェクト共有';
+const BADGE = 'Project Sharing';
 
 function pageHtml(content: string): string {
   return `
@@ -22,10 +22,10 @@ function pageHtml(content: string): string {
 function renderShareUnlock(container: HTMLElement, unlock: (password: string) => Promise<void>): void {
   container.innerHTML = pageHtml(`
     <form class="share-modal-body" style="min-width:0;">
-      <h1 class="share-portal-title" style="margin:0;">${ICONS.lock} パスワードを入力してください</h1>
+      <h1 class="share-portal-title" style="margin:0;">${ICONS.lock} Enter password</h1>
       <div class="share-url-row">
-        <input class="form-control" type="password" autocomplete="current-password" required aria-label="パスワード" />
-        <button type="submit" class="btn btn-primary btn-sm">開く</button>
+        <input class="form-control" type="password" autocomplete="current-password" required aria-label="Password" />
+        <button type="submit" class="btn btn-primary btn-sm">Open</button>
       </div>
     </form>
   `);
@@ -56,9 +56,9 @@ export async function renderProjectShareEntry(
       return;
     }
     container.innerHTML = pageHtml(
-      `<h2 style="margin:0 0 8px;font-size:17px;color:#0f172a;">共有リンクを表示できません</h2>
+      `<h2 style="margin:0 0 8px;font-size:17px;color:#0f172a;">Unable to display Share Link</h2>
        <p style="margin:0;">${esc((err as ApiError).message)}</p>
-       ${(err as ApiError).code === 'SIGNED_IN' ? '<button type="button" class="btn btn-primary btn-sm" style="margin-top:12px;">ログアウトして開く</button>' : ''}`
+       ${(err as ApiError).code === 'SIGNED_IN' ? '<button type="button" class="btn btn-primary btn-sm" style="margin-top:12px;">Sign out and open</button>' : ''}`
     );
     container.querySelector('button')?.addEventListener('click', async () => {
       await api('/api/auth/logout', { method: 'POST' });

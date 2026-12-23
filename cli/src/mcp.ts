@@ -8,20 +8,20 @@ import { requireConnection } from './config.ts';
 import type { Io } from './io.ts';
 
 const HELP = [
-  'AI エージェント向けの MCP（Model Context Protocol）サーバーを、標準入出力で起動します。',
-  '接続先と API キーは tasklog auth login の設定、または環境変数 TASKLOG_URL / TASKLOG_API_KEY を使います。',
+  'Start an MCP (Model Context Protocol) server for AI agents over stdio.',
+  'Uses the server URL and API key from tasklog auth login, or TASKLOG_URL and TASKLOG_API_KEY.',
   '',
-  '使い方:',
+  'Usage:',
   '  tasklog mcp [--toolsets <a,b,...>] [--read-only]',
   '',
-  'オプション:',
-  `  --toolsets <a,b,...>  有効にするツールセット（${GROUPS.map((group) => group.id).join(' / ')}）。省略時はすべて。環境変数 TASKLOG_TOOLSETS でも指定できる`,
-  '  --read-only           読み取り専用のツールだけを有効にする。環境変数 TASKLOG_READ_ONLY=1 でも指定できる',
+  'Options:',
+  `  --toolsets <a,b,...>  Toolsets to enable (${GROUPS.map((group) => group.id).join(' / ')}). Defaults to all. Can also be set via TASKLOG_TOOLSETS`,
+  '  --read-only           Enable read-only tools only. Can also be set via TASKLOG_READ_ONLY=1',
   '',
-  '例（Claude Code に登録する）:',
+  'Example (register with Claude Code):',
   '  claude mcp add tasklog -e TASKLOG_URL=https://tasklog.example.com -e TASKLOG_API_KEY=pk_... -- tasklog mcp',
   '',
-  'Tasklog のサーバー自身も <Tasklog の URL>/api/mcp で同じ MCP サーバーを提供しています（Streamable HTTP）。',
+  'The Tasklog server also exposes the same MCP server at <Tasklog URL>/api/mcp (Streamable HTTP).',
 ].join('\n');
 
 function parseLine(line: string): unknown {
@@ -45,7 +45,7 @@ export async function mcp(argv: readonly string[], io: Io): Promise<number> {
     .filter(Boolean);
   const unknown = toolsets.filter((toolset) => !GROUPS.some((group) => group.id === toolset));
   if (unknown.length > 0) {
-    throw new UsageError(`不明なツールセットです: ${unknown.join(', ')}。指定できる値: ${GROUPS.map((group) => group.id).join(', ')}`);
+    throw new UsageError(`Unknown toolset(s): ${unknown.join(', ')}. Allowed values: ${GROUPS.map((group) => group.id).join(', ')}`);
   }
   const answer = createMcpServer({
     transport: io.connect(requireConnection(io.env)),
@@ -70,7 +70,7 @@ export async function mcp(argv: readonly string[], io: Io): Promise<number> {
   }
 
   // Standard output carries the protocol only, so anything for a person goes to standard error.
-  io.err(`Tasklog MCP サーバー ${VERSION} を標準入出力で起動しました`);
+  io.err(`Tasklog MCP server ${VERSION} started on stdio`);
   const pending = new Set<Promise<void>>();
   for await (const line of io.inputLines()) {
     if (!line.trim()) continue;

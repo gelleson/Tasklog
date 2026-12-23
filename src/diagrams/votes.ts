@@ -12,13 +12,13 @@ export function mountDiagramVotes(host: HTMLElement, { id, rev, anchor, canEdit 
   let disposed = false;
   async function submit(voted?: boolean) {
     for (const b of buttons) b.disabled = true;
-    status.textContent = '確認中…';
+    status.textContent = 'Checking...';
     try {
       const options = voted === undefined ? {} : { method: 'PUT', headers: { 'Idempotency-Key': crypto.randomUUID() }, body: { voted } };
       const result: { count: number } = await api(path, options);
-      if (!disposed) status.textContent = `第${rev}版：${result.count}票`;
+      if (!disposed) status.textContent = `Rev ${rev}: ${result.count} votes`;
     } catch (err) {
-      if (!disposed) status.textContent = err instanceof Error ? err.message : '投票を確認できませんでした';
+      if (!disposed) status.textContent = err instanceof Error ? err.message : 'Could not check votes';
     } finally {
       if (!disposed) for (const b of buttons) b.disabled = false;
     }
@@ -32,10 +32,10 @@ export function mountDiagramVotes(host: HTMLElement, { id, rev, anchor, canEdit 
     buttons.push(button);
   }
   if (canEdit) {
-    action('この版に投票', true);
-    action('自分の票を取り消す', false);
+    action('Vote for this revision', true);
+    action('Remove my vote', false);
   }
-  action('票数を更新');
+  action('Refresh votes');
   panel.append(status, ...buttons);
   host.replaceChildren(panel);
   void submit();
@@ -53,17 +53,17 @@ export function mountVotingSettings(
   signal: AbortSignal
 ) {
   panel.classList.add('diagram-voting-settings');
-  panel.innerHTML = `<label><strong>この図で投票を使う</strong>
+  panel.innerHTML = `<label><strong>Enable voting on this diagram</strong>
     <input type="checkbox" role="switch" aria-describedby="vote-description" ${diagram.voting_enabled ? 'checked' : ''}></label>
-    <p id="vote-description">複数の案を比べたいときに使います。編集者は各版に1人1票を入れられ、閲覧者も票数を確認できます。</p>
+    <p id="vote-description">Use this to compare multiple options. Editors get one vote per revision, and viewers can see the vote count.</p>
     <output aria-live="polite"></output>`;
   const toggle = panel.querySelector('input')!;
   const status = panel.querySelector('output')!;
-  const state = () => (diagram.voting_enabled ? 'オン' : 'オフ');
-  status.textContent = '現在は' + state() + 'です。変更は自動で保存されます。';
+  const state = () => (diagram.voting_enabled ? 'on' : 'off');
+  status.textContent = 'Currently ' + state() + '. Changes are saved automatically.';
   toggle.onchange = async () => {
     settings.disabled = toggle.disabled = true;
-    status.textContent = '保存中…';
+    status.textContent = 'Saving...';
     try {
       const result: { diagram: DiagramInfo } = await api(diagramsPath(diagram.id), {
         method: 'PATCH',
@@ -74,15 +74,15 @@ export function mountVotingSettings(
       diagram.voting_enabled = result.diagram.voting_enabled;
       diagram.updated_at = result.diagram.updated_at;
       if (votes) votes.hidden = !diagram.voting_enabled;
-      status.textContent = '投票を' + state() + 'にして保存しました。';
+      status.textContent = 'Saved voting setting as ' + state() + '.';
     } catch (err) {
       if (signal.aborted) return;
       const message =
         err instanceof Error && 'status' in err && err.status === 409
-          ? '図が更新されました。再読み込みしてから設定してください。'
+          ? 'The diagram was updated. Reload before changing settings.'
           : err instanceof Error
             ? err.message
-            : '投票の設定を保存できませんでした。';
+            : 'Could not save voting settings.';
       status.textContent = message;
       if (!panel.isConnected) toast(message, 'error');
     } finally {

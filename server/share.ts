@@ -232,14 +232,14 @@ async function resolveActiveShare(db: D1Database, rawParamValue: string): Promis
 }
 
 function shareNotFound(): Response {
-  return error('共有リンクが見つからないか、無効になっています', 404, 'SHARE_NOT_FOUND');
+  return error('Share link not found or disabled', 404, 'SHARE_NOT_FOUND');
 }
 
 function validateAuthorName(raw: unknown): { value: string; problem: null } | { value: null; problem: Response } {
   const authorName = (typeof raw === 'string' ? raw : '').replace(/\p{Cc}+/gu, ' ').trim();
-  if (!authorName) return { value: null, problem: error('お名前を入力してください', 400, 'INVALID_INPUT') };
+  if (!authorName) return { value: null, problem: error('Enter your name', 400, 'INVALID_INPUT') };
   if (authorName.length > AUTHOR_NAME_MAX) {
-    return { value: null, problem: error(`お名前は${AUTHOR_NAME_MAX}文字以内で入力してください`, 400, 'INVALID_INPUT') };
+    return { value: null, problem: error(`Name must be ${AUTHOR_NAME_MAX} characters or fewer`, 400, 'INVALID_INPUT') };
   }
   return { value: authorName, problem: null };
 }
@@ -291,7 +291,7 @@ async function notifyShareStakeholders(
   await notifyUsersAndEmail(env, ctx, {
     userIds: notifyIds,
     // The mail cuts a name at 60 characters, so the guest's name is cut first and the mark always stays.
-    sender: { id: null, name: `${sanitizeDisplayName(authorName, 53)} (外部共有)` },
+    sender: { id: null, name: `${sanitizeDisplayName(authorName, 53)} (External)` },
     origin,
     projectId: link.project_id,
     issueId: link.issue_id,
@@ -326,13 +326,13 @@ export async function handlePublicShareGet(db: D1Database, rawParamValue: string
       issue_key: link.issue_key,
       summary: link.summary,
       description: link.description || '',
-      status_name: link.status_name || '未対応',
+      status_name: link.status_name || 'Open',
       status_color: link.status_color || '#E5484D',
       is_closed: link.is_closed === 1,
       issue_type_name: link.issue_type_name || '',
       issue_type_color: link.issue_type_color || '#1C7ED6',
       priority_id: link.priority_id,
-      priority_name: PRIORITY_MAP[link.priority_id] || '中',
+      priority_name: PRIORITY_MAP[link.priority_id] || 'Normal',
       start_date: link.start_date || '',
       due_date: link.due_date || '',
       start_time: link.start_time || '',
@@ -344,7 +344,7 @@ export async function handlePublicShareGet(db: D1Database, rawParamValue: string
     ...(includeCrops ? { diagram_crops: await publicCropIds(db, { kind: 'issue', tokenHash: link.token_hash }) } : {}),
     comments: commentRows.map((cm) => ({
       id: cm.id,
-      author_name: cm.guest_author_name || cm.user_name || '担当者',
+      author_name: cm.guest_author_name || cm.user_name || 'Member',
       author_color: cm.guest_author_name ? CLIENT_AVATAR_COLOR : cm.user_color || '#4655C4',
       is_client: Boolean(cm.guest_author_name),
       content: cm.content,
@@ -374,7 +374,7 @@ export async function handlePublicShareComment(
   const link = await resolveActiveShare(env.DB, rawParamValue);
   if (!link) return shareNotFound();
   if (link.allow_comments !== 1) {
-    return error('この共有リンクではコメント投稿が無効になっています', 403, 'COMMENTS_DISABLED');
+    return error('Commenting is disabled for this share link', 403, 'COMMENTS_DISABLED');
   }
 
   const authorCheck = validateAuthorName(body.author_name);
@@ -382,9 +382,9 @@ export async function handlePublicShareComment(
   const authorName = authorCheck.value;
 
   const content = String(body.content || '').trim();
-  if (!content) return error('コメントを入力してください', 400, 'INVALID_INPUT');
+  if (!content) return error('Enter a comment', 400, 'INVALID_INPUT');
   if (content.length > COMMENT_CONTENT_MAX) {
-    return error(`コメントは${COMMENT_CONTENT_MAX}文字以内で入力してください`, 400, 'INVALID_INPUT');
+    return error(`Comment must be ${COMMENT_CONTENT_MAX} characters or fewer`, 400, 'INVALID_INPUT');
   }
 
   const now = nowSql();
@@ -430,12 +430,12 @@ export async function handlePublicShareApprove(
   const link = await resolveActiveShare(env.DB, rawParamValue);
   if (!link) return shareNotFound();
   if (link.allow_approval !== 1) {
-    return error('この共有リンクでは承認操作が無効になっています', 403, 'APPROVAL_DISABLED');
+    return error('Approval actions are disabled for this share link', 403, 'APPROVAL_DISABLED');
   }
 
   const status = body.status;
   if (status !== 'approved' && status !== 'changes_requested') {
-    return error('承認ステータスは approved または changes_requested を指定してください', 400, 'INVALID_INPUT');
+    return error('Approval status must be approved or changes_requested', 400, 'INVALID_INPUT');
   }
 
   const authorCheck = validateAuthorName(body.author_name);
@@ -444,11 +444,11 @@ export async function handlePublicShareApprove(
 
   const note = String(body.note || '').trim();
   if (note.length > APPROVAL_NOTE_MAX) {
-    return error(`レビューコメントは${APPROVAL_NOTE_MAX}文字以内で入力してください`, 400, 'INVALID_INPUT');
+    return error(`Review note must be ${APPROVAL_NOTE_MAX} characters or fewer`, 400, 'INVALID_INPUT');
   }
 
   const now = nowSql();
-  const decisionHeader = status === 'approved' ? '【クライアント承認】承認しました。' : '【修正依頼】修正を依頼しました。';
+  const decisionHeader = status === 'approved' ? '[Client Approval] Approved.' : '[Changes Requested] Requested changes.';
   const summaryComment = note ? `${decisionHeader}\n\n${note}` : decisionHeader;
 
   await env.DB.prepare(
@@ -529,11 +529,11 @@ export async function sharePasswordRefusal(
     taken.push({ key: rule.key, resetAt: used.resetAt });
     if (!used.allowed) {
       await refundRateLimits(db, taken);
-      return rateLimitError(used.retryAfterSec, 'パスワードの試行が多すぎます。しばらく待ってから再試行してください。');
+      return rateLimitError(used.retryAfterSec, 'Too many password attempts. Please wait and try again.');
     }
   }
   if (typeof password !== 'string' || !password || password.length > 128 || !(await verifyPassword(password, passwordHash))) {
-    return error('パスワードが正しくありません', 401, 'INVALID_PASSWORD');
+    return error('Incorrect password', 401, 'INVALID_PASSWORD');
   }
   await refundRateLimits(db, taken);
   return null;

@@ -49,7 +49,7 @@ export const POST = defineHandler(async (c) => {
       const exists = await env.DB.prepare('SELECT 1 FROM issue_checklists WHERE id = ? AND issue_id = ?')
         .bind(Number(id), issue.id)
         .first();
-      if (exists) return error('担当者にはこのプロジェクトのメンバーを指定してください', 400);
+      if (exists) return error('Assignee must be a Member of this Project', 400);
     }
     return apiNotFound(c);
   }

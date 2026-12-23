@@ -14,7 +14,7 @@ export const POST = defineHandler(async (c) => {
   const { denied, user, project, role } = await requireProject(c);
   if (denied) return denied;
   if (user.role === 'guest' || role === 'guest') {
-    return error('ゲストユーザーは繰り返しタスクを実行できません。', 403, 'FORBIDDEN');
+    return error('Guest users cannot run Recurring Issues.', 403, 'FORBIDDEN');
   }
 
   const ruleId = Number(id);
@@ -25,7 +25,7 @@ export const POST = defineHandler(async (c) => {
     .from(recurringIssues)
     .where(and(eq(recurringIssues.id, ruleId), eq(recurringIssues.project_id, project.id)))
     .get();
-  if (!existing) return error('繰り返しタスクが見つかりません', 404, 'NOT_FOUND');
+  if (!existing) return error('Recurring Issue not found', 404, 'NOT_FOUND');
 
   const executed = await executeRecurringRule(env.DB, ruleId, new Date(), {
     env,
@@ -34,7 +34,7 @@ export const POST = defineHandler(async (c) => {
     actor: user,
     advanceSchedule: false,
   });
-  if (!executed) return error('繰り返しタスクが見つかりません', 404, 'NOT_FOUND');
+  if (!executed) return error('Recurring Issue not found', 404, 'NOT_FOUND');
 
   return json({ issue: executed.issue, rule: executed.rule }, 201);
 });

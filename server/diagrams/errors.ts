@@ -10,22 +10,22 @@ export class DiagramError extends Error {
   }
 }
 
-export function invalid(message = '図のデータが正しくありません'): never {
+export function invalid(message = 'Invalid diagram data'): never {
   throw new DiagramError(message);
 }
 export function unavailable(): never {
-  throw new DiagramError('図が見つかりません', 404, 'NOT_FOUND');
+  throw new DiagramError('Diagram not found', 404, 'NOT_FOUND');
 }
 export function forbidden(): never {
-  throw new DiagramError('この図を変更する権限がありません', 403, 'FORBIDDEN');
+  throw new DiagramError('You do not have permission to modify this diagram', 403, 'FORBIDDEN');
 }
 export function mismatchedRequest(): never {
-  throw new DiagramError('同じリクエスト識別子が異なる操作で使用されています', 409, 'IDEMPOTENCY_CONFLICT');
+  throw new DiagramError('The same request ID was already used for a different operation', 409, 'IDEMPOTENCY_CONFLICT');
 }
 export function missingObject(rev?: number): never {
-  const hint = rev && rev > 1 ? ' 履歴から直前の版を開いてください。' : ' 再読み込みしてください。';
-  throw new DiagramError('保存したデータを読み込めません。' + hint, 503, 'DIAGRAM_DATA_MISSING');
+  const hint = rev && rev > 1 ? ' Open the previous revision from history.' : ' Please reload.';
+  throw new DiagramError('Could not load saved data.' + hint, 503, 'DIAGRAM_DATA_MISSING');
 }
 export function tooLarge(): never {
-  throw new DiagramError('ファイルのサイズが上限を超えています', 413, 'PAYLOAD_TOO_LARGE');
+  throw new DiagramError('File size exceeds the limit', 413, 'PAYLOAD_TOO_LARGE');
 }

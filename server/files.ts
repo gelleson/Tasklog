@@ -31,7 +31,7 @@ export async function requireAttachment(c: CloudContext): Promise<{ denied: Resp
     .get();
   const role = row && membershipRole(user, row.att.project_id, row.role);
   if (!row || !role || (row.internal === 1 && isGuestRole(user, role))) {
-    return { denied: error('ファイルが見つかりません', 404), att: null };
+    return { denied: error('File not found', 404), att: null };
   }
   const { att } = row;
   if (att.is_shared_file) {
@@ -196,7 +196,7 @@ export function isShownInline(contentType: string): boolean {
   return SHOWN_INLINE.test(contentType.split(';')[0].trim().toLowerCase());
 }
 
-const MISSING_IN_STORAGE = 'ストレージ上にファイルが見つかりません';
+const MISSING_IN_STORAGE = 'File not found in storage';
 
 export async function serveAttachment(
   env: Pick<Env, 'STORAGE'>,

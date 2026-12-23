@@ -125,7 +125,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
       panel.innerHTML = '';
       return;
     }
-    panel.innerHTML = `<div class="issue-slideover"><div class="empty-state">読み込み中...</div></div>`;
+    panel.innerHTML = `<div class="issue-slideover"><div class="empty-state">Loading...</div></div>`;
     try {
       const [data, { renderMarkdown }] = await Promise.all([api(`/api/issues/${encodeURIComponent(issueKey)}`), import('../markdown.ts')]);
       const i = data.issue;
@@ -133,12 +133,12 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
         <div class="issue-slideover">
           <div class="flex justify-between items-center mb-2">
             <div class="flex items-center gap-2">
-              <span class="pill pill-type" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name || 'タスク')}</span>
+              <span class="pill pill-type" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name || 'Task')}</span>
               <a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}" style="font-weight:700;">${esc(i.issue_key)}</a>
             </div>
             <div class="flex gap-1">
-              <a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}" class="btn btn-xs">詳細を開く</a>
-              <button type="button" class="icon-btn" id="close-slideover" title="閉じる">${ICONS.close}</button>
+              <a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}" class="btn btn-xs">Open detail</a>
+              <button type="button" class="icon-btn" id="close-slideover" title="Close">${ICONS.close}</button>
             </div>
           </div>
           <h3 style="margin:6px 0 10px;font-size:15px;line-height:1.4;">${esc(i.summary)}</h3>
@@ -146,35 +146,35 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
             <select class="form-control" id="slide-status-sel" ${isShareLink() ? 'disabled' : ''} style="width:auto;height:28px;padding:2px 28px 2px 8px;font-size:12px;">
               ${optionsHtml(meta.statuses, i.status_id)}
             </select>
-            ${i.due_date ? `<span class="text-xs ${isOverdue(i.due_date, i.is_closed) ? 'due-overdue' : 'text-muted'}">期限: ${esc(formatDateWithTime(i.due_date, i.due_time))}${isOverdue(i.due_date, i.is_closed) ? flameIconHtml() : ''}</span>` : ''}
+            ${i.due_date ? `<span class="text-xs ${isOverdue(i.due_date, i.is_closed) ? 'due-overdue' : 'text-muted'}">Due: ${esc(formatDateWithTime(i.due_date, i.due_time))}${isOverdue(i.due_date, i.is_closed) ? flameIconHtml() : ''}</span>` : ''}
           </div>
           <div class="mb-3" style="display:flex;flex-direction:column;gap:6px;">
             <div class="flex items-center gap-2" style="flex-wrap:wrap;">
-              <span class="text-xs text-muted">担当:</span>
+              <span class="text-xs text-muted">Assignee:</span>
               ${renderPersonChipsHtml(resolveIssueAssignees(i), { variant: 'assignee', showPrimaryTag: true })}
             </div>
             ${
               resolveIssueReviewers(i).length > 0
                 ? `<div class="flex items-center gap-2" style="flex-wrap:wrap;">
-                    <span class="text-xs text-muted">確認:</span>
+                    <span class="text-xs text-muted">Reviewer:</span>
                     ${renderPersonChipsHtml(resolveIssueReviewers(i), { variant: 'reviewer' })}
                   </div>`
                 : ''
             }
             <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;position:relative;">
               <div class="flex items-center gap-2">
-                <span class="text-xs text-muted">ボール:</span>
+                <span class="text-xs text-muted">Ball:</span>
                 ${renderBallPillHtml(i)}
               </div>
               <div class="ball-pass-wrap">
-                <button type="button" class="ball-pass-btn" id="slide-pass-ball-btn" data-needs="member" style="height:24px;font-size:11px;">${ICONS.arrowRight} ボールを渡す</button>
+                <button type="button" class="ball-pass-btn" id="slide-pass-ball-btn" data-needs="member" style="height:24px;font-size:11px;">${ICONS.arrowRight} Pass Ball</button>
               </div>
             </div>
           </div>
           <div class="md-body" style="padding:10px 12px;background:#fafafa;border:1px solid #ececec;border-radius:4px;margin-bottom:14px;max-height:240px;overflow-y:auto;">
-            ${renderMarkdown(i.description || '（詳細なし）', { diagrams: true })}
+            ${renderMarkdown(i.description || '(No description)', { diagrams: true })}
           </div>
-          <div style="font-weight:700;font-size:12px;margin-bottom:8px;">コメント (${data.comments.length})</div>
+          <div style="font-weight:700;font-size:12px;margin-bottom:8px;">Comments (${data.comments.length})</div>
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
             ${
               data.comments.length
@@ -197,14 +197,14 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
                 `
                     )
                     .join('')
-                : '<div class="text-xs text-muted">コメントはまだありません</div>'
+                : '<div class="text-xs text-muted">No comments yet</div>'
             }
           </div>
           <form id="slide-comment-form" data-needs="member">
-            <textarea class="form-control" name="content" style="min-height:64px;" placeholder="コメントを入力..."></textarea>
+            <textarea class="form-control" name="content" style="min-height:64px;" placeholder="Write a comment..."></textarea>
             <div class="flex justify-between items-center mt-2">
-              <span class="text-xs text-muted">Markdown対応</span>
-              <button type="submit" class="btn btn-primary btn-xs">コメント登録</button>
+              <span class="text-xs text-muted">Markdown supported</span>
+              <button type="submit" class="btn btn-primary btn-xs">Post Comment</button>
             </div>
           </form>
         </div>
@@ -218,7 +218,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
           method: 'PATCH',
           body: { status_id: Number((e.target as HTMLSelectElement).value) },
         });
-        toast('状態を更新しました');
+        toast('Status updated');
         await load();
       };
       panel.querySelector<HTMLFormElement>('#slide-comment-form')!.onsubmit = async (e: SubmitEvent) => {
@@ -229,7 +229,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
           method: 'POST',
           body: { content },
         });
-        toast('コメントを登録しました');
+        toast('Comment posted');
         await loadSlideover(i.issue_key);
       };
     } catch (err) {
@@ -239,44 +239,44 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
 
   function openBulkModal() {
     openModal(
-      `選択中の課題 (${selectedIds.size}件) をまとめて操作`,
+      `Bulk Actions (${selectedIds.size} selected)`,
       `
         <form id="bulk-form">
           <div class="form-group">
-            <label class="form-label">状態</label>
+            <label class="form-label">Status</label>
             <select class="form-control" name="status_id">
-              <option value="__keep__">変更しない</option>
+              <option value="__keep__">No change</option>
               ${optionsHtml(meta.statuses)}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">担当者</label>
+            <label class="form-label">Assignee</label>
             <select class="form-control" name="assignee_id">
-              <option value="__keep__">変更しない</option>
-              <option value="">未設定にする</option>
+              <option value="__keep__">No change</option>
+              <option value="">Unset</option>
               ${optionsHtml(meta.members)}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">マイルストーン</label>
+            <label class="form-label">Milestone</label>
             <select class="form-control" name="milestone_id">
-              <option value="__keep__">変更しない</option>
-              <option value="">未設定にする</option>
+              <option value="__keep__">No change</option>
+              <option value="">Unset</option>
               ${optionsHtml(meta.milestones)}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">優先度</label>
+            <label class="form-label">Priority</label>
             <select class="form-control" name="priority_id">
-              <option value="__keep__">変更しない</option>
+              <option value="__keep__">No change</option>
               ${optionsHtml(state.priorities)}
             </select>
           </div>
           <div class="modal-footer" style="padding:12px 0 0;border:none;justify-content:space-between;">
-            <button type="button" class="btn btn-danger btn-sm" id="bulk-delete-btn">選択中を削除</button>
+            <button type="button" class="btn btn-danger btn-sm" id="bulk-delete-btn">Delete Selected</button>
             <div class="flex gap-2">
-              <button type="button" class="btn" id="bulk-cancel">キャンセル</button>
-              <button type="submit" class="btn btn-primary">一括更新</button>
+              <button type="button" class="btn" id="bulk-cancel">Cancel</button>
+              <button type="submit" class="btn btn-primary">Bulk Update</button>
             </div>
           </div>
         </form>
@@ -284,12 +284,12 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
       (box, close) => {
         box.querySelector<HTMLElement>('#bulk-cancel')!.onclick = close;
         box.querySelector<HTMLElement>('#bulk-delete-btn')!.onclick = async () => {
-          if (!confirm(`${selectedIds.size}件の課題を完全に削除しますか？`)) return;
+          if (!confirm(`Permanently delete ${selectedIds.size} selected issues?`)) return;
           const res = await api(`/api/projects/${encodeURIComponent(projectKey)}/issues/bulk`, {
             method: 'POST',
             body: { action: 'delete', issueIds: [...selectedIds] },
           });
-          toast(`${res.deleted}件の課題を削除しました`);
+          toast(`Deleted ${res.deleted} issues`);
           selectedIds.clear();
           close();
           await load();
@@ -305,7 +305,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
             toast((err as Error).message, 'error');
             return;
           }
-          toast(res.updated > 0 ? `${res.updated}件の課題を一括更新しました` : '変更された課題はありません');
+          toast(res.updated > 0 ? `Updated ${res.updated} issues` : 'No issues were modified');
           selectedIds.clear();
           close();
           await load();
@@ -316,27 +316,27 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
 
   function openBatchCreateModal() {
     openModal(
-      '課題の一括登録',
+      'Batch Create Issues',
       `
         <form id="batch-create-form">
-          <p class="text-sm text-muted" style="margin-top:0;">1行につき1件の課題件名を入力してください（最大100件）。</p>
+          <p class="text-sm text-muted" style="margin-top:0;">Enter one issue summary per line (up to 100).</p>
           <div class="flex gap-2 mb-3">
             <select class="form-control" name="issue_type_id" style="width:150px;">
               ${optionsHtml(meta.issueTypes)}
             </select>
             <select class="form-control" name="assignee_id" style="flex:1;">
-              <option value="">担当者: 未設定</option>
+              <option value="">Assignee: Unset</option>
               ${optionsHtml(meta.members)}
             </select>
             <select class="form-control" name="milestone_id" style="flex:1;">
-              <option value="">マイルストーン: なし</option>
+              <option value="">Milestone: None</option>
               ${optionsHtml(meta.milestones)}
             </select>
           </div>
-          <textarea class="form-control" name="lines" required autofocus style="min-height:170px;" placeholder="例:\nログイン画面のレスポンシブ修正\nAPIエラーハンドリングの統一\nE2Eテストの追加"></textarea>
+          <textarea class="form-control" name="lines" required autofocus style="min-height:170px;" placeholder="Example:\nFix login screen responsive layout\nUnify API error handling\nAdd E2E tests"></textarea>
           <div class="modal-footer" style="padding:12px 0 0;border:none;">
-            <button type="button" class="btn" id="batch-cancel">キャンセル</button>
-            <button type="submit" class="btn btn-primary">まとめて登録</button>
+            <button type="button" class="btn" id="batch-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Create All</button>
           </div>
         </form>
       `,
@@ -359,7 +359,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
             method: 'POST',
             body: { issues },
           });
-          toast(`${res.created}件の課題を一括登録しました`);
+          toast(`Created ${res.created} issues`);
           close();
           await load();
         };
@@ -410,7 +410,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
     const lastPage = Math.min(totalPages, firstPage + 8);
     const pageButtons: string[] = [];
     if (filter.page > 1) {
-      pageButtons.push(`<button type="button" class="page-dot-btn" data-page="${filter.page - 1}">‹ 前へ</button>`);
+      pageButtons.push(`<button type="button" class="page-dot-btn" data-page="${filter.page - 1}">‹ Prev</button>`);
     }
     if (firstPage > 1) pageButtons.push('<span class="page-ellipsis">...</span>');
     for (let p = firstPage; p <= lastPage; p++) {
@@ -418,26 +418,26 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
     }
     if (lastPage < totalPages) pageButtons.push('<span class="page-ellipsis">...</span>');
     if (filter.page < totalPages) {
-      pageButtons.push(`<button type="button" class="page-dot-btn" data-page="${Number(filter.page) + 1}">次へ ›</button>`);
+      pageButtons.push(`<button type="button" class="page-dot-btn" data-page="${Number(filter.page) + 1}">Next ›</button>`);
     }
 
     // The same bar shows above and below the table.
     const toolbarHtml = (placement: 'top' | 'bottom') => `
       <div class="issues-toolbar-row issues-toolbar-${placement}">
         <div class="flex items-center gap-3" style="flex-wrap:wrap;">
-          <span class="text-sm">全 <strong>${total}</strong> 件中 ${startNum} 件 〜 ${endNum} 件を表示</span>
+          <span class="text-sm">Showing ${startNum} - ${endNum} of <strong>${total}</strong></span>
           <div class="pagination-bar">${pageButtons.join('')}</div>
           ${
             bulkMode && selectedIds.size > 0
-              ? `<button type="button" class="btn btn-primary btn-xs" data-issues-action="bulk-edit" data-needs="member">${ICONS.edit} 選択中 (${selectedIds.size}件) を編集</button>`
+              ? `<button type="button" class="btn btn-primary btn-xs" data-issues-action="bulk-edit" data-needs="member">${ICONS.edit} Edit selected (${selectedIds.size})</button>`
               : ''
           }
         </div>
         <div class="flex items-center gap-2" style="position:relative;">
-          <button type="button" class="btn-pill ${bulkMode ? 'active' : ''}" data-issues-action="toggle-bulk" data-needs="member">${ICONS.bulk} まとめて操作</button>
-          <button type="button" class="btn-pill" data-issues-action="batch-create" data-needs="member">${ICONS.upload} 一括登録</button>
-          <button type="button" class="btn-pill" data-issues-action="columns">${ICONS.sliders} 表示設定</button>
-          <button type="button" class="btn-circle" data-issues-action="more" data-needs="member" title="エクスポート・その他">${ICONS.dots}</button>
+          <button type="button" class="btn-pill ${bulkMode ? 'active' : ''}" data-issues-action="toggle-bulk" data-needs="member">${ICONS.bulk} Bulk Edit</button>
+          <button type="button" class="btn-pill" data-issues-action="batch-create" data-needs="member">${ICONS.upload} Batch Create</button>
+          <button type="button" class="btn-pill" data-issues-action="columns">${ICONS.sliders} Columns</button>
+          <button type="button" class="btn-circle" data-issues-action="more" data-needs="member" title="Export and more">${ICONS.dots}</button>
         </div>
       </div>
     `;
@@ -460,13 +460,13 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
           <td style="width:24px;padding-right:0;text-align:center;" data-stop-row-click>
             ${
               (hasChildren || hasItems) && !isChildRow
-                ? `<button type="button" class="icon-btn" style="width:22px;height:22px;font-size:12px;" data-expand-parent="${i.id}" data-parent-key="${esc(i.issue_key)}" title="${expandSubjectLabel(hasChildren, hasItems)}を展開">${isExpanded ? '⌄' : '›'}</button>`
+                ? `<button type="button" class="icon-btn" style="width:22px;height:22px;font-size:12px;" data-expand-parent="${i.id}" data-parent-key="${esc(i.issue_key)}" title="Expand ${expandSubjectLabel(hasChildren, hasItems)}">${isExpanded ? '⌄' : '›'}</button>`
                 : isChildRow
                   ? '<span class="text-muted">↳</span>'
                   : ''
             }
           </td>
-          <td style="width:88px;"><span class="pill pill-type" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name || 'タスク')}</span></td>
+          <td style="width:88px;"><span class="pill pill-type" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name || 'Task')}</span></td>
           <td style="width:128px;white-space:nowrap;">
             <a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}" style="font-weight:600;">${esc(i.issue_key)}</a>
           </td>
@@ -477,7 +477,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
             ${
               hasChildren || hasItems || i.ball_holder_id || (i.reviewers && i.reviewers.length > 0)
                 ? `<div class="issue-people-meta-inline">
-                    ${hasChildren ? `<span class="subtask-badge" style="margin:0;" title="子課題">${ICONS.subtask} ${doneChildren}/${i.child_count}</span>` : ''}
+                    ${hasChildren ? `<span class="subtask-badge" style="margin:0;" title="Subtask">${ICONS.subtask} ${doneChildren}/${i.child_count}</span>` : ''}
                     ${hasItems ? checklistBadgeHtml(i, 'margin:0;') : ''}
                     ${renderBallMiniHtml(i)}
                     ${renderReviewerMiniHtml(i)}
@@ -489,7 +489,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
             ${renderAvatarStackHtml(i, { maxVisible: 3, showName: true })}
           </td>
           <td style="width:104px;text-align:center;">
-            <span class="pill pill-status" style="--pill:${safeColor(i.status_color, '#E5484D')}">${esc(i.status_name || '未対応')}</span>
+            <span class="pill pill-status" style="--pill:${safeColor(i.status_color, '#E5484D')}">${esc(i.status_name || 'Open')}</span>
           </td>
           ${visibleCols.category ? `<td class="text-sm text-muted"${(i.categories?.length ?? 0) > 1 ? '' : ' style="white-space:nowrap;"'}>${categoryNamesHtml(i)}</td>` : ''}
           ${visibleCols.priority ? `<td style="width:58px;text-align:center;">${priorityIconHtml(i.priority_id)}</td>` : ''}
@@ -546,7 +546,7 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
             return renderIssueRow(withListedItems(i, opened?.checklists), false) + childrenHtml + itemsHtml;
           })
           .join('')
-      : `<tr><td colspan="14"><div class="empty-state">条件に一致する課題はありません</div></td></tr>`;
+      : `<tr><td colspan="14"><div class="empty-state">No issues match the current filters</div></td></tr>`;
 
     container.innerHTML = `
       <!-- Search Filter Section (directly on #f0f0f0 canvas!) -->
@@ -554,66 +554,66 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
         <div class="bl-section-head">
           <div class="flex items-center gap-3">
             <button type="button" class="bl-section-title" id="toggle-search-panel">
-              <span>${searchOpen ? '⌃' : '⌄'}</span> 検索条件
+              <span>${searchOpen ? '⌃' : '⌄'}</span> Search Filters
             </button>
             <div class="segmented-toggle">
-              <button type="button" class="${searchMode === 'simple' ? 'active' : ''}" data-smode="simple">シンプルな検索</button>
-              <button type="button" class="${searchMode === 'advanced' ? 'active' : ''}" data-smode="advanced">高度な検索</button>
+              <button type="button" class="${searchMode === 'simple' ? 'active' : ''}" data-smode="simple">Simple</button>
+              <button type="button" class="${searchMode === 'advanced' ? 'active' : ''}" data-smode="advanced">Advanced</button>
             </div>
           </div>
           <div class="flex gap-2">
-            <button type="button" class="btn-pill" id="copy-short-url">${ICONS.link} URLをコピー</button>
-            <button type="button" class="btn-pill" id="save-filter-btn" data-needs="member">${ICONS.filterPlus} 検索条件を保存</button>
+            <button type="button" class="btn-pill" id="copy-short-url">${ICONS.link} Copy URL</button>
+            <button type="button" class="btn-pill" id="save-filter-btn" data-needs="member">${ICONS.filterPlus} Save Filter</button>
           </div>
         </div>
 
         <div id="search-panel-body" style="${searchOpen ? '' : 'display:none;'}">
           <div class="flex items-center gap-3 mb-2" style="flex-wrap:wrap;">
             <div class="filter-strip">
-              <span class="filter-strip-label">状態:</span>
-              <button type="button" class="bl-chip ${filter.statusId === '' ? 'active' : ''}" data-f-status="">すべて</button>
+              <span class="filter-strip-label">Status:</span>
+              <button type="button" class="bl-chip ${filter.statusId === '' ? 'active' : ''}" data-f-status="">All</button>
               ${meta.statuses.map((s: ApiData) => `<button type="button" class="bl-chip ${String(filter.statusId) === String(s.id) ? 'active' : ''}" data-f-status="${s.id}">${esc(s.name)}</button>`).join('')}
-              <button type="button" class="bl-chip ${filter.statusId === 'not_closed' ? 'active' : ''}" data-f-status="not_closed">完了以外</button>
+              <button type="button" class="bl-chip ${filter.statusId === 'not_closed' ? 'active' : ''}" data-f-status="not_closed">Not Closed</button>
             </div>
             <div class="filter-strip" style="margin-left:10px;">
-              <span class="filter-strip-label">親子課題:</span>
-              <button type="button" class="bl-chip ${filter.parentChild === '' ? 'active' : ''}" data-f-pc="">すべて</button>
-              <button type="button" class="bl-chip ${filter.parentChild === 'parent_only' ? 'active' : ''}" data-f-pc="parent_only">親課題</button>
-              <button type="button" class="bl-chip ${filter.parentChild === 'not_child' ? 'active' : ''}" data-f-pc="not_child">子課題以外</button>
+              <span class="filter-strip-label">Subtasks:</span>
+              <button type="button" class="bl-chip ${filter.parentChild === '' ? 'active' : ''}" data-f-pc="">All</button>
+              <button type="button" class="bl-chip ${filter.parentChild === 'parent_only' ? 'active' : ''}" data-f-pc="parent_only">Parent Issues</button>
+              <button type="button" class="bl-chip ${filter.parentChild === 'not_child' ? 'active' : ''}" data-f-pc="not_child">Exclude Subtasks</button>
             </div>
           </div>
 
           <div class="issues-filter-grid">
             <div class="filter-field">
-              <label for="f-type">種別</label>
+              <label for="f-type">Issue Type</label>
               <select class="form-control" id="f-type"><option value=""></option>${optionsHtml(meta.issueTypes, filter.issueTypeId)}</select>
             </div>
             <div class="filter-field">
-              <label for="f-cat">カテゴリー</label>
+              <label for="f-cat">Category</label>
               <select class="form-control" id="f-cat">
                 <option value=""></option>
-                <option value="none" ${filter.categoryId === 'none' ? 'selected' : ''}>未設定</option>
+                <option value="none" ${filter.categoryId === 'none' ? 'selected' : ''}>Unset</option>
                 ${optionsHtml(meta.categories, filter.categoryId)}
               </select>
             </div>
             <div class="filter-field">
-              <label for="f-ms">マイルストーン</label>
+              <label for="f-ms">Milestone</label>
               <select class="form-control" id="f-ms"><option value=""></option>${optionsHtml(meta.milestones, filter.milestoneId)}</select>
             </div>
             <div class="filter-field">
-              <label for="f-assignee">担当者</label>
+              <label for="f-assignee">Assignee</label>
               <div class="assignee-filter-wrap">
                 <select class="form-control" id="f-assignee">
                   <option value=""></option>
-                  <option value="unassigned" ${filter.assigneeId === 'unassigned' ? 'selected' : ''}>未設定</option>
+                  <option value="unassigned" ${filter.assigneeId === 'unassigned' ? 'selected' : ''}>Unset</option>
                   ${optionsHtml(assignees, filter.assigneeId)}
                 </select>
-                <button type="button" class="btn-circle ${String(filter.assigneeId) === String(state.user?.id) ? 'active' : ''}" id="f-assignee-me" data-needs="member" title="自分が担当">${ICONS.me}</button>
+                <button type="button" class="btn-circle ${String(filter.assigneeId) === String(state.user?.id) ? 'active' : ''}" id="f-assignee-me" data-needs="member" title="Assigned to me">${ICONS.me}</button>
               </div>
             </div>
             <div class="filter-field">
-              <label for="f-keyword">キーワード</label>
-              <input class="form-control" id="f-keyword" value="${esc(filter.keyword)}" placeholder="キーワードを入力" />
+              <label for="f-keyword">Keyword</label>
+              <input class="form-control" id="f-keyword" value="${esc(filter.keyword)}" placeholder="Enter keyword" />
             </div>
           </div>
 
@@ -621,35 +621,35 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
             searchMode === 'advanced'
               ? `<div class="issues-filter-grid" style="margin-top:10px;">
                   <div class="filter-field">
-                    <label for="f-priority">優先度</label>
+                    <label for="f-priority">Priority</label>
                     <select class="form-control" id="f-priority"><option value=""></option>${optionsHtml(state.priorities, filter.priorityId)}</select>
                   </div>
                   <div class="filter-field">
-                    <label for="f-creator">登録者</label>
+                    <label for="f-creator">Creator</label>
                     <select class="form-control" id="f-creator"><option value=""></option>${optionsHtml(meta.filterPeople?.creator ?? meta.members, filter.creatorId)}</select>
                   </div>
                   <div class="filter-field">
-                    <label for="f-reviewer">確認者</label>
+                    <label for="f-reviewer">Reviewer</label>
                     <select class="form-control" id="f-reviewer"><option value=""></option>${optionsHtml(meta.filterPeople?.reviewer ?? meta.members, filter.reviewerId)}</select>
                   </div>
                   <div class="filter-field">
-                    <label for="f-ball">ボール持ち</label>
+                    <label for="f-ball">Ball Holder</label>
                     <select class="form-control" id="f-ball">
                       <option value=""></option>
-                      <option value="unassigned" ${filter.ballHolderId === 'unassigned' ? 'selected' : ''}>未設定</option>
+                      <option value="unassigned" ${filter.ballHolderId === 'unassigned' ? 'selected' : ''}>Unset</option>
                       ${optionsHtml(meta.filterPeople?.ballHolder ?? meta.members, filter.ballHolderId)}
                     </select>
                   </div>
                   <div class="filter-field">
-                    <label for="f-due-from">期限日 (From)</label>
+                    <label for="f-due-from">Due Date (From)</label>
                     <input class="form-control" type="date" id="f-due-from" value="${esc(filter.dueDateFrom)}" />
                   </div>
                   <div class="filter-field">
-                    <label for="f-due-to">期限日 (To)</label>
+                    <label for="f-due-to">Due Date (To)</label>
                     <input class="form-control" type="date" id="f-due-to" value="${esc(filter.dueDateTo)}" />
                   </div>
                   <div class="filter-field" style="display:flex;align-items:flex-end;">
-                    <button type="button" class="btn btn-sm" id="f-reset-btn">条件をクリア</button>
+                    <button type="button" class="btn btn-sm" id="f-reset-btn">Clear Filters</button>
                   </div>
                 </div>`
               : ''
@@ -661,24 +661,24 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
 
       <div class="issues-split-wrap">
         <div class="issues-main-col card">
-          <div class="table-scroll-region" role="region" aria-label="課題一覧テーブル" tabindex="0">
+          <div class="table-scroll-region" role="region" aria-label="Issues table" tabindex="0">
             <table class="data-table">
               <thead>
                 <tr>
                   ${bulkMode ? `<th scope="col" style="width:30px;text-align:center;"><input type="checkbox" id="chk-all" /></th>` : ''}
                   <th scope="col" style="width:24px;"></th>
-                  <th scope="col" ${sortAttr('issue_type')}><button type="button" data-sort="issue_type" aria-description="Sortable">種別</button></th>
-                  <th scope="col" ${sortAttr('key')}><button type="button" data-sort="key" aria-description="Sortable">キー</button></th>
-                  <th scope="col" ${sortAttr('summary')}><button type="button" data-sort="summary" aria-description="Sortable">件名</button></th>
-                  <th scope="col" ${sortAttr('assignee')}><button type="button" data-sort="assignee" aria-description="Sortable">担当者</button></th>
-                  <th scope="col" style="text-align:center;" ${sortAttr('status')}><button type="button" data-sort="status" style="justify-content:center;" aria-description="Sortable">状態</button></th>
-                  ${visibleCols.category ? `<th scope="col">カテゴリー</th>` : ''}
-                  ${visibleCols.priority ? `<th scope="col" style="text-align:center;" ${sortAttr('priority')}><button type="button" data-sort="priority" style="justify-content:center;" aria-description="Sortable">優先度</button></th>` : ''}
-                  ${visibleCols.milestone ? `<th scope="col">マイルストーン</th>` : ''}
-                  ${visibleCols.created ? `<th scope="col" ${sortAttr('created')}><button type="button" data-sort="created" aria-description="Sortable">登録日</button></th>` : ''}
-                  ${visibleCols.start_date ? `<th scope="col" ${sortAttr('start_date')}><button type="button" data-sort="start_date" aria-description="Sortable">開始日</button></th>` : ''}
-                  ${visibleCols.due_date ? `<th scope="col" ${sortAttr('due_date')}><button type="button" data-sort="due_date" aria-description="Sortable">期限日</button></th>` : ''}
-                  ${visibleCols.updated ? `<th scope="col" ${sortAttr('updated')}><button type="button" data-sort="updated" aria-description="Sortable">更新日</button></th>` : ''}
+                  <th scope="col" ${sortAttr('issue_type')}><button type="button" data-sort="issue_type" aria-description="Sortable">Issue Type</button></th>
+                  <th scope="col" ${sortAttr('key')}><button type="button" data-sort="key" aria-description="Sortable">Key</button></th>
+                  <th scope="col" ${sortAttr('summary')}><button type="button" data-sort="summary" aria-description="Sortable">Summary</button></th>
+                  <th scope="col" ${sortAttr('assignee')}><button type="button" data-sort="assignee" aria-description="Sortable">Assignee</button></th>
+                  <th scope="col" style="text-align:center;" ${sortAttr('status')}><button type="button" data-sort="status" style="justify-content:center;" aria-description="Sortable">Status</button></th>
+                  ${visibleCols.category ? `<th scope="col">Category</th>` : ''}
+                  ${visibleCols.priority ? `<th scope="col" style="text-align:center;" ${sortAttr('priority')}><button type="button" data-sort="priority" style="justify-content:center;" aria-description="Sortable">Priority</button></th>` : ''}
+                  ${visibleCols.milestone ? `<th scope="col">Milestone</th>` : ''}
+                  ${visibleCols.created ? `<th scope="col" ${sortAttr('created')}><button type="button" data-sort="created" aria-description="Sortable">Created</button></th>` : ''}
+                  ${visibleCols.start_date ? `<th scope="col" ${sortAttr('start_date')}><button type="button" data-sort="start_date" aria-description="Sortable">Start Date</button></th>` : ''}
+                  ${visibleCols.due_date ? `<th scope="col" ${sortAttr('due_date')}><button type="button" data-sort="due_date" aria-description="Sortable">Due Date</button></th>` : ''}
+                  ${visibleCols.updated ? `<th scope="col" ${sortAttr('updated')}><button type="button" data-sort="updated" aria-description="Sortable">Updated</button></th>` : ''}
                 </tr>
               </thead>
               <tbody>${tableRowsHtml}</tbody>
@@ -785,13 +785,13 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
 
     container.querySelector<HTMLElement>('#copy-short-url')!.onclick = () => {
       const url = `${location.origin}/projects/${projectKey}/issues?${qsAll}`;
-      void copyText(url, '検索条件URLをコピーしました');
+      void copyText(url, 'Search filter URL copied');
     };
     container.querySelector<HTMLElement>('#save-filter-btn')!.onclick = async () => {
-      const name = prompt('保存するフィルタ名を入力してください');
+      const name = prompt('Enter a name for this saved filter');
       if (!name) return;
       await api('/api/filters', { method: 'POST', body: { name, project_id: meta.project.id, query: filter } });
-      toast(`フィルタ「${name}」を保存しました`);
+      toast(`Saved filter "${name}"`);
     };
 
     // Pagination
@@ -819,17 +819,17 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
     // Column display settings dropdown
     onAction('columns', (e: MouseEvent) => {
       const colNames = {
-        category: 'カテゴリー',
-        priority: '優先度',
-        milestone: 'マイルストーン',
-        created: '登録日',
-        start_date: '開始日',
-        due_date: '期限日',
-        updated: '更新日',
+        category: 'Category',
+        priority: 'Priority',
+        milestone: 'Milestone',
+        created: 'Created',
+        start_date: 'Start Date',
+        due_date: 'Due Date',
+        updated: 'Updated',
       };
       const menu = toggleAnchoredMenu(
         e,
-        `<div class="dropdown-header"><span>表示する列</span></div>
+        `<div class="dropdown-header"><span>Visible Columns</span></div>
         ${Object.entries(colNames)
           .map(
             ([k, lbl]) => `
@@ -856,9 +856,9 @@ export async function renderIssuesList(container: HTMLElement, projectKey: strin
     onAction('more', (e: MouseEvent) => {
       toggleAnchoredMenu(
         e,
-        `<div class="dropdown-header"><span>出力・エクスポート</span></div>
-        <a href="/api/projects/${encodeURIComponent(projectKey)}/issues?${qsAll}&format=csv" class="dropdown-item"><span class="dd-icon">${ICONS.file}</span>CSVファイル出力</a>
-        <a href="/api/projects/${encodeURIComponent(projectKey)}/export/json" class="dropdown-item"><span class="dd-icon">${ICONS.package}</span>プロジェクトJSON出力</a>`,
+        `<div class="dropdown-header"><span>Export</span></div>
+        <a href="/api/projects/${encodeURIComponent(projectKey)}/issues?${qsAll}&format=csv" class="dropdown-item"><span class="dd-icon">${ICONS.file}</span>Export CSV</a>
+        <a href="/api/projects/${encodeURIComponent(projectKey)}/export/json" class="dropdown-item"><span class="dd-icon">${ICONS.package}</span>Export Project JSON</a>`,
         '210px'
       );
     });

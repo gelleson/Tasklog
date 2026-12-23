@@ -5,38 +5,38 @@ import { openDiagramPanel } from './dialog.ts';
 import { sceneChanges } from './view-modes.ts';
 
 const purposes: Record<string, string> = {
-  manual: '手動保存',
-  auto: '自動保存',
-  review: 'レビュー',
-  restore: '復元',
-  import: 'インポート',
+  manual: 'Manual save',
+  auto: 'Autosave',
+  review: 'Review',
+  restore: 'Restore',
+  import: 'Import',
 };
 
 function describeChanges(old: Scene, fresh: Scene) {
   const { summary, changes } = sceneChanges(old, fresh);
-  if (!changes.size) return '<p>図形の追加・削除・位置・文言・スタイルに変更はありません。</p>';
+  if (!changes.size) return '<p>No changes to shapes, positions, text, or styles.</p>';
   const names = new Map<string, string>();
   for (const scene of [old, fresh])
     for (const page of scene.pages)
       for (const shape of page.elements) {
         const text = 'text' in shape ? shape.text : shape.kind === 'image' ? shape.alt : '';
-        names.set(shape.id, page.name + ' · ' + (text?.trim() || '図形'));
+        names.set(shape.id, page.name + ' · ' + (text?.trim() || 'Shape'));
       }
-  return `<details class="diagram-change-summary"><summary>図全体の変更　${esc(summary)}</summary>
-    <ul>${[...changes].map(([id, labels]) => `<li>${esc(names.get(id))}　<strong>${labels.join('・')}</strong></li>`).join('')}</ul></details>`;
+  return `<details class="diagram-change-summary"><summary>All changes: ${esc(summary)}</summary>
+    <ul>${[...changes].map(([id, labels]) => `<li>${esc(names.get(id))} <strong>${labels.join(', ')}</strong></li>`).join('')}</ul></details>`;
 }
 
 export function openDiagramHistory(detail: DiagramDetail, pageId: string | undefined, signal: AbortSignal, compareFirst = false) {
   const { diagram, revision, capabilities } = detail;
   const path = diagramsPath(diagram.id);
   const href = '/diagrams/' + encodeURIComponent(diagram.id);
-  openDiagramPanel('変更履歴', signal, async (panel, close, dialog) => {
+  openDiagramPanel('Revision history', signal, async (panel, close, dialog) => {
     dialog.classList.add('diagram-history');
     const active = () => !signal.aborted && dialog.open && panel.isConnected;
-    panel.innerHTML = `<div data-history-panel><p class="diagram-history-intro">過去の版を開いたり、最新版と並べて変更点を確認できます。</p>
-      <ol></ol><p role="status">履歴を読み込んでいます…</p>
-      <button type="button" class="btn" data-older hidden>さらに前の版を表示</button></div>
-      <section data-comparison hidden><button type="button" class="btn" data-back>${icon('chevronLeft')}履歴に戻る</button>
+    panel.innerHTML = `<div data-history-panel><p class="diagram-history-intro">Open past revisions or compare them side by side with the latest revision.</p>
+      <ol></ol><p role="status">Loading history...</p>
+      <button type="button" class="btn" data-older hidden>Show older revisions</button></div>
+      <section data-comparison hidden><button type="button" class="btn" data-back>${icon('chevronLeft')}Back to history</button>
         <div data-result aria-live="polite"></div></section>`;
     const history = panel.querySelector<HTMLElement>('[data-history-panel]')!;
     const list = history.querySelector('ol')!;
@@ -66,7 +66,7 @@ export function openDiagramHistory(detail: DiagramDetail, pageId: string | undef
       scroll = panel.scrollTop;
       history.hidden = true;
       comparison.hidden = false;
-      result.innerHTML = '<p role="status">変更点を読み込んでいます…</p>';
+      result.innerHTML = '<p role="status">Loading changes...</p>';
       panel.scrollTop = 0;
       back.focus({ preventScroll: true });
       try {
@@ -75,8 +75,8 @@ export function openDiagramHistory(detail: DiagramDetail, pageId: string | undef
         const pairs = versions.map((item, index) => {
           const page = item.pages.find((candidate) => candidate.page_id === pageId) ?? item.pages.at(0);
           const url = page?.preview_url;
-          const label = '第' + item.revision?.rev + '版' + (index ? '（最新版）' : '');
-          return `<figure><figcaption>${label}　${esc(page?.name ?? '')}</figcaption>${url?.startsWith(path + '/revisions/') ? `<img src="${esc(url)}" alt="${label}の図" decoding="async">` : '<p>表示用の画像はありません。</p>'}</figure>`;
+          const label = 'Rev ' + item.revision?.rev + (index ? ' (latest)' : '');
+          return `<figure><figcaption>${label} ${esc(page?.name ?? '')}</figcaption>${url?.startsWith(path + '/revisions/') ? `<img src="${esc(url)}" alt="Diagram at ${label}" decoding="async">` : '<p>No preview image available.</p>'}</figure>`;
         });
         result.innerHTML = `<div class="diagrams-compare">${pairs.join('')}</div>`;
         if (diagram.format === 'scene' && versions.every((item) => item.capabilities.can_read_source && item.revision)) {
@@ -92,7 +92,7 @@ export function openDiagramHistory(detail: DiagramDetail, pageId: string | undef
         if (current()) {
           const error = document.createElement('p');
           error.setAttribute('role', 'alert');
-          error.textContent = err instanceof Error ? err.message : '版を比較できませんでした。';
+          error.textContent = err instanceof Error ? err.message : 'Could not compare revisions.';
           if (!result.querySelector('figure')) result.replaceChildren();
           result.append(error);
         }
@@ -103,13 +103,13 @@ export function openDiagramHistory(detail: DiagramDetail, pageId: string | undef
       const dest = href + '?rev=' + item.rev;
       const canCompare = item.rev < latest;
       const row = document.createElement('li');
-      row.innerHTML = `<div><a href="${esc(dest)}" data-nav="${esc(dest)}">第${item.rev}版を開く</a>
-        ${item.rev === latest ? '<span>最新版</span>' : item.rev === revision?.rev ? '<span>表示中</span>' : ''}
+      row.innerHTML = `<div><a href="${esc(dest)}" data-nav="${esc(dest)}">Open Rev ${item.rev}</a>
+        ${item.rev === latest ? '<span>Latest</span>' : item.rev === revision?.rev ? '<span>Viewing</span>' : ''}
         <small>${esc(purposes[item.purpose] ?? item.purpose)} · ${esc(formatDateTime(item.created_at))}</small></div>
         ${
           canCompare
-            ? `<div class="diagrams-bar"><button type="button" class="btn" data-compare="${item.rev}">最新版と比較</button>
-        ${capabilities.can_manage ? `<button type="button" class="btn" data-restore="${item.rev}">この版を復元</button>` : ''}</div>`
+            ? `<div class="diagrams-bar"><button type="button" class="btn" data-compare="${item.rev}">Compare with latest</button>
+        ${capabilities.can_manage ? `<button type="button" class="btn" data-restore="${item.rev}">Restore this revision</button>` : ''}</div>`
             : ''
         }`;
       list.append(row);
@@ -118,9 +118,9 @@ export function openDiagramHistory(detail: DiagramDetail, pageId: string | undef
       const restore = row.querySelector<HTMLButtonElement>('[data-restore]');
       if (restore)
         restore.onclick = async () => {
-          if (!window.confirm('第' + item.rev + '版を新しい版として復元します。現在の版は履歴に残ります。')) return;
+          if (!window.confirm('Restore revision ' + item.rev + ' as a new revision? The current revision will remain in history.')) return;
           restore.disabled = true;
-          restore.textContent = '復元中…';
+          restore.textContent = 'Restoring...';
           try {
             await api(path + '/restore', {
               method: 'POST',
@@ -134,10 +134,10 @@ export function openDiagramHistory(detail: DiagramDetail, pageId: string | undef
           } catch (err) {
             if (!active()) return;
             restore.disabled = false;
-            restore.textContent = 'この版を復元';
+            restore.textContent = 'Restore this revision';
             const problem = row.querySelector('[role=alert]') ?? document.createElement('p');
             problem.setAttribute('role', 'alert');
-            problem.textContent = err instanceof Error ? err.message : '復元できませんでした。';
+            problem.textContent = err instanceof Error ? err.message : 'Failed to restore.';
             row.append(problem);
           }
         };
@@ -155,7 +155,7 @@ export function openDiagramHistory(detail: DiagramDetail, pageId: string | undef
         response.items.forEach(addRow);
         before = response.next_before ?? null;
         older.hidden = !before;
-        status.textContent = list.childElementCount ? '' : 'まだ保存された版はありません。';
+        status.textContent = list.childElementCount ? '' : 'No saved revisions yet.';
         if (compareFirst) {
           compareFirst = false;
           const rev = revision && revision.rev < latest ? revision.rev : response.items.find((item) => item.rev < latest)?.rev;
@@ -163,8 +163,8 @@ export function openDiagramHistory(detail: DiagramDetail, pageId: string | undef
         }
       } catch (err) {
         if (!active()) return;
-        status.textContent = err instanceof Error ? err.message : '履歴を読み込めませんでした。';
-        older.textContent = 'もう一度読み込む';
+        status.textContent = err instanceof Error ? err.message : 'Could not load history.';
+        older.textContent = 'Retry';
         older.hidden = false;
       } finally {
         older.disabled = false;

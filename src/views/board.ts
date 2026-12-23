@@ -55,29 +55,29 @@ export async function renderBoard(container: HTMLElement, projectKey: string) {
     container.innerHTML = `
       <div class="bl-section-head">
         <div class="flex items-center gap-3">
-          <h2 class="bl-section-h2">ボード</h2>
-          <button type="button" class="btn-pill" id="board-toggle-filter">${ICONS.filterPlus} ${filterVisible ? 'フィルタを隠す' : 'フィルタを表示'}</button>
+          <h2 class="bl-section-h2">Board</h2>
+          <button type="button" class="btn-pill" id="board-toggle-filter">${ICONS.filterPlus} ${filterVisible ? 'Hide filters' : 'Show filters'}</button>
         </div>
       </div>
 
       <div class="board-filter-grid mb-3" style="${filterVisible ? '' : 'display:none;'}">
         <div class="filter-field">
-          <label for="b-type">種別</label>
+          <label for="b-type">Issue Type</label>
           <select class="form-control" id="b-type"><option value=""></option>${optionsHtml(meta.issueTypes, filter.issueTypeId)}</select>
         </div>
         <div class="filter-field">
-          <label for="b-cat">カテゴリー</label>
+          <label for="b-cat">Category</label>
           <select class="form-control" id="b-cat"><option value=""></option>${optionsHtml(meta.categories, filter.categoryId)}</select>
         </div>
         <div class="filter-field">
-          <label for="b-ms">マイルストーン</label>
+          <label for="b-ms">Milestone</label>
           <select class="form-control" id="b-ms"><option value=""></option>${optionsHtml(meta.milestones, filter.milestoneId)}</select>
         </div>
         <div class="filter-field">
-          <label for="b-assignee">担当者</label>
+          <label for="b-assignee">Assignee</label>
           <div class="assignee-filter-wrap">
             <select class="form-control" id="b-assignee"><option value=""></option>${optionsHtml(meta.filterPeople?.assignee ?? meta.members, filter.assigneeId)}</select>
-            <button type="button" class="btn-circle ${String(filter.assigneeId) === String(state.user?.id) ? 'active' : ''}" id="b-assignee-me" data-needs="member" title="自分が担当">${ICONS.me}</button>
+            <button type="button" class="btn-circle ${String(filter.assigneeId) === String(state.user?.id) ? 'active' : ''}" id="b-assignee-me" data-needs="member" title="Assigned to me">${ICONS.me}</button>
           </div>
         </div>
       </div>
@@ -97,7 +97,7 @@ export async function renderBoard(container: HTMLElement, projectKey: string) {
                     <span class="board-count-pill">${cards.length}</span>
                   </div>
                   <div class="flex items-center gap-1">
-                    <button type="button" class="icon-btn" style="width:26px;height:26px;" data-needs="member" data-quick-add-st="${s.id}" title="この列に課題をクイック追加">${ICONS.plus}</button>
+                    <button type="button" class="icon-btn" style="width:26px;height:26px;" data-needs="member" data-quick-add-st="${s.id}" title="Quick add an issue to this column">${ICONS.plus}</button>
                   </div>
                 </div>
                 <div class="board-col-body" data-drop-status="${s.id}">
@@ -119,7 +119,7 @@ export async function renderBoard(container: HTMLElement, projectKey: string) {
                         <div class="board-card" draggable="${!isShareLink()}" data-issue-key="${esc(i.issue_key)}">
                           <div class="flex justify-between items-center" style="margin-bottom:6px;">
                             <div class="flex items-center gap-2">
-                              <span class="pill pill-type-board" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name || 'タスク')}</span>
+                              <span class="pill pill-type-board" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name || 'Task')}</span>
                               <span style="font-size:12px;font-weight:400;color:var(--link);">${esc(i.issue_key)}</span>
                             </div>
                           </div>
@@ -141,14 +141,14 @@ export async function renderBoard(container: HTMLElement, projectKey: string) {
                       `;
                           })
                           .join('')
-                      : '<div class="text-xs text-muted" style="text-align:center;padding:24px 8px;">ここに課題をドラッグ＆ドロップ</div>'
+                      : '<div class="text-xs text-muted" style="text-align:center;padding:24px 8px;">Drag and drop issues here</div>'
                   }
                 </div>
               </div>
             `;
                 })
                 .join('')
-            : '<div class="card" style="width:100%;"><div class="empty-state">ボードに表示する状態がありません（プロジェクト設定 → 状態から変更できます）</div></div>'
+            : '<div class="card" style="width:100%;"><div class="empty-state">No statuses are visible on the board (you can change this in Project Settings -> Statuses)</div></div>'
         }
       </div>
     `;
@@ -186,10 +186,10 @@ export async function renderBoard(container: HTMLElement, projectKey: string) {
         const host = container.querySelector<HTMLElement>(`#quick-add-host-${stId}`)!;
         host.innerHTML = `
           <form class="board-card" style="border-color:var(--brand-primary);" id="qa-form-${stId}">
-            <input class="form-control mb-2" name="summary" required placeholder="課題の件名を入力..." autofocus style="height:30px;font-size:12px;" />
+            <input class="form-control mb-2" name="summary" required placeholder="Enter issue summary..." autofocus style="height:30px;font-size:12px;" />
             <div class="flex justify-between">
-              <button type="button" class="btn btn-xs" id="qa-cancel-${stId}">キャンセル</button>
-              <button type="submit" class="btn btn-primary btn-xs">追加</button>
+              <button type="button" class="btn btn-xs" id="qa-cancel-${stId}">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-xs">Add</button>
             </div>
           </form>
         `;
@@ -215,7 +215,7 @@ export async function renderBoard(container: HTMLElement, projectKey: string) {
             body: { summary, status_id: stId },
           });
           qaForm.remove();
-          toast('課題を追加しました');
+          toast('Issue added');
           await refreshView(load);
         };
       };
@@ -257,7 +257,7 @@ export async function renderBoard(container: HTMLElement, projectKey: string) {
           toast((err as ApiError).message, 'error');
           return;
         }
-        toast(`${key} の状態を更新しました`);
+        toast(`Updated status for ${key}`);
         await refreshView(load);
       };
     });

@@ -31,7 +31,7 @@ function slice<T>(url: URL, entries: readonly T[]) {
 export async function listTemplates({ url }: DiagramContext) {
   const q = url.searchParams;
   const premium = q.get('premium') ?? 'false';
-  if (!['true', 'false', '1', '0'].includes(premium)) return invalid('premium は true または false で指定してください');
+  if (!['true', 'false', '1', '0'].includes(premium)) return invalid('premium must be true or false');
   const templates = searchTemplates(q.get('q') ?? '', q.get('category') ?? '', premium === 'true' || premium === '1');
   const page = slice(url, templates);
   return json({ ...page, items: page.items.map(describe), categories: templateCategories });
@@ -50,22 +50,22 @@ export async function getTemplate({ params, url }: DiagramContext) {
 }
 
 function substitute(entries: Iterable<readonly [string, Shape]>, values: unknown) {
-  if (!values || typeof values !== 'object' || Array.isArray(values)) return invalid('文字の変更はキーと文字列の組で指定してください');
+  if (!values || typeof values !== 'object' || Array.isArray(values)) return invalid('Text overrides must be key-string pairs');
   const targets = new Map(entries);
   for (const [key, text] of Object.entries(values)) {
     const shape = targets.get(key);
     if (!shape || shape.locked || shape.kind === 'image' || shape.kind === 'pen')
-      return invalid('変更できる記入欄または図形IDを指定してください');
-    if (typeof text !== 'string' || text.includes('\u0000')) return invalid('変更する文字列を確認してください');
+      return invalid('Specify an editable field or shape ID');
+    if (typeof text !== 'string' || text.includes('\u0000')) return invalid('Check the replacement text value');
     shape.text = text;
   }
   return Object.keys(values).length;
 }
 
 function newPage(templateId: unknown, values: unknown, page: unknown) {
-  if (templateId !== undefined && page !== undefined) return invalid('テンプレートと独自ページは一方だけを指定してください');
+  if (templateId !== undefined && page !== undefined) return invalid('Specify either a template or a custom page, not both');
   if (typeof templateId === 'string') {
-    const template = templateById(templateId) ?? invalid('テンプレートIDを確認してください');
+    const template = templateById(templateId) ?? invalid('Invalid template ID');
     const created = diagramFromTemplate(template[0]).pages[0];
     if (values !== undefined)
       substitute(
@@ -75,9 +75,9 @@ function newPage(templateId: unknown, values: unknown, page: unknown) {
     return created;
   }
   if (templateId !== undefined || values !== undefined || !page || typeof page !== 'object' || !('name' in page) || 'id' in page)
-    return invalid('テンプレートIDまたは name と elements を持つページを指定してください');
+    return invalid('Specify a template ID or a page with name and elements');
   const created = sceneValue({ schema: 1, pages: [{ ...page, name: nameField(page.name), id: createId('p') }] }).pages[0];
-  if (created.elements.some((item) => item.kind === 'image')) return invalid('画像は編集画面から追加してください');
+  if (created.elements.some((item) => item.kind === 'image')) return invalid('Add images from the editor screen');
   return created;
 }
 
@@ -87,7 +87,7 @@ function links(ctx: DiagramContext, id: string) {
 }
 
 function onlyKeys(body: Record<string, unknown>, keys: string[]) {
-  if (Object.keys(body).some((k) => !keys.includes(k))) return invalid('指定できない項目があります');
+  if (Object.keys(body).some((k) => !keys.includes(k))) return invalid('Request contains unsupported fields');
 }
 
 export async function composeDiagram(ctx: DiagramContext) {
@@ -140,7 +140,7 @@ export async function composeDiagram(ctx: DiagramContext) {
 export async function diagramContent(ctx: DiagramContext) {
   const d = await visibleDiagram(ctx);
   if (!d.canReadSource) return forbidden();
-  if (d.format !== 'scene') return invalid('作図エディターで作成した図を指定してください');
+  if (d.format !== 'scene') return invalid('Specify a diagram created with the diagram editor');
   const scene = await revisionScene(ctx.env.DB, ctx.env.STORAGE, d.id, d.head);
   const wanted = ctx.url.searchParams.get('page_id') ?? scene.pages[0].id;
   const page = scene.pages.find((p) => p.id === wanted) ?? unavailable();
@@ -158,7 +158,7 @@ function applyEdit(scene: Scene, body: Record<string, unknown>) {
         );
   if (body.append_template !== undefined || body.page !== undefined || body.values !== undefined)
     scene.pages.push(newPage(body.append_template, body.values, body.page));
-  else if (!count && body.title === undefined) return invalid('名前・変更する文字・追加するページのいずれかを指定してください');
+  else if (!count && body.title === undefined) return invalid('Specify a title, text overrides, or a page to add');
 }
 
 export async function updateDiagramContent(ctx: DiagramContext) {
@@ -166,7 +166,7 @@ export async function updateDiagramContent(ctx: DiagramContext) {
   const d = await visibleDiagram(ctx);
   const body = await inputBody(ctx);
   onlyKeys(body, ['title', 'changes', 'append_template', 'page', 'values', 'base_rev', 'epoch', 'expected_updated_at']);
-  if (typeof body.expected_updated_at !== 'string' || !body.expected_updated_at) return invalid('取得した updated_at を指定してください');
+  if (typeof body.expected_updated_at !== 'string' || !body.expected_updated_at) return invalid('Specify the fetched updated_at timestamp');
   const result = await editScene(
     env.DB,
     env.STORAGE,

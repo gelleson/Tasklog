@@ -38,7 +38,7 @@ export async function loadMfaAccount(db: D1Database, userId: number): Promise<Mf
  */
 export async function sessionOnlyError(request: Request, db: D1Database, userId: number): Promise<Response | null> {
   if (await requestSession(request, db, userId)) return null;
-  return error('2段階認証の設定は、ブラウザーでログインして行ってください。', 403, 'SESSION_REQUIRED');
+  return error('Configure two-factor authentication (2FA) while signed in from a browser.', 403, 'SESSION_REQUIRED');
 }
 
 export function mfaState(user: Pick<UserRow, 'mfa_secret' | 'mfa_enabled_at'>): MfaState {
@@ -115,7 +115,7 @@ const USER_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 // Kept apart from the challenges, which are deleted after 15 minutes, so 10 guesses every 15 minutes cannot go on for days.
 const USER_DAILY_FAILURE_LIMIT = 30;
 const dailyFailureKey = (userId: number) => `mfa:fail-day:${userId}`;
-export const MFA_PAUSED_MESSAGE = '確認コードの誤りが続いたため、しばらく待ってからもう一度ログインしてください。';
+export const MFA_PAUSED_MESSAGE = 'Too many incorrect verification codes. Please wait and try signing in again.';
 
 interface ChallengeRow {
   id: number;

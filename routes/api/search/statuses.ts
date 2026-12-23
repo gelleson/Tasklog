@@ -20,7 +20,7 @@ export const GET = defineHandler(async (c) => {
   if (denied) return denied;
 
   const projectIds = url.searchParams.getAll('projectId');
-  if (projectIds.some((id) => !/^\d+$/.test(id))) return error('projectId には数値を指定してください', 400, 'INVALID_PARAMETER');
+  if (projectIds.some((id) => !/^\d+$/.test(id))) return error('projectId must be a number', 400, 'INVALID_PARAMETER');
 
   const visible = visibleProjects(user, 's.project_id');
   const where = ['p.archived = 0', visible.sql];

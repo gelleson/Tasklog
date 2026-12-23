@@ -37,7 +37,7 @@ export async function listDiagramUpdates({ env, user }: DiagramContext) {
 export async function setDiagramSubscription(ctx: DiagramContext) {
   const { env, user, id } = ctx;
   const { subscribed } = await inputBody(ctx);
-  if (typeof subscribed !== 'boolean') return invalid('購読するかどうかを指定してください');
+  if (typeof subscribed !== 'boolean') return invalid('Specify whether to subscribe');
   await visibleDiagram(ctx);
   const change = subscribed
     ? env.DB.prepare(
@@ -63,7 +63,7 @@ export async function readDiagramUpdates(ctx: DiagramContext) {
   const { through_rev } = await inputBody(ctx);
   const through = numberParam(through_rev);
   const diagram = await visibleDiagram(ctx);
-  if (through > diagram.head) return invalid('まだ保存されていない版です');
+  if (through > diagram.head) return invalid('This revision has not been saved yet');
   const row = await env.DB.prepare(
     `UPDATE diagram_watchers SET seen_rev=max(seen_rev,?) WHERE user_id=? AND diagram_id=?
        AND EXISTS(SELECT 1 FROM (${hasAccess}) d WHERE d.head>=?) RETURNING seen_rev`

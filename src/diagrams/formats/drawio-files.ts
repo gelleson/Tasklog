@@ -13,7 +13,7 @@ import { drawioPreviewPanel } from './drawio-preview.ts';
 import { drawioVersion, priorDrawioMapping, type DrawioPreview } from './drawio-version.ts';
 import { importDiagram, remapImportedAssets, type DiagramImport } from './index.ts';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : 'ファイルを確認してください。');
+const message = (error: unknown) => (error instanceof Error ? error.message : 'Please check the file.');
 
 /** Local-only file exchange. No frame or editor protocol is loaded here. */
 export function drawioReview(host: HTMLElement, imported: DiagramImport, signal: AbortSignal, ready: (valid: boolean) => void) {
@@ -43,7 +43,7 @@ export function drawioReview(host: HTMLElement, imported: DiagramImport, signal:
   }
   /** Commit the independent copy before navigation. Merely reserving an empty scene loses the conversion on reload. */
   async function copyTo(diagram: DiagramInfo) {
-    if (diagram.format !== 'scene' || diagram.head !== 0) throw new Error('空の標準図を指定してください。');
+    if (diagram.format !== 'scene' || diagram.head !== 0) throw new Error('Specify an empty standard diagram.');
     const map = new Map<string, string>();
     const blobs = new Map<string, Blob>();
     for (const asset of imported.assets) {
@@ -59,7 +59,7 @@ export function drawioReview(host: HTMLElement, imported: DiagramImport, signal:
       signal.throwIfAborted();
       const data = await renderPreview(new PageIndex(page), async (id) => {
         const blob = blobs.get(id);
-        if (!blob) throw new Error('変換した図の画像を取得できません。');
+        if (!blob) throw new Error('Could not retrieve image for the converted diagram.');
         return blob;
       });
       previews.push({
@@ -83,13 +83,13 @@ export function replaceDrawio(host: HTMLElement, detail: DiagramDetail, signal: 
   if (diagram.format !== 'drawio' || revision?.rev !== diagram.head || !capabilities.can_edit || !capabilities.can_read_source) return;
   const section = document.createElement('section');
   section.className = 'diagrams-stack';
-  section.innerHTML = `<h2>draw.ioファイルで新しい版を保存</h2>
-    <p>版${diagram.head}は履歴に残ります。元のページIDと一致しない参照は自動で移しません。</p>
-    <div class="diagrams-bar"><button type="button" class="btn" data-source>draw.ioファイルを選ぶ</button><span data-filename></span>
+  section.innerHTML = `<h2>Save a new revision from a draw.io file</h2>
+    <p>Revision ${diagram.head} remains in history. References that do not match the original page ID are not moved automatically.</p>
+    <div class="diagrams-bar"><button type="button" class="btn" data-source>Choose draw.io file</button><span data-filename></span>
       <input type="file" hidden accept=".drawio,.xml"></div>
     <p role="status"></p><div data-review></div>
-    <div class="diagrams-bar"><button class="btn btn-primary" disabled type="button" data-submit>新しい版として保存</button>
-      <button class="btn" type="button" data-cancel>キャンセル</button></div>`;
+    <div class="diagrams-bar"><button class="btn btn-primary" disabled type="button" data-submit>Save as new revision</button>
+      <button class="btn" type="button" data-cancel>Cancel</button></div>`;
   host.replaceChildren(section);
   const source = section.querySelector('input')!;
   const choose = section.querySelector<HTMLButtonElement>('[data-source]')!;
@@ -115,18 +115,18 @@ export function replaceDrawio(host: HTMLElement, detail: DiagramDetail, signal: 
     if (!file) return;
     source.value = '';
     try {
-      if (!/\.(drawio|xml)$/i.test(file.name)) throw new Error('draw.ioのファイルを選択してください。');
-      status.textContent = '読み込み中…';
+      if (!/\.(drawio|xml)$/i.test(file.name)) throw new Error('Select a draw.io file.');
+      status.textContent = 'Loading...';
       const imported = await importDiagram(file, current);
       if (current.aborted || !section.isConnected) return;
       const review = drawioReview(panel, imported, current, (valid) => {
         save.disabled = !valid;
       });
-      status.textContent = imported.scene.pages.length + 'ページ・' + imported.manifest.counts.elements + '要素';
+      status.textContent = imported.scene.pages.length + ' pages, ' + imported.manifest.counts.elements + ' elements';
       save.onclick = async () => {
         save.disabled = choose.disabled = cancel.disabled = panel.inert = true;
         try {
-          status.textContent = '保存中…';
+          status.textContent = 'Saving...';
           await review.snapshot()(diagram, revision);
           if (!current.aborted && section.isConnected) saved();
         } catch (error) {

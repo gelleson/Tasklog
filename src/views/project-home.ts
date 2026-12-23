@@ -9,8 +9,8 @@ function homeChart(data: ApiData, projectKey: string, selected: string) {
   const choices = data.milestoneStats.filter((m: ApiData) => m.start_date && m.release_due_date && m.start_date <= m.release_due_date);
   const releases = (data.releases ?? []).filter((r: ApiData) => r.milestone_id === milestoneId);
   const picker = choices.length
-    ? `<select class="form-control" id="home-burndown-plan" aria-label="バーンダウンのマイルストーン">
-    <option value="">進行中のマイルストーンを自動選択</option>
+    ? `<select class="form-control" id="home-burndown-plan" aria-label="Burndown milestone">
+    <option value="">Auto-select active milestone</option>
     ${choices.map((m: ApiData) => `<option value="${m.id}" ${milestoneId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}
   </select>`
     : '';
@@ -18,13 +18,13 @@ function homeChart(data: ApiData, projectKey: string, selected: string) {
     .map((r: ApiData) => {
       const href = esc(releasePath(projectKey, r.id));
       return `<a href="${href}" data-nav="${href}" class="flex items-center justify-between gap-2 text-xs" style="padding:8px 0;border-top:1px solid var(--border-light);overflow-wrap:anywhere">
-      <strong>${ICONS.package} ${esc(r.tag)}</strong> <span>${esc(formatDateShort(r.published_at))} 公開時 残り ${r.remaining} 件 ${ICONS.chevronRight}</span></a>`;
+      <strong>${ICONS.package} ${esc(r.tag)}</strong> <span>${esc(formatDateShort(r.published_at))} · ${r.remaining} remaining at release ${ICONS.chevronRight}</span></a>`;
     })
     .join('');
   const graph = chart
-    ? `<div class="text-xs text-muted mt-2 flex justify-between"><span>残り <strong>${chart.remaining}</strong> 件</span><span>${chart.closed} / ${chart.total} 件完了</span></div>
-    ${burndownChart(chart, releases, true)}${releases.length ? '<div class="text-xs text-muted">公開日と日別の残件数（UTC）</div>' : ''}`
-    : '<p class="text-xs text-muted mt-2">開始日・リリース予定日と課題のあるマイルストーンを選ぶと、推移を確認できます。</p>';
+    ? `<div class="text-xs text-muted mt-2 flex justify-between"><span><strong>${chart.remaining}</strong> remaining</span><span>${chart.closed} / ${chart.total} closed</span></div>
+    ${burndownChart(chart, releases, true)}${releases.length ? '<div class="text-xs text-muted">Release dates and daily remaining counts (UTC)</div>' : ''}`
+    : '<p class="text-xs text-muted mt-2">Select a milestone with a start date, release due date, and issues to view progress.</p>';
   return picker + graph + history;
 }
 
@@ -51,7 +51,7 @@ export async function renderProjectHome(container: HTMLElement, projectKey: stri
           .filter((s: ApiData) => s.count > 0)
           .map(
             (s: ApiData) =>
-              `<div style="width:${(s.count / totalIssues) * 100}%;background:${esc(s.color)}" title="${esc(s.name)}: ${s.count}件"></div>`
+              `<div style="width:${(s.count / totalIssues) * 100}%;background:${esc(s.color)}" title="${esc(s.name)}: ${s.count}"></div>`
           )
           .join('')
       : '';
@@ -75,26 +75,26 @@ export async function renderProjectHome(container: HTMLElement, projectKey: stri
               <div style="padding:12px 16px;border-bottom:1px solid #ececec;">
                 <div class="flex justify-between items-center">
                   <a href="/projects/${esc(projectKey)}/issues?milestoneId=${m.id}" data-nav="/projects/${esc(projectKey)}/issues?milestoneId=${m.id}" style="font-weight:700;font-size:13px;">${esc(m.name)}</a>
-                  <span class="text-xs text-muted">${pct}% 完了</span>
+                  <span class="text-xs text-muted">${pct}% closed</span>
                 </div>
-                ${m.release_due_date ? `<div class="text-xs text-muted mt-2">終了日: ${esc(formatDateShort(m.release_due_date))}</div>` : ''}
+                ${m.release_due_date ? `<div class="text-xs text-muted mt-2">Due Date: ${esc(formatDateShort(m.release_due_date))}</div>` : ''}
               </div>
             `;
           })
           .join('')
-      : '<div style="padding:16px;" class="text-sm text-muted">マイルストーンは未登録です</div>';
+      : '<div style="padding:16px;" class="text-sm text-muted">No milestones yet.</div>';
 
     const catRow = (categoryId: string | number, name: string, closed: number, total: number) => `
       <div class="flex justify-between items-center" style="padding:9px 16px;border-bottom:1px solid #ececec;">
         <a href="/projects/${esc(projectKey)}/issues?categoryId=${categoryId}" data-nav="/projects/${esc(projectKey)}/issues?categoryId=${categoryId}" style="font-weight:600;">${esc(name)}</a>
-        <span class="text-xs text-muted">${closed || 0} / ${total || 0} 完了</span>
+        <span class="text-xs text-muted">${closed || 0} / ${total || 0} closed</span>
       </div>
     `;
     const catList =
       (data.categoryStats.length
         ? data.categoryStats.map((c: ApiData) => catRow(c.id, c.name, c.closed_count, c.total_count)).join('')
-        : '<div style="padding:16px;" class="text-sm text-muted">カテゴリーは未登録です</div>') +
-      (data.uncategorized.total_count > 0 ? catRow('none', '未設定', data.uncategorized.closed_count, data.uncategorized.total_count) : '');
+        : '<div style="padding:16px;" class="text-sm text-muted">No categories yet.</div>') +
+      (data.uncategorized.total_count > 0 ? catRow('none', 'Unset', data.uncategorized.closed_count, data.uncategorized.total_count) : '');
 
     container.innerHTML = `
       <div class="project-home-grid">
@@ -102,13 +102,13 @@ export async function renderProjectHome(container: HTMLElement, projectKey: stri
         <div>
           <div class="bl-section-head">
             <div class="flex items-center gap-2">
-              <strong style="font-size:14px;">プロジェクトホーム</strong>
+              <strong style="font-size:14px;">Project Home</strong>
               <span class="text-muted">:</span>
-              <span style="font-size:13px;font-weight:600;color:#444;">最近の更新</span>
+              <span style="font-size:13px;font-weight:600;color:#444;">Recent Updates</span>
             </div>
             <div class="flex items-center gap-2" style="position:relative;">
-              <span class="text-xs text-muted">フィルタ: ${esc(ACT_FILTER_LABELS[activityFilter] || 'すべて')}</span>
-              <button type="button" class="btn-pill" id="ph-act-filter-btn">${ICONS.sliders} 表示設定</button>
+              <span class="text-xs text-muted">Filter: ${esc(ACT_FILTER_LABELS[activityFilter] || 'All')}</span>
+              <button type="button" class="btn-pill" id="ph-act-filter-btn">${ICONS.sliders} Display Settings</button>
             </div>
           </div>
 
@@ -117,10 +117,10 @@ export async function renderProjectHome(container: HTMLElement, projectKey: stri
           <div class="ai-suggest-box">
             <div class="ai-suggest-title">
               <span style="color:var(--ai-purple);">${ICONS.sparkle}</span>
-              <span>AIアシスタントに聞いてみましょう</span>
+              <span>Ask the AI Assistant</span>
             </div>
-            <button type="button" class="ai-suggest-link" data-ai-q="このプロジェクトの概要をおしえて">→ プロジェクトの概要をおしえて</button>
-            <button type="button" class="ai-suggest-link" data-ai-q="現在のプロジェクト進捗と期限切れ課題を分析しておしえて">→ 現在のプロジェクト進捗をおしえて</button>
+            <button type="button" class="ai-suggest-link" data-ai-q="Give me an overview of this project">→ Give me an overview of this project</button>
+            <button type="button" class="ai-suggest-link" data-ai-q="Analyze current project progress and overdue issues">→ Tell me about current project progress</button>
           </div>
 
           <div class="card">
@@ -132,11 +132,11 @@ export async function renderProjectHome(container: HTMLElement, projectKey: stri
         <div class="flex" style="flex-direction:column;gap:20px;">
           <section>
             <div class="bl-section-head">
-              <strong style="font-size:14px;">状態</strong>
+              <strong style="font-size:14px;">Status</strong>
             </div>
             <div class="card card-body" style="padding:14px 16px;">
               <div class="status-stacked-bar">${stackedBar}</div>
-              <div style="text-align:right;font-size:12px;color:#555;margin-bottom:6px;">${closedPct}% 完了</div>
+              <div style="text-align:right;font-size:12px;color:#555;margin-bottom:6px;">${closedPct}% closed</div>
               <div class="status-pill-grid">${statusGrid}</div>
             </div>
           </section>
@@ -145,7 +145,7 @@ export async function renderProjectHome(container: HTMLElement, projectKey: stri
             data.project.chart_enabled
               ? `<section>
             <div class="bl-section-head">
-              <strong style="font-size:14px;">バーンダウンチャート</strong>
+              <strong style="font-size:14px;">Burndown Chart</strong>
             </div>
             <div class="card card-body" style="padding:12px 14px;">
               ${homeChart(data, projectKey, milestoneId)}
@@ -156,10 +156,10 @@ export async function renderProjectHome(container: HTMLElement, projectKey: stri
 
           <section>
             <div class="bl-section-head">
-              <strong style="font-size:14px;">マイルストーン</strong>
+              <strong style="font-size:14px;">Milestone</strong>
               <div class="flex gap-1">
-                ${data.project.chart_enabled ? `<a href="/projects/${esc(projectKey)}/gantt" data-nav="/projects/${esc(projectKey)}/gantt" class="btn-circle" title="ガントチャートを見る">${ICONS.gantt}</a>` : ''}
-                <a href="/projects/${esc(projectKey)}/settings?tab=milestones" data-nav="/projects/${esc(projectKey)}/settings?tab=milestones" class="btn-circle" data-needs="member" title="マイルストーンを編集">${ICONS.edit}</a>
+                ${data.project.chart_enabled ? `<a href="/projects/${esc(projectKey)}/gantt" data-nav="/projects/${esc(projectKey)}/gantt" class="btn-circle" title="View Gantt Chart">${ICONS.gantt}</a>` : ''}
+                <a href="/projects/${esc(projectKey)}/settings?tab=milestones" data-nav="/projects/${esc(projectKey)}/settings?tab=milestones" class="btn-circle" data-needs="member" title="Edit Milestones">${ICONS.edit}</a>
               </div>
             </div>
             <div class="card">${milestoneList}</div>
@@ -167,8 +167,8 @@ export async function renderProjectHome(container: HTMLElement, projectKey: stri
 
           <section>
             <div class="bl-section-head">
-              <strong style="font-size:14px;">カテゴリー</strong>
-              <a href="/projects/${esc(projectKey)}/settings?tab=categories" data-nav="/projects/${esc(projectKey)}/settings?tab=categories" class="btn-circle" data-needs="member" title="カテゴリーを編集">${ICONS.edit}</a>
+              <strong style="font-size:14px;">Category</strong>
+              <a href="/projects/${esc(projectKey)}/settings?tab=categories" data-nav="/projects/${esc(projectKey)}/settings?tab=categories" class="btn-circle" data-needs="member" title="Edit Categories">${ICONS.edit}</a>
             </div>
             <div class="card">${catList}</div>
           </section>

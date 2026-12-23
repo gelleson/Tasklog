@@ -28,10 +28,10 @@ async function requireOwnComment(
     .first<IssueCommentRow>();
   const publicOnly = hidesInternal(user, role);
   if (!comment || (user.connector && !comment.content) || (comment.is_internal === 1 && publicOnly)) {
-    return { denied: error('コメントが見つかりません', 404, 'NOT_FOUND'), comment: null };
+    return { denied: error('Comment not found', 404, 'NOT_FOUND'), comment: null };
   }
   if (comment.created_by !== user.id && role !== 'admin') {
-    return { denied: error('コメントを変更できるのは投稿者とプロジェクト管理者だけです', 403, 'FORBIDDEN'), comment: null };
+    return { denied: error('Only the author and Project Admins can modify comments', 403, 'FORBIDDEN'), comment: null };
   }
   const target = and(
     eq(issueComments.id, comment.id),
@@ -50,9 +50,9 @@ export const PATCH = defineHandler(async (c) => {
   const { comment, target, canRestrict } = access;
   const body = await parseBody(request);
   const restrict = body.is_internal !== undefined;
-  if (restrict && !canRestrict) return error('ゲストユーザーは社内メモに変更できません', 403, 'FORBIDDEN');
-  if (restrict && !parseBoolFlag(body.is_internal)) return error('社内メモを公開コメントには戻せません', 422, 'INVALID_BODY');
-  if (!restrict && body.content === undefined) return error('コメント本文を指定してください', 400, 'INVALID_BODY');
+  if (restrict && !canRestrict) return error('Guest users cannot change comments to internal notes', 403, 'FORBIDDEN');
+  if (restrict && !parseBoolFlag(body.is_internal)) return error('Internal notes cannot be changed back to public comments', 422, 'INVALID_BODY');
+  if (!restrict && body.content === undefined) return error('Please specify the comment body', 400, 'INVALID_BODY');
 
   const change = orm(env.DB)
     .update(issueComments)

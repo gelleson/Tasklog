@@ -21,7 +21,7 @@ export const POST = defineHandler(async (c) => {
   if (denied) return denied;
   const body = await parseBody(c.req.raw);
   const issueKey = String(body.issueKey || '').trim();
-  if (!issueKey) return error('課題キーを指定してください', 400);
+  if (!issueKey) return error('Please specify an issue key', 400);
 
   const issue = await c.env.DB.prepare(
     `SELECT i.*, st.name as status_name, it.name as type_name, u.name as assignee_name, m.name as milestone_name
@@ -35,7 +35,7 @@ export const POST = defineHandler(async (c) => {
     .bind(issueKey)
     .first<SummarizedIssue>();
   const role = issue ? await projectRole(c.env.DB, user, issue.project_id) : null;
-  if (!issue || !role) return error('課題が見つかりません', 404);
+  if (!issue || !role) return error('Issue not found', 404);
   const spent = await spendAiRequest(c.env.DB, user.id);
   if (spent) return spent;
   const db = orm(c.env.DB);
@@ -50,18 +50,18 @@ export const POST = defineHandler(async (c) => {
       .orderBy(asc(created_at)),
     db.select().from(orgSettings).where(eq(orgSettings.id, 1)),
   ]);
-  const dueText = issue.due_date ? `${issue.due_date}${issue.due_time ? ` ${issue.due_time}` : ''}` : '未設定';
-  const contextText = `課題: ${issue.issue_key} ${issue.summary}\n状態: ${issue.status_name}\n担当: ${issue.assignee_name || '未設定'}\n期限: ${dueText}\n詳細:\n${issue.description || '(なし)'}\n\nコメント(${comments.length}件):\n${comments.map((c) => `- ${c.user_name}: ${c.content}`).join('\n')}`;
+  const dueText = issue.due_date ? `${issue.due_date}${issue.due_time ? ` ${issue.due_time}` : ''}` : 'Unset';
+  const contextText = `Issue: ${issue.issue_key} ${issue.summary}\nStatus: ${issue.status_name}\nAssignee: ${issue.assignee_name || 'Unassigned'}\nDue: ${dueText}\nDescription:\n${issue.description || '(none)'}\n\nComments (${comments.length}):\n${comments.map((c) => `- ${c.user_name}: ${c.content}`).join('\n')}`;
 
   const llm = await callCloudflareOrExternalLLM(
     c.env,
     org,
-    'あなたはプロジェクト管理AIアシスタントです。課題とコメント履歴を日本語で簡潔に「概要」「現在の進捗・経緯」「次のアクション」の3点で要約してください。',
+    'You are a project management AI assistant. Concisely summarize the issue and its comment history in English using three sections: Overview, Current Progress / History, and Next Actions.',
     contextText
   );
   const failed = handleLlmFailure(llm);
   if (failed) return failed;
 
-  await recordAuditLog(c.env.DB, { user, action: 'AI要約を実行', category: 'ai', target: issue.issue_key, request: c.req.raw });
+  await recordAuditLog(c.env.DB, { user, action: 'Generated AI summary', category: 'ai', target: issue.issue_key, request: c.req.raw });
   return json({ summary: llm!.text, provider: llm!.provider });
 });

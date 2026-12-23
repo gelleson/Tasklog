@@ -38,7 +38,7 @@ async function planAt(db: D1Database, projectId: number, tag: string, at: string
     .bind(projectId)
     .all<Plan>();
   const plan = selected === undefined ? matchPlan(results, tag) : results.find((p) => p.id === selected);
-  if (!plan) return selected === undefined ? null : error('このプロジェクトのマイルストーンを選択してください', 400);
+  if (!plan) return selected === undefined ? null : error('Select a milestone from this project', 400);
   return snapshotAt(db, projectId, plan, at);
 }
 
@@ -114,9 +114,9 @@ async function insertRelease(db: D1Database, projectId: number, input: ReleaseIn
         .prepare('SELECT id FROM project_releases WHERE project_id=? AND repo_id IS NULL AND tag=?')
         .bind(projectId, input.tag)
         .first();
-      if (!existing) return error('このプロジェクトの課題キーを指定してください', 400);
+      if (!existing) return error('Specify an issue key from this project', 400);
     }
-    return error('このリリースは登録済みです', 409, 'CONFLICT');
+    return error('This release is already registered', 409, 'CONFLICT');
   }
   return { id, tag: input.tag, milestone_id: plan?.milestone.id ?? null, coverage: input.coverage };
 }
@@ -203,7 +203,7 @@ export async function changeReleasePlan(db: D1Database, row: ReleaseRow, selecte
     )
     .bind(selected, plan ? JSON.stringify(plan) : null, row.project_id, row.id, row.milestone_id)
     .run();
-  if (!result.meta.changes) return error('変更内容が競合しました。再読み込みしてください', 409, 'CONFLICT');
+  if (!result.meta.changes) return error('Your change conflicted with another update. Please reload.', 409, 'CONFLICT');
   return json({ release: { id: row.id, tag: row.tag, milestone_id: selected } });
 }
 

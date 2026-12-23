@@ -71,12 +71,12 @@ export async function checkRevisionTarget(storage: R2Bucket, revision: Revision,
     (target.kind === 'element' && !page.elements.some((e) => e.id === target.elementId)) ||
     (target.kind === 'region' && !containsBounds(page.worldBounds, target.bounds))
   )
-    invalid('図の参照先がこの版にありません');
+    invalid('The referenced diagram target does not exist in this revision');
 }
 
 export function headConflict(d: Diagram): never {
   const { head, epoch, write_mode, updated_at } = d;
-  throw new DiagramError('最新版を開くか、下書きを別の図に保存してください', 409, 'CONFLICT', { head, epoch, write_mode, updated_at });
+  throw new DiagramError('Open the latest revision or save your draft as a new diagram', 409, 'CONFLICT', { head, epoch, write_mode, updated_at });
 }
 
 type RevisionReceipt = Pick<Revision, 'rev' | 'sha256' | 'request_hash'> & { saved_by: number | null };
@@ -207,22 +207,22 @@ async function commit(db: D1Database, current: Diagram, input: Commit): Promise<
 }
 
 function matchPages(scene: Scene, manifest: DiagramManifest) {
-  if (scene.pages.length !== manifest.pages.length) return invalid('ページ数が一致しません');
+  if (scene.pages.length !== manifest.pages.length) return invalid('Page count does not match');
   for (const [i, page] of scene.pages.entries()) {
     const m = manifest.pages[i];
-    if (page.id !== m.pageId || page.name !== m.name) return invalid('ページが一致しません');
+    if (page.id !== m.pageId || page.name !== m.name) return invalid('Page does not match');
     const elements = new Map(m.elements.map((e) => [e.id, e.bounds]));
     for (const { id, bounds } of measurePage(page).elements) {
       const claimed = elements.get(id);
-      if (!claimed) return invalid('図形の座標が見つかりません');
-      if (bounds.some((value, j) => Math.abs(value - claimed[j]) > 0.01)) return invalid('図形の座標が一致しません');
+      if (!claimed) return invalid('Shape coordinates are missing');
+      if (bounds.some((value, j) => Math.abs(value - claimed[j]) > 0.01)) return invalid('Shape coordinates do not match');
       const [x, y, w, h] = m.worldBounds;
       const [left, top, width, height] = bounds;
       if (left < x - 0.01 || top < y - 0.01 || left + width > x + w + 0.01 || top + height > y + h + 0.01)
-        return invalid('図形がプレビューの範囲外です');
+        return invalid('Shape extends outside the preview bounds');
       elements.delete(id);
     }
-    if (elements.size) return invalid('原本に存在しない図形が含まれています');
+    if (elements.size) return invalid('Contains shapes not present in the source diagram');
   }
 }
 
@@ -251,10 +251,10 @@ export async function checkPreviews(storage: R2Bucket, id: string, pages: Manife
     const blob = page.previewId;
     if (!blob) {
       if (allowPending && !page.thumbnailId) continue;
-      return invalid('ページのプレビューが必要です');
+      return invalid('A preview is required for each page');
     }
     const size = await inspect(blob);
-    if (size.width !== page.pixelWidth || size.height !== page.pixelHeight) return invalid('プレビュー画像の寸法が一致しません');
+    if (size.width !== page.pixelWidth || size.height !== page.pixelHeight) return invalid('Preview image dimensions do not match');
     if (page.thumbnailId) {
       const { width, height, bytes } = await inspect(page.thumbnailId);
       // Allow one raster pixel of rounding when scaling the original aspect ratio.
@@ -265,7 +265,7 @@ export async function checkPreviews(storage: R2Bucket, id: string, pages: Manife
         height > size.height ||
         distortion > Math.max(size.width, size.height)
       )
-        return invalid('縮小画像の寸法・容量または縦横比が正しくありません');
+        return invalid('Invalid thumbnail dimensions, size, or aspect ratio');
     }
   }
   return [...checked.keys()];
@@ -276,8 +276,8 @@ async function checkAssets(storage: R2Bucket, id: string, assets: string[]) {
     const heads = await Promise.all(
       assets.slice(i, i + 4).map((blob) =>
         storage.head(objectKey(id, blob)).catch((e: unknown) => {
-          console.error('図の素材の存在を確認できません', e);
-          throw new DiagramError('図の素材の保存先に接続できません。再試行してください。', 503, 'DIAGRAM_STORAGE_UNAVAILABLE');
+          console.error('Failed to verify diagram asset existence', e);
+          throw new DiagramError('Could not connect to diagram asset storage. Please try again.', 503, 'DIAGRAM_STORAGE_UNAVAILABLE');
         })
       )
     );
@@ -300,7 +300,7 @@ async function validateSnapshot(
   const scene = await sourceScene(await revisionBytes(storage, id, source, files, revision?.rev), d.format);
   const data = revision ? await readManifest(storage, revision) : manifestValue(await revisionBytes(storage, id, manifest, files));
   if (data.import && (data.import.sha256 !== source.slice(4) || data.import.format !== d.format))
-    return invalid('取り込み元の情報が一致しません');
+    return invalid('Import source metadata does not match');
   if (scene) matchPages(scene, data);
   const assets = scene ? sceneAssets(scene) : [];
   const previews = previewIds(data.pages);
@@ -363,7 +363,7 @@ export async function restoreRevision(
   if (base !== d.head || (expectedEpoch !== undefined && expectedEpoch !== d.epoch)) return headConflict(d);
   const old = await requireRevision(db, d.id, from);
   if (d.write_mode === 'single' && old.preview_pending) {
-    throw new DiagramError('未確定プレビューの版は単独編集では復元できません', 409, 'CONFLICT');
+    throw new DiagramError('A revision with a pending preview cannot be restored in single-editor mode', 409, 'CONFLICT');
   }
   const snapshot = await validateSnapshot(db, storage, d, actor, blobId('source', old.sha256), manifestId(old), old);
   // Pausing a room can publish a checkpoint and advance the head.
@@ -382,7 +382,7 @@ export async function restoreRevision(
 }
 
 export async function revisionScene(db: D1Database, storage: R2Bucket, diagramId: string, head: number): Promise<Scene> {
-  if (head === 0) return { schema: 1, pages: [{ id: `p_${diagramId.slice(2)}`, name: 'ページ 1', elements: [] }] };
+  if (head === 0) return { schema: 1, pages: [{ id: `p_${diagramId.slice(2)}`, name: 'Page 1', elements: [] }] };
   const revision = await requireRevision(db, diagramId, head);
   const scene = await sourceScene(await readBlob(storage, diagramId, blobId('source', revision.sha256), head), 'scene');
   return scene ?? invalid();
@@ -457,7 +457,7 @@ export async function editScene(
   const request = { diagramId: d.id, actor, requestId: 'compose:' + key, hash: input.hash };
   const prior = await priorRevision(db, request);
   if (prior) return prior;
-  if (d.format !== 'scene' || d.write_mode !== 'single') return invalid('単独編集の作図データだけを更新できます');
+  if (d.format !== 'scene' || d.write_mode !== 'single') return invalid('Only single-editor scene diagrams can be updated');
   assertHead(d, input.baseRev, input.epoch, 'single');
   if (d.updated_at !== input.expectedUpdatedAt) return headConflict(d);
   const scene = await revisionScene(db, storage, d.id, d.head);

@@ -13,7 +13,7 @@ import { diagramSubscription } from './subscriptions.ts';
 
 function formatOf(input: unknown): Diagram['format'] {
   if (input === 'scene' || input === 'drawio' || input === 'mermaid') return input;
-  return invalid('図の形式が正しくありません');
+  return invalid('Invalid diagram format');
 }
 
 function parseCursor(cursor: string): [string, string] {
@@ -24,7 +24,7 @@ function parseCursor(cursor: string): [string, string] {
   } catch (err) {
     if (!(err instanceof Error)) throw err;
   }
-  return invalid('ページの指定が正しくありません');
+  return invalid('Invalid page specification');
 }
 
 export async function listDiagrams({ env, user, url }: DiagramContext, projectId?: number) {
@@ -90,7 +90,7 @@ export async function createDiagram(ctx: DiagramContext) {
   const format = formatOf(body.format ?? 'scene');
   const mode = body.write_mode ?? 'single';
   if (mode !== 'single' && mode !== 'room') return invalid();
-  if (mode === 'room' && (format !== 'scene' || !hasDiagramRooms(env))) return invalid('この図は共同編集を利用できません');
+  if (mode === 'room' && (format !== 'scene' || !hasDiagramRooms(env))) return invalid('Collaborative editing is not available for this diagram');
   const space = await destination(ctx, body);
   const token = await receipt(user.id, 'diagram.create', key, [title, format, mode, space.id]);
   const id = `d_${crypto.randomUUID()}`;
@@ -168,10 +168,10 @@ export async function patchDiagram(ctx: DiagramContext) {
     hasMode = body.write_mode !== undefined,
     hasVoting = body.voting_enabled !== undefined;
   const manage = hasArchive || hasMode || hasVoting;
-  if (!hasTitle && !manage) return invalid('変更する項目を指定してください');
+  if (!hasTitle && !manage) return invalid('Specify at least one field to update');
   if (manage ? !d.canManage : !d.canEdit) return forbidden();
   if (hasVoting && (typeof body.voting_enabled !== 'boolean' || d.kind === 'personal' || d.archived_at || hasArchive))
-    return invalid('投票はアーカイブされていない共有図で設定できます');
+    return invalid('Voting can only be configured on unarchived shared diagrams');
   if (hasArchive && typeof body.archived !== 'boolean') return invalid();
   const title = hasTitle ? nameField(body.title) : d.title;
   const mode = hasMode ? body.write_mode : d.write_mode;
@@ -199,9 +199,9 @@ export async function patchDiagram(ctx: DiagramContext) {
       (body.epoch !== undefined && body.epoch !== d.epoch)
     )
       return headConflict(d);
-    if (transition && (body.base_rev === undefined || body.epoch === undefined)) return invalid('現在の版と epoch を指定してください');
+    if (transition && (body.base_rev === undefined || body.epoch === undefined)) return invalid('Specify the current revision and epoch');
     if (transition && (d.format !== 'scene' || !hasDiagramRooms(env) || !!d.archived_at))
-      return invalid('共同編集の設定を確認してください');
+      return invalid('Check the collaborative editing settings');
     const archivedAt = hasArchive ? (body.archived ? (d.archived_at ?? nowSql()) : null) : d.archived_at;
     const pause = d.write_mode === 'room' && !d.archived_at && (transition || !!archivedAt);
     const change = async ({ rev, expiresAt }: { rev: number; expiresAt?: number }) => {

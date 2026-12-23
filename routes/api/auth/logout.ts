@@ -15,7 +15,7 @@ export const POST = defineHandler(async (c) => {
     const tokenHash = await sha256Hex(cookies.tasklog_session);
     const res = await orm(env.DB).delete(sessions).where(eq(sessions.token_hash, tokenHash));
     if (user && res.meta.changes) {
-      await recordAuditLog(env.DB, { user, action: 'ログアウト', category: 'auth', target: user.email, request });
+      await recordAuditLog(env.DB, { user, action: 'Logged out', category: 'auth', target: user.email, request });
     }
   }
   const done = json({ ok: true }, 200, { 'Set-Cookie': sessionCookieHeader('', 0) });

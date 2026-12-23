@@ -25,7 +25,7 @@ export const PATCH = defineHandler(async (c) => {
   const patch: SQLiteUpdateSetSource<typeof projectWebhooks> = {};
   if (body.url !== undefined) {
     patch.url = String(body.url).trim();
-    if (!isValidHttpUrl(patch.url)) return error('有効なURL (https://...) を入力してください', 400);
+    if (!isValidHttpUrl(patch.url)) return error('Please enter a valid URL (https://...)', 400);
   }
   if (body.name !== undefined && String(body.name).trim()) patch.name = String(body.name).trim();
   if (body.secret !== undefined) patch.secret = String(body.secret ?? '').trim();
@@ -46,7 +46,7 @@ export const PATCH = defineHandler(async (c) => {
   const saved = Object.keys(patch).length
     ? await db.update(projectWebhooks).set(patch).where(target).returning(idOnly).get()
     : await db.select(idOnly).from(projectWebhooks).where(target).get();
-  if (!saved) return error('Webhookが見つかりません', 404);
+  if (!saved) return error('Webhook not found', 404);
   return json({ ok: true });
 });
 

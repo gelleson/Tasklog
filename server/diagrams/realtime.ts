@@ -26,8 +26,8 @@ export async function openRoom(
   sessionId: number,
   epoch: number
 ): Promise<Response> {
-  if (request.headers.get('Origin') !== new URL(request.url).origin) return error('同じサイトから接続してください', 403, 'FORBIDDEN');
-  if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return error('WebSocket 接続が必要です', 426, 'UPGRADE_REQUIRED');
+  if (request.headers.get('Origin') !== new URL(request.url).origin) return error('Connect from the same origin', 403, 'FORBIDDEN');
+  if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return error('WebSocket connection required', 426, 'UPGRADE_REQUIRED');
   // Construct a new internal request, never forward external identity headers, query parameters or credentials.
   const result = await stub(env, diagramId).fetch('https://room.internal/connect', {
     headers: { Upgrade: 'websocket', 'X-Diagram-Room': JSON.stringify({ diagramId, actor, sessionId, epoch, ip: getClientIp(request) }) },
@@ -80,12 +80,12 @@ export async function withRoomPaused<T>(
   requestId: string = crypto.randomUUID(),
   expected?: { head: number; updated_at?: string }
 ): Promise<T> {
-  if (!hasDiagramRooms(env)) throw new DiagramError('共同編集の接続を確認してください', 503, 'ROOM_UNAVAILABLE');
+  if (!hasDiagramRooms(env)) throw new DiagramError('Check the collaborative editing connection', 503, 'ROOM_UNAVAILABLE');
   const identity = { actor, epoch, requestId };
   try {
     const result = await control(env, diagramId, 'pause', { ...identity, expected });
-    if (result.status === 409) throw new DiagramError('図が更新されています。最新版を確認してください', 409, 'CONFLICT');
-    if (!result.ok) throw new DiagramError('共同編集を一時停止できませんでした', 503, 'ROOM_UNAVAILABLE');
+    if (result.status === 409) throw new DiagramError('The diagram has been updated. Check the latest revision.', 409, 'CONFLICT');
+    if (!result.ok) throw new DiagramError('Could not pause collaborative editing', 503, 'ROOM_UNAVAILABLE');
     return await callback(await result.json<Checkpoint>());
   } finally {
     await releaseRoom(env, diagramId, identity);

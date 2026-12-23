@@ -46,5 +46,5 @@ export function digitsParam(c: CloudContext, name: string): string | null {
 }
 
 export function apiNotFound(c: CloudContext): Response {
-  return error(`APIエンドポイントが見つかりません: ${c.req.method} ${new URL(c.req.url).pathname}`, 404, 'NOT_FOUND');
+  return error(`API endpoint not found: ${c.req.method} ${new URL(c.req.url).pathname}`, 404, 'NOT_FOUND');
 }

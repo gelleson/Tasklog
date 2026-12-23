@@ -38,10 +38,10 @@ type UserCodeRequestRow = CliAuthRequestView & Pick<CliAuthRequestRow, 'id'> & {
 const StartBody = v.object({ client_name: v.fallback(v.string(), ''), client_version: v.fallback(v.string(), '') });
 const TokenBody = v.object({ device_code: v.pipe(v.string(), v.nonEmpty()) });
 const DecideBody = v.object({
-  action: v.picklist(['approve', 'deny'], 'action には approve か deny を指定してください'),
-  user_id: v.pipe(v.string('user_id を指定してください'), v.nonEmpty('user_id を指定してください')),
+  action: v.picklist(['approve', 'deny'], 'action must be approve or deny'),
+  user_id: v.pipe(v.string('user_id is required'), v.nonEmpty('user_id is required')),
   expires_in_days: v.optional(
-    v.union([v.picklist([30, 90, 365]), v.null()], 'expires_in_days には 30 / 90 / 365 / null のいずれかを指定してください'),
+    v.union([v.picklist([30, 90, 365]), v.null()], 'expires_in_days must be 30, 90, 365, or null'),
     DEFAULT_CLI_KEY_LIFETIME
   ),
 });
@@ -64,7 +64,7 @@ function newUserCode(): string {
 
 const formatUserCode = (code: string): string => `${code.slice(0, 4)}-${code.slice(4)}`;
 const normalizeUserCode = (input: string): string => input.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-const notFound = (): Response => error('この確認コードは無効か、期限が切れています', 404, 'CLI_AUTH_NOT_FOUND');
+const notFound = (): Response => error('This verification code is invalid or expired', 404, 'CLI_AUTH_NOT_FOUND');
 
 // These routes take no sign-in, so a full bucket is only read: a flood past the limit writes nothing to D1.
 async function countRequest(db: D1Database, rule: RateLimitRule): Promise<RateLimitVerdict> {
@@ -75,7 +75,7 @@ async function countRequest(db: D1Database, rule: RateLimitRule): Promise<RateLi
 /** POST /api/cli-auth/requests: starts a CLI sign-in request. */
 export async function startCliAuth(db: D1Database, request: Request, body: unknown): Promise<Response> {
   const parsed = v.safeParse(StartBody, body);
-  if (!parsed.success) return error('リクエストの本文は JSON のオブジェクトにしてください', 400);
+  if (!parsed.success) return error('Request body must be a JSON object', 400);
   const allowed = await countRequest(db, { key: `cliauth:start:${clientRateKey(request)}`, ...START_LIMIT });
   if (!allowed.allowed) return rateLimitError(allowed.retryAfterSec);
 
@@ -113,7 +113,7 @@ export async function startCliAuth(db: D1Database, request: Request, body: unkno
 /** POST /api/cli-auth/token: polls a sign-in request and collects the API key once approved. */
 export async function pollCliAuth(db: D1Database, request: Request, body: unknown): Promise<Response> {
   const parsed = v.safeParse(TokenBody, body);
-  if (!parsed.success) return error('device_code を指定してください', 400);
+  if (!parsed.success) return error('device_code is required', 400);
   const deviceCode = parsed.output.device_code;
   if (!DEVICE_CODE_PATTERN.test(deviceCode)) return notFound();
   const ip = clientRateKey(request);
@@ -138,7 +138,7 @@ export async function pollCliAuth(db: D1Database, request: Request, body: unknow
 
 /** Creates the API key and marks the request consumed in one batch; denies suspended approvers for good. */
 async function collectKey(db: D1Database, request: Request, row: PollRequestRow): Promise<Response> {
-  const memo = row.client_name ? `tasklog CLI（${row.client_name}）` : 'tasklog CLI';
+  const memo = row.client_name ? `tasklog CLI (${row.client_name})` : 'tasklog CLI';
   const apiKey = newApiKey();
   const [created, , , approverRes] = await db.batch([
     db
@@ -166,7 +166,7 @@ async function collectKey(db: D1Database, request: Request, row: PollRequestRow)
 
   await recordAuditLog(db, {
     user: approver,
-    action: 'APIキーを発行',
+    action: 'Issue API key',
     category: 'security',
     target: memo,
     details: { via: 'cli' },
@@ -229,7 +229,7 @@ export async function decideCliAuthRequest(
   const { action, user_id: shownUserId, expires_in_days: lifetime } = parsed.output;
   if (shownUserId !== user.user_id) {
     return error(
-      'ログイン中のアカウントが、確認画面を開いたときと変わっています。表示されたアカウントを確かめて、もう一度操作してください',
+      'The signed-in account has changed since this confirmation page was opened. Check the displayed account and try again',
       409,
       'CLI_AUTH_ACCOUNT_CHANGED'
     );
@@ -238,7 +238,7 @@ export async function decideCliAuthRequest(
   if ('denied' in found) return found.denied;
 
   const tokenHash = action === 'approve' ? await sessionTokenHash(request) : null;
-  if (action === 'approve' && !tokenHash) return error('ログインが必要です', 401, 'UNAUTHORIZED');
+  if (action === 'approve' && !tokenHash) return error('Sign-in required', 401, 'UNAUTHORIZED');
   const status = action === 'approve' ? 'approved' : 'denied';
   const keyExpiresAt = action === 'approve' && lifetime !== null ? sqlTime(Date.now() + lifetime * 24 * 60 * 60 * 1000) : null;
   const res = await db
@@ -252,11 +252,11 @@ export async function decideCliAuthRequest(
     )
     .bind(status, action === 'approve' ? user.id : null, keyExpiresAt, found.row.id, status, user.id, tokenHash, user.id)
     .run();
-  if (res.meta.changes !== 1) return error('このログイン要求は既に処理されたか、期限が切れています', 409, 'CLI_AUTH_NOT_PENDING');
+  if (res.meta.changes !== 1) return error('This sign-in request has already been processed or expired', 409, 'CLI_AUTH_NOT_PENDING');
 
   await recordAuditLog(db, {
     user,
-    action: action === 'approve' ? 'CLIのログインを許可' : 'CLIのログインを拒否',
+    action: action === 'approve' ? 'Approve CLI sign-in' : 'Deny CLI sign-in',
     category: 'security',
     target: found.row.client_name || 'tasklog CLI',
     details: { requester_ip: found.row.requester_ip },

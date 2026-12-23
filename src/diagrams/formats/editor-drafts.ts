@@ -18,12 +18,12 @@ export function editorDrafts(actor: number, id: string) {
     return rows.filter((row) => row.key.startsWith(prefix) && typeof row.xml === 'string').sort((a, b) => b.changed - a.changed);
   }
   async function remove(key: string) {
-    if (!key.startsWith(prefix)) throw new Error('退避データの保存先が違います。');
+    if (!key.startsWith(prefix)) throw new Error('Invalid backup storage key.');
     await transact('readwrite', (store) => store.delete(key));
   }
   // A restored snapshot can have come from another, still active tab. Never remove its newer work.
   async function removeRestored(row: DrawioDraft) {
-    if (!row.key.startsWith(prefix)) throw new Error('退避データの保存先が違います。');
+    if (!row.key.startsWith(prefix)) throw new Error('Invalid backup storage key.');
     let removed = false;
     await transact('readwrite', (store) => {
       const read: IDBRequest<DrawioDraft | undefined> = store.get(row.key);
@@ -39,7 +39,7 @@ export function editorDrafts(actor: number, id: string) {
     return removed;
   }
   async function write(row: DrawioDraft) {
-    if (!row.key.startsWith(prefix)) throw new Error('退避データの保存先が違います。');
+    if (!row.key.startsWith(prefix)) throw new Error('Invalid backup storage key.');
     await transact('readwrite', (store) => store.put(row, row.key));
   }
   return { createKey, list, write, remove, removeRestored };

@@ -39,7 +39,7 @@ export const POST = defineHandler(async (c) => {
       .run();
     allowed = result.meta.changes === 1;
   }
-  if (!allowed) return error('お知らせが見つかりません', 404, 'NOT_FOUND');
+  if (!allowed) return error('Notification not found', 404, 'NOT_FOUND');
   return json({
     id: notificationId,
     is_snoozed: target.snoozedUntil !== null && target.snoozedUntil > nowSql(),

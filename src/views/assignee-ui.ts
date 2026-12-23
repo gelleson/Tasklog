@@ -30,14 +30,14 @@ export function renderPersonChipsHtml(
   people: UiPerson[],
   opts: { variant?: 'assignee' | 'reviewer'; emptyText?: string; showPrimaryTag?: boolean } = {}
 ): string {
-  const { variant = 'assignee', emptyText = '未設定', showPrimaryTag = false } = opts;
+  const { variant = 'assignee', emptyText = 'Unassigned', showPrimaryTag = false } = opts;
   if (people.length === 0) return `<span class="text-muted">${esc(emptyText)}</span>`;
   const chipClass = variant === 'reviewer' ? 'people-chip people-chip-reviewer' : 'people-chip';
   return `<div class="people-chip-list">${people
     .map(
       (p, idx) =>
         `<span class="${chipClass}">${avatarHtml(p.name, p.avatar_color, 'avatar-sm')}<span>${esc(p.name)}</span>${
-          showPrimaryTag && idx === 0 && people.length > 1 ? '<span class="people-chip-primary">主</span>' : ''
+          showPrimaryTag && idx === 0 && people.length > 1 ? '<span class="people-chip-primary">Lead</span>' : ''
         }</span>`
     )
     .join('')}</div>`;
@@ -62,11 +62,11 @@ export function renderAvatarStackHtml(issue: ApiData, opts: { maxVisible?: numbe
 /** Renders the prominent ball-holder pill used on Issue Detail. */
 export function renderBallPillHtml(issue: ApiData): string {
   if (!issue?.ball_holder_id || !issue?.ball_holder_name) {
-    return '<span class="ball-holder-pill is-empty">未設定</span>';
+    return '<span class="ball-holder-pill is-empty">Unassigned</span>';
   }
   const isMine = Number(issue.ball_holder_id) === Number(state.user?.id);
   return `<span class="ball-holder-pill ${isMine ? 'is-mine' : ''}">${avatarHtml(issue.ball_holder_name, issue.ball_holder_color, 'avatar-sm')}<span>${esc(issue.ball_holder_name)}</span>${
-    isMine ? '<span class="ball-mine-tag">あなた</span>' : ''
+    isMine ? '<span class="ball-mine-tag">You</span>' : ''
   }</span>`;
 }
 
@@ -74,7 +74,7 @@ export function renderBallPillHtml(issue: ApiData): string {
 export function renderBallMiniHtml(issue: ApiData): string {
   if (!issue?.ball_holder_id || !issue?.ball_holder_name) return '';
   const isMine = Number(issue.ball_holder_id) === Number(state.user?.id);
-  return `<span class="ball-mini-pill ${isMine ? 'is-mine' : ''}" title="ボール持ち: ${esc(issue.ball_holder_name)}">${avatarHtml(issue.ball_holder_name, issue.ball_holder_color, 'avatar-xs')}<span>ボール: ${esc(issue.ball_holder_name)}</span></span>`;
+  return `<span class="ball-mini-pill ${isMine ? 'is-mine' : ''}" title="Ball Holder: ${esc(issue.ball_holder_name)}">${avatarHtml(issue.ball_holder_name, issue.ball_holder_color, 'avatar-xs')}<span>Ball: ${esc(issue.ball_holder_name)}</span></span>`;
 }
 
 /** Renders compact inline reviewer badge when an issue has reviewers. */
@@ -82,7 +82,7 @@ export function renderReviewerMiniHtml(issue: ApiData): string {
   const reviewers = resolveIssueReviewers(issue);
   if (reviewers.length === 0) return '';
   const names = reviewers.map((r) => r.name).join(', ');
-  return `<span class="reviewer-mini-badge" title="確認者: ${esc(names)}">${ICONS.eye}<span>確認 ${reviewers.length}</span></span>`;
+  return `<span class="reviewer-mini-badge" title="Reviewer: ${esc(names)}">${ICONS.eye}<span>Review ${reviewers.length}</span></span>`;
 }
 
 export interface PeoplePickerController {
@@ -149,12 +149,12 @@ export function mountPeoplePicker(host: HTMLElement, opts: PeoplePickerOptions):
             return `<span class="${chipClass}" data-chip-uid="${uid}">
               ${avatarHtml(name, color, 'avatar-sm')}
               <span>${esc(name)}</span>
-              ${opts.variant === 'assignee' && idx === 0 && selected.length > 1 ? '<span class="people-chip-primary">主</span>' : ''}
-              <button type="button" class="people-chip-remove" data-rm-uid="${uid}" aria-label="${esc(name)}を外す">×</button>
+              ${opts.variant === 'assignee' && idx === 0 && selected.length > 1 ? '<span class="people-chip-primary">Lead</span>' : ''}
+              <button type="button" class="people-chip-remove" data-rm-uid="${uid}" aria-label="Remove ${esc(name)}">×</button>
             </span>`;
           })
           .join('')
-      : `<span class="text-xs text-muted">${esc(opts.emptyText || '未設定')}</span>`;
+      : `<span class="text-xs text-muted">${esc(opts.emptyText || 'Unassigned')}</span>`;
 
     const filteredMembers = query
       ? opts.members.filter((m) => `${m.name || ''} ${m.user_id || ''}`.toLowerCase().includes(query.toLowerCase()))
@@ -162,7 +162,7 @@ export function mountPeoplePicker(host: HTMLElement, opts: PeoplePickerOptions):
 
     const menuHtml = menuOpen
       ? `<div class="people-picker-menu">
-          <input type="text" class="people-picker-search" placeholder="メンバーを検索..." value="${esc(query)}" />
+          <input type="text" class="people-picker-search" placeholder="Search members..." value="${esc(query)}" />
           <div class="people-picker-options">
             ${
               filteredMembers.length
@@ -179,7 +179,7 @@ export function mountPeoplePicker(host: HTMLElement, opts: PeoplePickerOptions):
                       </button>`;
                     })
                     .join('')
-                : '<div class="dropdown-empty">該当するメンバーがいません</div>'
+                : '<div class="dropdown-empty">No matching members</div>'
             }
           </div>
         </div>`
@@ -187,7 +187,7 @@ export function mountPeoplePicker(host: HTMLElement, opts: PeoplePickerOptions):
 
     host.innerHTML = `<div class="people-picker ${opts.compact ? 'people-picker-compact' : ''}">
       <div class="people-chip-list">${chipsHtml}</div>
-      <button type="button" class="people-picker-trigger" data-picker-toggle>${ICONS.plus} 追加</button>
+      <button type="button" class="people-picker-trigger" data-picker-toggle>${ICONS.plus} Add</button>
       ${menuHtml}
     </div>`;
 
@@ -256,7 +256,7 @@ export function mountPeoplePicker(host: HTMLElement, opts: PeoplePickerOptions):
   };
 }
 
-/** Attaches the 1-click "ボールを渡す" quick-change dropdown to `btn`. */
+/** Attaches the 1-click "Pass Ball" quick-change dropdown to `btn`. */
 export function bindBallPassButton(btn: HTMLElement, issue: ApiData, members: ApiData[], onUpdated: () => void): void {
   const assigneeSet = new Set<number>(resolveIssueAssignees(issue).map((p) => p.id));
   const reviewerSet = new Set<number>(resolveIssueReviewers(issue).map((p) => p.id));
@@ -280,7 +280,7 @@ export function bindBallPassButton(btn: HTMLElement, issue: ApiData, members: Ap
       myId !== null && myId !== currentBallId && (myMember || state.user?.role === 'admin')
         ? `<div class="dropdown-item" data-pass-ball="${myId}" data-pass-name="${esc(state.user?.name || '')}">
             ${avatarHtml(state.user?.name || '', state.user?.avatar_color, 'avatar-sm')}
-            <span><strong>自分に渡す</strong></span>
+            <span><strong>Pass to me</strong></span>
           </div><div class="dropdown-divider"></div>`
         : '';
 
@@ -289,11 +289,11 @@ export function bindBallPassButton(btn: HTMLElement, issue: ApiData, members: Ap
         const uid = Number(m.id);
         const tag =
           uid === currentBallId
-            ? '<span class="ball-dropdown-role-tag is-current">現在</span>'
+            ? '<span class="ball-dropdown-role-tag is-current">Current</span>'
             : reviewerSet.has(uid)
-              ? '<span class="ball-dropdown-role-tag is-reviewer">確認</span>'
+              ? '<span class="ball-dropdown-role-tag is-reviewer">Reviewer</span>'
               : assigneeSet.has(uid)
-                ? '<span class="ball-dropdown-role-tag">担当</span>'
+                ? '<span class="ball-dropdown-role-tag">Assignee</span>'
                 : '';
         return `<div class="dropdown-item" data-pass-ball="${uid}" data-pass-name="${esc(m.name)}">
           ${avatarHtml(m.name, m.avatar_color, 'avatar-sm')}
@@ -307,15 +307,15 @@ export function bindBallPassButton(btn: HTMLElement, issue: ApiData, members: Ap
       currentBallId !== null
         ? `<div class="dropdown-divider"></div>
            <div class="dropdown-item" data-pass-ball="" data-pass-name="" style="color:#666;">
-             <span class="dd-icon">${ICONS.close}</span>未設定にする
+             <span class="dd-icon">${ICONS.close}</span>Clear ball holder
            </div>`
         : '';
 
     const menu = toggleAnchoredMenu(
       e,
-      `<div class="dropdown-header"><span>ボールを渡す</span></div>
+      `<div class="dropdown-header"><span>Pass Ball</span></div>
        ${quickMeRow}
-       ${memberRows || '<div class="dropdown-empty">メンバーがいません</div>'}
+       ${memberRows || '<div class="dropdown-empty">No members</div>'}
        ${clearRow}`,
       '225px'
     );
@@ -332,7 +332,7 @@ export function bindBallPassButton(btn: HTMLElement, issue: ApiData, members: Ap
             method: 'PATCH',
             body: { ball_holder_id: nextBallId },
           });
-          toast(nextBallId ? `ボールを ${targetName} さんに渡しました` : 'ボール持ちを解除しました');
+          toast(nextBallId ? `Passed the ball to ${targetName}` : 'Cleared ball holder');
           onUpdated();
         } catch (err) {
           toast((err as ApiError).message, 'error');

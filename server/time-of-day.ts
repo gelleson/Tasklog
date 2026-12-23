@@ -7,8 +7,8 @@ type Resolved =
   | { error: null; value: Partial<Record<TimeField, string>> };
 
 export const DATE_TIME_PAIRS = [
-  { date: 'start_date', time: 'start_time', label: '開始' },
-  { date: 'due_date', time: 'due_time', label: '期限' },
+  { date: 'start_date', time: 'start_time', label: 'start' },
+  { date: 'due_date', time: 'due_time', label: 'due' },
 ] as const;
 
 /** A due date without a time sorts after the timed ones of its day, whichever the direction. */
@@ -33,12 +33,12 @@ export function resolveTimes(
     if (body[date] === undefined && body[time] === undefined) continue;
     const asked = body[time] === null ? '' : body[time];
     if (asked !== undefined && asked !== '' && !isTimeOfDay(asked)) {
-      return { error: { code: 'INVALID_TIME', message: '時刻は HH:MM の形式で入力してください（例: 09:30）' } };
+      return { error: { code: 'INVALID_TIME', message: 'Enter the time in HH:MM format (e.g., 09:30)' } };
     }
     const nextDate = asText((body[date] !== undefined ? body[date] : current[date]) || '');
     const nextTime = asked !== undefined ? asked : nextDate ? current[time] || '' : '';
     if (nextTime && !isIssueDate(nextDate)) {
-      return { error: { code: 'TIME_WITHOUT_DATE', message: `${label}時刻を付けるには${label}日を入力してください` } };
+      return { error: { code: 'TIME_WITHOUT_DATE', message: `Enter a ${label} date before setting a ${label} time` } };
     }
     value[time] = nextTime;
   }

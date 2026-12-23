@@ -17,9 +17,9 @@ export const GET = defineHandler(async (c) => {
   const preview = buildNotificationEmail(settings, {
     origin: url.origin,
     issueKey: 'TASK-3',
-    summary: 'ガントチャートの実装',
-    commentText: '期限を来週金曜に延ばしました。',
-    changes: [{ field: 'status_id', label: '状態', old: '未対応', new: '処理中' }],
+    summary: 'Implement Gantt chart',
+    commentText: 'Extended the due date to next Friday.',
+    changes: [{ field: 'status_id', label: 'Status', old: 'Open', new: 'In Progress' }],
     actorName: user.name,
     reason: 'comment',
   });

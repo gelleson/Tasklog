@@ -13,7 +13,7 @@ export const labelFont = '"Open Sans", "Hiragino Sans", "Yu Gothic UI", sans-ser
 type Context = CanvasRenderingContext2D;
 
 export async function readImage(blob: Blob, maxSize = 2048) {
-  if (blob.size > 10 * 1024 * 1024) throw new Error('画像は1枚10 MiBまでです。');
+  if (blob.size > 10 * 1024 * 1024) throw new Error('Images must be 10 MiB or smaller each.');
   const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
   const magic = String.fromCharCode(...bytes);
   const type = magic.startsWith('\x89PNG\r\n\x1a\n')
@@ -23,7 +23,7 @@ export async function readImage(blob: Blob, maxSize = 2048) {
       : magic.startsWith('RIFF') && magic.slice(8) === 'WEBP'
         ? 'image/webp'
         : undefined;
-  if (!type) throw new Error('PNG、JPEG、WebPの画像を選択してください。');
+  if (!type) throw new Error('Select a PNG, JPEG, or WebP image.');
   const image = await createImageBitmap(blob.slice(0, blob.size, type));
   const factor = maxSize / Math.max(image.width, image.height);
   if (factor >= 1) return image;
@@ -100,7 +100,7 @@ export function imagePool(load: ImageLoader | undefined, invalidate: () => void,
       } catch (cause) {
         if (cache.get(id) === current) {
           current.failed = true;
-          error(cause instanceof Error ? cause.message : '読み込めない画像があります。画像を確認してから再試行してください。');
+          error(cause instanceof Error ? cause.message : 'Some images failed to load. Check the images and try again.');
         }
       } finally {
         current.pending = false;
@@ -220,7 +220,7 @@ export function paint(ctx: Context, shape: Shape, path?: Point[], image?: ImageB
         ctx.fillRect(x, y, w, h);
         ctx.setLineDash([4, 3]);
         ctx.strokeRect(x, y, w, h);
-        if (showText) drawText(ctx, shape.alt || '画像', shape.box, style);
+        if (showText) drawText(ctx, shape.alt || 'Image', shape.box, style);
       }
     } else {
       if (shape.kind !== 'group') {
@@ -293,16 +293,16 @@ async function encodePng(canvas: HTMLCanvasElement, limit: number) {
     for (;;) {
       const { width, height } = output;
       const blob = await new Promise<Blob>((resolve, reject) =>
-        output.toBlob((result) => (result ? resolve(result) : reject(new Error('PNGの出力に失敗しました。'))), 'image/png')
+        output.toBlob((result) => (result ? resolve(result) : reject(new Error('Failed to export PNG.'))), 'image/png')
       );
       if (blob.size <= limit) return { blob, width, height };
-      if (width === 1 && height === 1) throw new Error('プレビュー画像のサイズを小さくできません。');
+      if (width === 1 && height === 1) throw new Error('Could not reduce preview image size.');
       const ratio = Math.min(0.8, Math.sqrt(limit / blob.size) * 0.94);
       const next = document.createElement('canvas');
       next.width = Math.max(1, Math.floor(width * ratio));
       next.height = Math.max(1, Math.floor(height * ratio));
       const ctx = next.getContext('2d');
-      if (!ctx) throw new Error('PNGを縮小できません。');
+      if (!ctx) throw new Error('Could not scale down PNG.');
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(output, 0, 0, next.width, next.height);
       output.width = output.height = 0;
@@ -328,7 +328,7 @@ export async function renderPreview(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('PNGを作成できません。');
+  if (!ctx) throw new Error('Could not create PNG.');
   try {
     await prepareIcons(index.page);
     await document.fonts.ready;
@@ -340,7 +340,7 @@ export async function renderPreview(
     for (const shape of visible) {
       if (index.hidden.has(shape.id)) continue;
       if (shape.kind === 'image') {
-        if (!load) throw new Error('画像を読み込めないため、PNGに書き出せません。');
+        if (!load) throw new Error('Cannot export to PNG because images could not be loaded.');
         const image = await readImage(await load(shape.assetId), Math.max(1, Math.ceil(Math.max(shape.box[2], shape.box[3]) * factor)));
         try {
           paint(ctx, shape, undefined, image);

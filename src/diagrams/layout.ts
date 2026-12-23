@@ -5,7 +5,7 @@ const levelGap = 80;
 
 function distribute(axis: 0 | 1): LayoutPlan {
   return (items) => {
-    if (items.length < 3) throw new Error('等間隔にする図形を3つ以上選んでください。');
+    if (items.length < 3) throw new Error('Select at least 3 shapes to distribute evenly.');
     items.sort((a, b) => a.box[axis] - b.box[axis]);
     let start = items[0].box[axis];
     const end = items.reduce((right, { box }) => Math.max(right, box[axis] + box[axis + 2]), -Infinity);

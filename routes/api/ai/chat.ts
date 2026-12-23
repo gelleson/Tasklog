@@ -33,17 +33,17 @@ export const POST = defineHandler(async (c) => {
   const body = await parseBody(request);
   const message = String(body.message || '').trim();
   const projectKey = body.projectKey || '';
-  if (!message) return error('質問内容を入力してください', 400);
-  if (message.length > MAX_MESSAGE_LENGTH) return error(`質問は${MAX_MESSAGE_LENGTH}文字までです`, 400);
+  if (!message) return error('Please enter a question', 400);
+  if (message.length > MAX_MESSAGE_LENGTH) return error(`Questions must be ${MAX_MESSAGE_LENGTH} characters or fewer`, 400);
   const history = (Array.isArray(body.history) ? body.history : [])
     .filter((m: { role?: unknown; content?: unknown }) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
     .slice(-MAX_HISTORY)
-    .map((m: { role: string; content: string }) => `${m.role === 'user' ? 'ユーザー' : 'AI'}: ${m.content.slice(0, 1000)}`);
+    .map((m: { role: string; content: string }) => `${m.role === 'user' ? 'User' : 'AI'}: ${m.content.slice(0, 1000)}`);
 
   let project: ProjectRow | null = null;
   if (projectKey) {
     project = await getProjectByKeyOrId(c.env.DB, projectKey);
-    if (!project || !(await projectRole(c.env.DB, user, project.id))) return error('プロジェクトが見つかりません', 404);
+    if (!project || !(await projectRole(c.env.DB, user, project.id))) return error('Project not found', 404);
   }
   const spent = await spendAiRequest(c.env.DB, user.id);
   if (spent) return spent;
@@ -124,7 +124,7 @@ export const POST = defineHandler(async (c) => {
   const issueLines = issues
     .map(
       (i) =>
-        `${i.issue_key} [${i.status_name}${i.is_closed ? '・完了' : ''}] ${i.summary} (担当:${i.assignee_name || '未設定'}, 開始:${withTime(i.start_date, i.start_time)}, 期限:${withTime(i.due_date, i.due_time)})`
+        `${i.issue_key} [${i.status_name}${i.is_closed ? ' (Closed)' : ''}] ${i.summary} (Assignee: ${i.assignee_name || 'Unassigned'}, Start: ${withTime(i.start_date, i.start_time)}, Due: ${withTime(i.due_date, i.due_time)})`
     )
     .join('\n');
   const wikiLines = wikis.map((w) => `## ${w.project_key} / ${w.name}\n${w.content}`).join('\n\n');
@@ -133,14 +133,14 @@ export const POST = defineHandler(async (c) => {
   const llm = await callCloudflareOrExternalLLM(
     c.env,
     org,
-    'あなたはプロジェクト管理AIアシスタントです。提供されたプロジェクト課題データに基づき、簡潔かつ実践的な日本語で回答してください。',
+    'You are a project management AI assistant. Answer concisely and practically in English based on the provided project issue data.',
     [
-      `今日の日付: ${today}`,
-      `対象: ${project ? project.name : '全プロジェクト'}`,
-      `課題データ（未完了を優先して最大${MAX_ISSUES}件）:\n${issueLines || '（なし）'}`,
-      `Wiki（更新の新しい順に最大${MAX_WIKIS}ページ、各ページの冒頭のみ）:\n${wikiLines || '（なし）'}`,
-      history.length > 0 ? `これまでの会話:\n${history.join('\n')}` : '',
-      `ユーザーからの質問:\n${message}`,
+      `Today's date: ${today}`,
+      `Scope: ${project ? project.name : 'All Projects'}`,
+      `Issue data (up to ${MAX_ISSUES} items, prioritizing open issues):\n${issueLines || '(none)'}`,
+      `Wiki (up to ${MAX_WIKIS} most recently updated pages, opening excerpt only):\n${wikiLines || '(none)'}`,
+      history.length > 0 ? `Conversation history:\n${history.join('\n')}` : '',
+      `User question:\n${message}`,
     ]
       .filter(Boolean)
       .join('\n\n'),
@@ -149,6 +149,6 @@ export const POST = defineHandler(async (c) => {
   const failed = handleLlmFailure(llm);
   if (failed) return failed;
 
-  await recordAuditLog(c.env.DB, { user, action: 'AIアシスタントに質問', category: 'ai', target: projectKey || 'space', request });
+  await recordAuditLog(c.env.DB, { user, action: 'Asked AI assistant', category: 'ai', target: projectKey || 'space', request });
   return json({ reply: llm!.text, provider: llm!.provider, context: { issues: issues.length, wikis: wikis.length } });
 });

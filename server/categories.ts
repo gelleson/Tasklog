@@ -28,7 +28,7 @@ export interface CategoryChange {
   restoresPrimary: boolean;
 }
 
-const BAD_ID = 'カテゴリーには正しいカテゴリーIDを指定してください';
+const BAD_ID = 'Category must be a valid category ID';
 const CategoryId = v.pipe(
   v.union([v.number(), v.string()], BAD_ID),
   v.transform((x) => (typeof x === 'string' && x.trim() === '' ? NaN : Number(x))),
@@ -37,7 +37,7 @@ const CategoryId = v.pipe(
   v.minValue(1, BAD_ID)
 );
 const CategoryIdList = v.pipe(
-  v.array(CategoryId, 'カテゴリーはカテゴリーIDの配列で指定してください'),
+  v.array(CategoryId, 'Categories must be an array of category IDs'),
   v.transform((ids) => [...new Set(ids)])
 );
 
@@ -171,9 +171,9 @@ export function categoryChangeLog({ current, next }: CategoryChange, nameOf: (ta
   // The primary first and the others by name, as the issue lists them once saved.
   const names = (ids: readonly number[]) => {
     const [primary, ...others] = ids.map((id) => nameOf('categories', id));
-    return ids.length ? [primary, ...others.sort(byCodePoint)].join('、') : '未設定';
+    return ids.length ? [primary, ...others.sort(byCodePoint)].join(', ') : 'Unset';
   };
-  return { field: 'category_id', label: 'カテゴリー', old: names(current), new: names(next) };
+  return { field: 'category_id', label: 'Category', old: names(current), new: names(next) };
 }
 
 const LOSES_CATEGORY = `project_id = ?2 AND (category_id = ?1 OR EXISTS (SELECT 1 FROM issue_categories ic WHERE ic.issue_id = issues.id AND ic.category_id = ?1))`;

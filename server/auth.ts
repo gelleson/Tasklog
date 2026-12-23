@@ -164,14 +164,14 @@ export function passwordSignInBlocked(policy: Pick<AccountPolicy, 'ssoEnforced'>
 }
 
 export function ssoRequiredError(): Response {
-  return error('組織の設定により、シングルサインオン（SSO）でログインしてください。', 403, 'SSO_REQUIRED');
+  return error('Your organization requires signing in with Single Sign-On (SSO).', 403, 'SSO_REQUIRED');
 }
 
 /** The 400 answer for a password shorter than the organization's minimum, or null when it is long enough. */
 export async function passwordPolicyError(db: D1Database, password: string): Promise<Response | null> {
   const { passwordMinLength } = await accountPolicy(db);
   if (password.length >= passwordMinLength) return null;
-  return error(`パスワードは${passwordMinLength}文字以上で入力してください`, 400, 'PASSWORD_TOO_SHORT');
+  return error(`Password must be at least ${passwordMinLength} characters`, 400, 'PASSWORD_TOO_SHORT');
 }
 
 export interface NewSession {
@@ -216,7 +216,7 @@ function sessionTokenFrom(request: Request): string {
  */
 export function refuseApiKey(request: Request): Response | null {
   if (!presentedToken(request).startsWith('pk_')) return null;
-  return error('APIキーの確認・発行・削除は、ログインした画面の「個人設定 > APIの設定」から行ってください。', 403, 'SESSION_REQUIRED');
+  return error('View, issue, and delete API keys from Personal Settings > API Settings while signed in.', 403, 'SESSION_REQUIRED');
 }
 
 /** SHA-256 hash of the request's session token, or null when no session credential is presented. */
@@ -340,7 +340,7 @@ export async function resolveRequestGate(
 export type AuthGuard = { denied: Response; user: null } | { denied: null; user: AuthUser };
 
 export function requireAuth(user: AuthUser | null): AuthGuard {
-  if (!user) return { denied: error('ログインが必要です', 401, 'UNAUTHORIZED'), user: null };
+  if (!user) return { denied: error('Sign-in required', 401, 'UNAUTHORIZED'), user: null };
   return { denied: null, user };
 }
 
@@ -354,13 +354,13 @@ export function requireSession(user: AuthUser | null, request: Request): AuthGua
 
 /** Signed in as a space admin or member. Guests work only in the projects they are added to, so they cannot create one. */
 export function requireNonGuest(user: AuthUser | null): AuthGuard {
-  if (!user) return { denied: error('ログインが必要です', 401, 'UNAUTHORIZED'), user: null };
-  if (user.role === 'guest') return { denied: error('ゲストユーザーはプロジェクトを作成できません。', 403, 'FORBIDDEN'), user: null };
+  if (!user) return { denied: error('Sign-in required', 401, 'UNAUTHORIZED'), user: null };
+  if (user.role === 'guest') return { denied: error('Guest users cannot create projects.', 403, 'FORBIDDEN'), user: null };
   return { denied: null, user };
 }
 
 export function requireAdmin(user: AuthUser | null): AuthGuard {
-  if (!user) return { denied: error('ログインが必要です', 401, 'UNAUTHORIZED'), user: null };
-  if (user.role !== 'admin') return { denied: error('管理者権限が必要です', 403, 'FORBIDDEN'), user: null };
+  if (!user) return { denied: error('Sign-in required', 401, 'UNAUTHORIZED'), user: null };
+  if (user.role !== 'admin') return { denied: error('Admin privileges are required', 403, 'FORBIDDEN'), user: null };
   return { denied: null, user };
 }

@@ -125,7 +125,7 @@ export async function handleInboundEmail(
     .trim()
     .toLowerCase();
   const toEmail = String(message.to || '').trim();
-  const subject = message.subject.trim() || '(件名なし)';
+  const subject = message.subject.trim() || '(No summary)';
   const bodyText = message.text.trim().slice(0, 10000);
   if (
     message.headerFrom?.trim().toLowerCase() !== fromEmail ||
@@ -163,7 +163,7 @@ export async function handleInboundEmail(
         ).results.sort((a, b) => subjectKeys.indexOf(a.issue_key.toUpperCase()) - subjectKeys.indexOf(b.issue_key.toUpperCase()))[0] ??
         null);
   if (existing) {
-    const content = `メール返信 (${fromEmail}):\n\n${bodyText}`;
+    const content = `Email reply (${fromEmail}):\n\n${bodyText}`;
     const change = {
       projectId: project.id,
       event: 'issue.commented',
@@ -198,7 +198,7 @@ export async function handleInboundEmail(
   const defSt = stRes.results[0] as Pick<StatusRow, 'id'> | undefined;
   const nextSeq = (seqRes.results[0] as { issue_seq: number }).issue_seq;
   const issueKey = `${project.project_key}-${nextSeq}`;
-  const desc = `送信元: ${fromEmail}\n\n${bodyText}`;
+  const desc = `From: ${fromEmail}\n\n${bodyText}`;
   const change = {
     projectId: project.id,
     event: 'issue.created',

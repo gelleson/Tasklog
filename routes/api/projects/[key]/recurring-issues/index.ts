@@ -23,7 +23,7 @@ export const POST = defineHandler(async (c) => {
   const { denied, user, project, role } = await requireProject(c);
   if (denied) return denied;
   if (user.role === 'guest' || role === 'guest') {
-    return error('ゲストユーザーは繰り返しタスクを作成できません。', 403, 'FORBIDDEN');
+    return error('Guest users cannot create Recurring Issues.', 403, 'FORBIDDEN');
   }
 
   const body = await parseBody(c.req.raw);
@@ -75,7 +75,7 @@ export const POST = defineHandler(async (c) => {
     )
     .first<{ id: number }>();
   if (!inserted) {
-    return error(`繰り返しタスクは1プロジェクトに${MAX_RECURRING_RULES_PER_PROJECT}件までです`, 400, 'LIMIT_EXCEEDED');
+    return error(`A Project can have up to ${MAX_RECURRING_RULES_PER_PROJECT} Recurring Issues`, 400, 'LIMIT_EXCEEDED');
   }
 
   const rule = await getRecurringRuleById(c.env.DB, project.id, inserted.id);

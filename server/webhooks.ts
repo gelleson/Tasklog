@@ -34,14 +34,14 @@ export interface WebhookDeliveryResult {
 const WEBHOOK_TIMEOUT_MS = 8000;
 
 const EVENT_LABELS: Record<string, string> = {
-  'issue.created': '課題を追加しました',
-  'issue.updated': '課題を更新しました',
-  'issue.commented': '課題にコメントしました',
-  'issue.deleted': '課題を削除しました',
-  'wiki.created': 'Wikiを追加しました',
-  'wiki.updated': 'Wikiを更新しました',
-  'file.uploaded': '共有ファイルをアップロードしました',
-  'webhook.test': 'テスト通知を送信しました',
+  'issue.created': 'created an issue',
+  'issue.updated': 'updated an issue',
+  'issue.commented': 'commented on an issue',
+  'issue.deleted': 'deleted an issue',
+  'wiki.created': 'created a Wiki page',
+  'wiki.updated': 'updated a Wiki page',
+  'file.uploaded': 'uploaded a shared file',
+  'webhook.test': 'sent a test notification',
 };
 
 /** Escapes user-controlled text for Slack mrkdwn so `<...>` links/mentions and `&` are not interpreted. */
@@ -74,10 +74,10 @@ function buildPayload(
     const safeSummary = escapeSlackMrkdwn(summary).replace(/[\r\n]+/g, ' ');
     const safeIssueKey = escapeSlackMrkdwn(issueKey);
     const titleLine = issueKey
-      ? `[${safeProjKey}] ${safeActor} が${label}: <${targetUrl}|${safeIssueKey} ${safeSummary}>`
-      : `[${safeProjKey}] ${safeActor} が${label}: ${safeSummary}`;
+      ? `[${safeProjKey}] ${safeActor} ${label}: <${targetUrl}|${safeIssueKey} ${safeSummary}>`
+      : `[${safeProjKey}] ${safeActor} ${label}: ${safeSummary}`;
     const lines = [titleLine];
-    if (statusName) lines.push(`状態: *${escapeSlackMrkdwn(statusName)}*`);
+    if (statusName) lines.push(`Status: *${escapeSlackMrkdwn(statusName)}*`);
     if (comment) lines.push(`> ${escapeSlackMrkdwn(comment.slice(0, 300))}`);
     return {
       text: lines.join('\n'),
@@ -102,7 +102,7 @@ function buildPayload(
       'webhook.test': 0x4655c4,
     };
     return {
-      content: `[${project?.project_key || 'TASKLOG'}] ${actorName} が${label}`,
+      content: `[${project?.project_key || 'TASKLOG'}] ${actorName} ${label}`,
       allowed_mentions: { parse: [] },
       embeds: [
         {
@@ -156,7 +156,7 @@ export async function deliverSingleWebhook(
     appUrl: env.APP_URL || '',
   });
   let bodyStr = JSON.stringify(bodyObj);
-  const expired = { webhook_id: webhook.id, status_code: 0, ok: false, response_excerpt: '配信の確保が失効しました', duration_ms: 0 };
+  const expired = { webhook_id: webhook.id, status_code: 0, ok: false, response_excerpt: 'Delivery lease expired', duration_ms: 0 };
   if (delivery) {
     // Pin the complete signed message (including the timestamp) to this delivery ID before its first POST.
     const rows = await orm(env.DB)
@@ -183,7 +183,7 @@ export async function deliverSingleWebhook(
   let ok = false;
   let excerpt = '';
   if (!isValidHttpUrl(webhook.url) || (requireHttps && new URL(webhook.url).protocol !== 'https:')) {
-    excerpt = '許可されていないWebhook URLです';
+    excerpt = 'Webhook URL is not allowed';
   } else {
     // Signing may yield while a subscription changes. Its trigger revokes the old claim.
     if (delivery) {
@@ -206,7 +206,7 @@ export async function deliverSingleWebhook(
       await res.body?.cancel().catch(() => {});
       if (res.status >= 300 && res.status < 400) {
         ok = false;
-        excerpt = `リダイレクトは許可されていません (HTTP ${res.status})`;
+        excerpt = `Redirects are not allowed (HTTP ${res.status})`;
       } else {
         ok = res.ok;
         excerpt = `HTTP ${statusCode}${res.statusText ? ` ${res.statusText}` : ''}`.slice(0, 240);
@@ -315,10 +315,10 @@ export function dispatchProjectWebhooks(
 
 /** The events a webhook subscribes to, from a request: one or more of `DEFAULT_EVENTS`, or an error message. */
 export function parseWebhookEvents(raw: unknown): { events: string[]; error: null } | { events: null; error: string } {
-  if (!Array.isArray(raw)) return { events: null, error: 'events はイベント名の配列で指定してください' };
+  if (!Array.isArray(raw)) return { events: null, error: 'events must be an array of event names' };
   const events = [...new Set(raw.map(String))];
   const unknown = events.find((e) => !DEFAULT_EVENTS.includes(e));
-  if (unknown) return { events: null, error: `通知できないイベントです: ${unknown}` };
-  if (events.length === 0) return { events: null, error: '通知するイベントを1つ以上選択してください' };
+  if (unknown) return { events: null, error: `Unsupported event name: ${unknown}` };
+  if (events.length === 0) return { events: null, error: 'Select at least one event to notify on' };
   return { events, error: null };
 }

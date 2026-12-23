@@ -14,7 +14,7 @@ export const PATCH = defineHandler(async (c) => {
   if (gate.denied) return gate.denied;
   const body: unknown = await request.json().catch(() => null);
   if (!reviewKey(request) || !body || typeof body !== 'object' || !('resolved' in body) || typeof body.resolved !== 'boolean') {
-    return error('指摘の状態を確認してください', 422);
+    return error('Please check the thread status', 422);
   }
   const row = await env.DB.prepare(
     `UPDATE diagram_threads
@@ -23,5 +23,5 @@ export const PATCH = defineHandler(async (c) => {
   )
     .bind(Number(body.resolved), id, thread, id, user.id)
     .first();
-  return row ? json({ thread: row }) : error('指摘が見つかりません', 404);
+  return row ? json({ thread: row }) : error('Thread not found', 404);
 });

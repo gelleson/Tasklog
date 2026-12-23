@@ -9,14 +9,14 @@ export async function finishRevisionPreview(id: string, rev: number, seq: number
   const current = await readDiagram(id, rev);
   const revision = current.revision;
   if (!revision?.preview_pending || !current.capabilities.can_edit) return;
-  if (revision.rev !== rev || revision.room_seq !== seq || !revision.sha256) throw new Error('保存版のプレビューを照合できません。');
+  if (revision.rev !== rev || revision.room_seq !== seq || !revision.sha256) throw new Error('Could not verify the saved revision preview.');
   signal.throwIfAborted();
   const scene = parseScene(await (await loadOriginal(id, revision, signal)).json());
   const assets = new Map<string, Blob>();
   const load = async (asset: string) => {
     if (assets.has(asset)) return assets.get(asset)!;
     const response = await fetch(blobPath(id, rev, asset), { signal, credentials: 'same-origin' });
-    if (!response.ok) throw new Error('保存版の画像を読み込めません。');
+    if (!response.ok) throw new Error('Could not load images for the saved revision.');
     const file = await response.blob();
     assets.set(asset, file);
     return file;

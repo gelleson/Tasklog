@@ -99,7 +99,7 @@ export const GET = defineHandler(async (c) => {
   const session = await createSession(env.DB, dbUser.id, 'sso');
   await recordAuditLog(env.DB, {
     user: dbUser,
-    action: 'SSOでログイン',
+    action: 'Logged in via SSO',
     category: 'auth',
     target: sso.sso_provider_name || 'SSO',
     request,

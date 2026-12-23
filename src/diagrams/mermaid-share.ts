@@ -13,14 +13,14 @@ export interface MermaidSnapshot {
 
 /** Render the same sanitized image as Markdown. Do not reserve or commit anything on invalid source. */
 export async function prepareMermaidSnapshot(imported: DiagramImport, host: HTMLElement): Promise<MermaidSnapshot> {
-  if (imported.format !== 'mermaid') throw new Error('Mermaid の原本を選択してください。');
+  if (imported.format !== 'mermaid') throw new Error('Select a Mermaid source file.');
   const original = new Blob([imported.source], { type: 'text/plain;charset=utf-8' });
   await renderMermaidPreview(host, new TextDecoder().decode(imported.source));
   const image = host.querySelector<HTMLImageElement>('img.mermaid-diagram');
-  if (!image || !image.src.startsWith('data:image/svg+xml,')) throw new Error('Mermaid のプレビューを作成できません。');
+  if (!image || !image.src.startsWith('data:image/svg+xml,')) throw new Error('Could not create Mermaid preview.');
   await image.decode();
   const { naturalWidth: iw, naturalHeight: ih } = image;
-  if (iw <= 0 || ih <= 0) throw new Error('Mermaid の寸法を読み取れません。');
+  if (iw <= 0 || ih <= 0) throw new Error('Could not read Mermaid dimensions.');
   const scale = Math.min(1, 1600 / Math.max(iw, ih));
   const width = Math.max(1, Math.floor(iw * scale));
   const height = Math.max(1, Math.floor(ih * scale));
@@ -28,10 +28,10 @@ export async function prepareMermaidSnapshot(imported: DiagramImport, host: HTML
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Mermaid を PNG に変換できません。');
+  if (!context) throw new Error('Could not convert Mermaid to PNG.');
   context.drawImage(image, 0, 0, width, height);
   const png = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Mermaid を PNG に変換できません。'))), 'image/png');
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not convert Mermaid to PNG.'))), 'image/png');
   });
   return { imported, original, png, width, height };
 }

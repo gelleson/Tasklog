@@ -5,7 +5,7 @@ export const POST = defineHandler(async (c) =>
   createColorOrderedResource(c, await requireProject(c, 'NOT_FOUND'), {
     table: 'categories',
     key: 'category',
-    emptyNameError: 'カテゴリー名を入力してください',
+    emptyNameError: 'Please enter a Category name',
     defaultColor: '',
   })
 );

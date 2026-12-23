@@ -25,20 +25,20 @@ export const POST = defineHandler(async (c) => {
     request_id: requestId,
   } = await parseBody(c.req.raw);
   if (version !== undefined && (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 0 || !notificationId))
-    return error('既読状態のバージョンを確認してください', 400, 'INVALID_NOTIFICATION');
+    return error('Please check the read state version', 400, 'INVALID_NOTIFICATION');
   const operationId = undoId === undefined ? requestId : undoId;
   if (
     (undoId !== undefined && requestId !== undefined) ||
     (operationId !== undefined && (typeof operationId !== 'string' || !/^[a-z0-9-]{7,64}$/i.test(operationId) || version === undefined))
   )
-    return error('操作のIDを確認してください', 400, 'INVALID_NOTIFICATION');
+    return error('Please check the operation ID', 400, 'INVALID_NOTIFICATION');
   const keep = emoji === 'keep' && notificationId !== undefined;
-  if (!keep && emoji !== 'none' && !isReaction(emoji)) return error('リアクションを選んでください', 400, 'INVALID_REACTION');
+  if (!keep && emoji !== 'none' && !isReaction(emoji)) return error('Please select a reaction', 400, 'INVALID_REACTION');
   if (expected !== undefined && expected !== 'none' && !isReaction(expected))
-    return error('元のリアクションが不正です', 400, 'INVALID_REACTION');
+    return error('Invalid original reaction', 400, 'INVALID_REACTION');
   if (notificationId !== undefined || read !== undefined) {
     if (typeof notificationId !== 'number' || !Number.isSafeInteger(notificationId) || notificationId < 1 || typeof read !== 'boolean') {
-      return error('通知IDと既読状態を指定してください', 400, 'INVALID_NOTIFICATION');
+      return error('Please specify the notification ID and read state', 400, 'INVALID_NOTIFICATION');
     }
   }
 
@@ -59,9 +59,9 @@ export const POST = defineHandler(async (c) => {
     .prepare(`SELECT cm.created_by, cm.is_internal, r.emoji${notificationId ? ', n.read_version, n.inbox_action' : ''} ${scope}`)
     .bind(...args)
     .first<{ created_by: number | null; is_internal: number; emoji: string | null; read_version?: number; inbox_action?: string | null }>();
-  if (!comment) return error('コメントまたは通知が見つかりません', 404, 'NOT_FOUND');
+  if (!comment) return error('Comment or notification not found', 404, 'NOT_FOUND');
 
-  const stale = () => error('既読状態または応答が変更されています。再読み込みしてください', 409, 'CONFLICT');
+  const stale = () => error('Read state or reaction has changed. Please reload', 409, 'CONFLICT');
   const current = isReaction(comment.emoji) ? comment.emoji : 'none';
   // Only a retry of this exact swipe or undo can reuse the committed version.
   const receipt = operationId
@@ -126,8 +126,8 @@ export const POST = defineHandler(async (c) => {
         user,
         request: c.req.raw,
         category: 'issue',
-        action: 'コメントのリアクションを変更',
-        target: `${issue.issue_key} / コメント #${id}`,
+        action: 'Updated comment reaction',
+        target: `${issue.issue_key} / Comment #${id}`,
       },
       sql`changes() > 0`
     ).returning({ id: auditLogs.id });

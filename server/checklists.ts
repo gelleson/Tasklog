@@ -34,7 +34,7 @@ export const CHECKLIST_COUNTS_JOIN = `LEFT JOIN (
 export const CHECKLIST_COUNT_COLUMNS =
   'COALESCE(clc.checklist_total, 0) AS checklist_total, COALESCE(clc.checklist_done, 0) AS checklist_done';
 
-const INVALID_TIME_MSG = '時刻は HH:MM の形式で入力してください（例: 09:30）';
+const INVALID_TIME_MSG = 'Enter the time in HH:MM format (e.g., 09:30)';
 const CHECKLIST_SELECT = `cl.id AS checklist_id, cl.title, cl.position AS checklist_position,
   it.id AS item_id, it.content, it.checked, it.assignee_id, u.name AS assignee_name,
   u.avatar_color AS assignee_color, it.start_date, it.due_date, it.start_time, it.due_time, it.position AS item_position`;
@@ -46,7 +46,7 @@ export function settleItemTimes(
   for (const { date, time, label } of DATE_TIME_PAIRS) {
     if (set[date] === undefined && set[time] === undefined) continue;
     if (!(set[date] ?? current[date])) {
-      if (set[time]) return { error: `${label}時刻を付けるには${label}日を入力してください`, code: 'TIME_WITHOUT_DATE' };
+      if (set[time]) return { error: `Enter a ${label.toLowerCase()} date before setting a ${label.toLowerCase()} time`, code: 'TIME_WITHOUT_DATE' };
       set[time] = '';
     }
   }
@@ -141,17 +141,17 @@ const trimmed = (msg: string) =>
     v.string(msg)
   );
 const Title = v.pipe(
-  trimmed('チェックリスト名を入力してください'),
-  v.nonEmpty('チェックリスト名を入力してください'),
-  v.maxLength(255, 'チェックリスト名は255文字以内で入力してください')
+  trimmed('Enter a checklist title'),
+  v.nonEmpty('Enter a checklist title'),
+  v.maxLength(255, 'Checklist title must be 255 characters or fewer')
 );
 const Content = v.pipe(
-  trimmed('項目の内容を入力してください'),
-  v.nonEmpty('項目の内容を入力してください'),
-  v.maxLength(1000, '項目の内容は1000文字以内で入力してください')
+  trimmed('Enter item content'),
+  v.nonEmpty('Enter item content'),
+  v.maxLength(1000, 'Item content must be 1000 characters or fewer')
 );
 const dateOf = (label: string) => {
-  const msg = `${label}には YYYY-MM-DD 形式の日付を入力してください`;
+  const msg = `Enter ${label} in YYYY-MM-DD format`;
   return v.pipe(
     trimmed(msg),
     v.check((date) => date === '' || isIssueDate(date), msg)
@@ -175,7 +175,7 @@ const Checked = v.pipe(
     }
     return null;
   }),
-  v.number('完了状態には true または false を指定してください')
+  v.number('Completion state must be true or false')
 );
 const Position = v.message(
   v.pipe(
@@ -184,14 +184,14 @@ const Position = v.message(
     v.integer(),
     v.minValue(0)
   ),
-  '並び順には 0 以上の整数を指定してください'
+  'Position must be an integer of 0 or greater'
 );
 const Assignee = v.pipe(
   v.unknown(),
   v.transform((raw) =>
     raw === null || raw === '' || raw === 0 || raw === '0' ? null : typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN
   ),
-  v.nullable(v.message(v.pipe(v.number(), v.integer(), v.minValue(1)), '担当者のIDが正しくありません'))
+  v.nullable(v.message(v.pipe(v.number(), v.integer(), v.minValue(1)), 'Invalid assignee ID'))
 );
 
 const ChecklistPatch = v.partial(v.object({ title: Title, position: Position }));
@@ -199,8 +199,8 @@ const ItemPatch = v.partial(
   v.object({
     content: Content,
     checked: Checked,
-    start_date: dateOf('開始日'),
-    due_date: dateOf('期限日'),
+    start_date: dateOf('Start date'),
+    due_date: dateOf('Due date'),
     start_time: Time,
     due_time: Time,
     position: Position,
@@ -230,17 +230,17 @@ export interface NormalizedImportChecklist {
 
 export function parseImportedChecklists(raw: unknown): NormalizedImportChecklist[] {
   if (raw === undefined) return [];
-  if (!Array.isArray(raw)) throw new Error('チェックリストの形式が正しくありません');
+  if (!Array.isArray(raw)) throw new Error('Invalid checklist format');
   return raw.map((cl, clIdx) => {
-    if (!cl || typeof cl !== 'object') throw new Error('チェックリストの形式が正しくありません');
+    if (!cl || typeof cl !== 'object') throw new Error('Invalid checklist format');
     const c = cl as RequestBody;
     const title = parseChecklistTitle(c);
     if (title.error !== null) throw new Error(title.error);
     const pos = c.position === undefined ? { error: null, value: clIdx } : parsed(Position, c.position);
     if (pos.error !== null) throw new Error(pos.error);
-    if (c.items !== undefined && !Array.isArray(c.items)) throw new Error('チェックリスト項目の形式が正しくありません');
+    if (c.items !== undefined && !Array.isArray(c.items)) throw new Error('Invalid checklist items format');
     const items = (Array.isArray(c.items) ? c.items : []).map((rawIt, itIdx) => {
-      if (!rawIt || typeof rawIt !== 'object') throw new Error('チェックリスト項目の形式が正しくありません');
+      if (!rawIt || typeof rawIt !== 'object') throw new Error('Invalid checklist items format');
       const it = rawIt as RequestBody;
       const fields = parsed(NewItem, {
         content: it.content,

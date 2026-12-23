@@ -28,7 +28,7 @@ import { checklistBadgeHtml, checklistItemRowsHtml, expandSubjectLabel, hasCheck
 import type { ChecklistColKind } from './checklist-rows.ts';
 
 /**
- * 課題の検索 (プロジェクト横断): the cross-project issue search. The conditions live in the query string,
+ * Search Issues (Cross-Project): the cross-project issue search. The conditions live in the query string,
  * so a search is a link, the back button returns to the previous one, and a saved filter is the same query.
  */
 
@@ -83,38 +83,38 @@ interface Choice {
 interface BoxSpec {
   label: string;
   searchable?: boolean;
-  /** Shows 私を選択, which adds the signed-in user. */
+  /** Shows "Select me", which adds the signed-in user. */
   me?: boolean;
-  /** Shows 完了以外, which selects every state that is not closed. */
+  /** Shows "Not Closed", which selects every state that is not closed. */
   notClosed?: boolean;
 }
 
 const BOXES: Record<ListKey, BoxSpec> = {
-  projectId: { label: 'プロジェクト', searchable: true },
-  status: { label: '状態', notClosed: true },
-  categoryId: { label: 'カテゴリー' },
-  milestoneId: { label: 'マイルストーン' },
-  issueTypeId: { label: '種別' },
-  priorityId: { label: '優先度' },
-  assigneeId: { label: '担当者', searchable: true, me: true },
-  createdUserId: { label: '登録者', searchable: true, me: true },
-  resolutionId: { label: '完了理由', searchable: true },
+  projectId: { label: 'Project', searchable: true },
+  status: { label: 'Status', notClosed: true },
+  categoryId: { label: 'Category' },
+  milestoneId: { label: 'Milestone' },
+  issueTypeId: { label: 'Issue Type' },
+  priorityId: { label: 'Priority' },
+  assigneeId: { label: 'Assignee', searchable: true, me: true },
+  createdUserId: { label: 'Created By', searchable: true, me: true },
+  resolutionId: { label: 'Resolution', searchable: true },
 };
 
 const OTHER_FLAGS: [FlagKey, string][] = [
-  ['attachment', '添付ファイル有'],
-  ['parent', '親課題'],
-  ['notChild', '子課題以外'],
+  ['attachment', 'Has Attachment'],
+  ['parent', 'Parent Issue'],
+  ['notChild', 'Exclude Subtasks'],
 ];
 
 const DATE_FIELDS: { label: string; since: TextKey; until: TextKey; unset: FlagKey | null }[] = [
-  { label: '登録日', since: 'createdSince', until: 'createdUntil', unset: null },
-  { label: '更新日', since: 'updatedSince', until: 'updatedUntil', unset: null },
-  { label: '開始日', since: 'startDateSince', until: 'startDateUntil', unset: 'startDateUnset' },
-  { label: '期限日', since: 'dueDateSince', until: 'dueDateUntil', unset: 'dueDateUnset' },
+  { label: 'Created Date', since: 'createdSince', until: 'createdUntil', unset: null },
+  { label: 'Updated Date', since: 'updatedSince', until: 'updatedUntil', unset: null },
+  { label: 'Start Date', since: 'startDateSince', until: 'startDateUntil', unset: 'startDateUnset' },
+  { label: 'Due Date', since: 'dueDateSince', until: 'dueDateUntil', unset: 'dueDateUnset' },
 ];
 
-const NONE: Choice = { value: 'none', label: '未設定' };
+const NONE: Choice = { value: 'none', label: 'Unset' };
 const DATE_PATTERN = /^\d{4}[/-]\d{2}[/-]\d{2}$/;
 
 const COLUMN_KEYS = [
@@ -159,32 +159,32 @@ const hours = (value: unknown) => (value === null || value === undefined ? '' : 
 
 const COLUMNS: Record<ColumnKey, Column> = {
   issueType: {
-    label: '種別',
+    label: 'Issue Type',
     cell: (i) =>
       i.issue_type_name
         ? `<span class="pill pill-type" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name)}</span>`
         : '',
   },
   key: {
-    label: 'キー',
+    label: 'Key',
     fixed: true,
     className: 'issue-search-nowrap',
     cell: (i) => `<a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}">${esc(i.issue_key)}</a>`,
   },
-  project: { label: 'プロジェクト名', className: 'issue-search-nowrap', cell: (i) => esc(i.project_name) },
+  project: { label: 'Project Name', className: 'issue-search-nowrap', cell: (i) => esc(i.project_name) },
   summary: {
-    label: '件名',
+    label: 'Summary',
     fixed: true,
     className: 'issue-search-summary-cell',
     cell: (i) =>
       `<a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}" class="issue-search-summary-link">${esc(i.summary)}</a>${
         Number(i.child_count) > 0
-          ? ` <span class="subtask-badge" title="完了した子課題 / 子課題">${ICONS.subtask} ${Number(i.child_closed_count)}/${Number(i.child_count)}</span>`
+          ? ` <span class="subtask-badge" title="Closed subtasks / Total subtasks">${ICONS.subtask} ${Number(i.child_closed_count)}/${Number(i.child_count)}</span>`
           : ''
       }${hasChecklistItems(i) ? ` ${checklistBadgeHtml(i)}` : ''}`,
   },
   assignee: {
-    label: '担当者',
+    label: 'Assignee',
     className: 'issue-search-nowrap',
     cell: (i) =>
       i.assignee_name
@@ -192,29 +192,29 @@ const COLUMNS: Record<ColumnKey, Column> = {
         : '',
   },
   status: {
-    label: '状態',
+    label: 'Status',
     className: 'issue-search-center',
     cell: (i) =>
       i.status_name
         ? `<span class="pill pill-status" style="--pill:${safeColor(i.status_color, '#E5484D')}">${esc(i.status_name)}</span>`
         : '',
   },
-  category: { label: 'カテゴリー', className: 'issue-search-nowrap', cell: (i) => categoryNamesHtml(i) },
-  priority: { label: '優先度', className: 'issue-search-center', cell: (i) => priorityIconHtml(i.priority_id) },
-  milestone: { label: 'マイルストーン', className: 'issue-search-nowrap', cell: (i) => esc(i.milestone_name || '') },
-  created: { label: '登録日', className: 'issue-search-nowrap', cell: (i) => esc(formatDateShort(i.created_at)) },
-  startDate: { label: '開始日', className: 'issue-search-nowrap', cell: (i) => esc(formatDateWithTime(i.start_date, i.start_time)) },
+  category: { label: 'Category', className: 'issue-search-nowrap', cell: (i) => categoryNamesHtml(i) },
+  priority: { label: 'Priority', className: 'issue-search-center', cell: (i) => priorityIconHtml(i.priority_id) },
+  milestone: { label: 'Milestone', className: 'issue-search-nowrap', cell: (i) => esc(i.milestone_name || '') },
+  created: { label: 'Created Date', className: 'issue-search-nowrap', cell: (i) => esc(formatDateShort(i.created_at)) },
+  startDate: { label: 'Start Date', className: 'issue-search-nowrap', cell: (i) => esc(formatDateWithTime(i.start_date, i.start_time)) },
   dueDate: {
-    label: '期限日',
+    label: 'Due Date',
     className: 'issue-search-nowrap',
     cell: (i) =>
       i.due_date ? `${esc(formatDateWithTime(i.due_date, i.due_time))}${isOverdue(i.due_date, i.is_closed) ? flameIconHtml() : ''}` : '',
   },
-  estimatedHours: { label: '予定時間', className: 'issue-search-number', cell: (i) => hours(i.estimated_hours) },
-  actualHours: { label: '実績時間', className: 'issue-search-number', cell: (i) => hours(i.actual_hours) },
-  updated: { label: '更新日', className: 'issue-search-nowrap', cell: (i) => esc(formatDateShort(i.updated_at)) },
+  estimatedHours: { label: 'Estimated Hours', className: 'issue-search-number', cell: (i) => hours(i.estimated_hours) },
+  actualHours: { label: 'Actual Hours', className: 'issue-search-number', cell: (i) => hours(i.actual_hours) },
+  updated: { label: 'Updated Date', className: 'issue-search-nowrap', cell: (i) => esc(formatDateShort(i.updated_at)) },
   createdUser: {
-    label: '登録者',
+    label: 'Created By',
     className: 'issue-search-nowrap',
     cell: (i) =>
       i.created_user_name
@@ -222,11 +222,11 @@ const COLUMNS: Record<ColumnKey, Column> = {
         : '',
   },
   attachment: {
-    label: '添付',
+    label: 'Attachment',
     className: 'issue-search-center',
     cell: (i) =>
       Number(i.attachment_count) > 0
-        ? `<span class="issue-search-attachment" title="添付ファイル ${Number(i.attachment_count)}件">${ICONS.paperclip}</span>`
+        ? `<span class="issue-search-attachment" title="${Number(i.attachment_count)} attachment(s)">${ICONS.paperclip}</span>`
         : '',
   },
 };
@@ -288,7 +288,7 @@ function storedColumns(): ColumnSetting[] {
   try {
     saved = JSON.parse(localStorage.getItem(COLUMNS_STORAGE) || 'null');
   } catch (err) {
-    console.warn('表示設定を読み込めなかったため既定の列で表示します', err);
+    console.warn('Could not load display settings; using default columns', err);
   }
   const known = Array.isArray(saved)
     ? saved.filter((s): s is ColumnSetting => COLUMN_KEYS.includes(s?.key) && typeof s.visible === 'boolean')
@@ -322,14 +322,14 @@ function labelsOf(values: string[], choices: Choice[]): string[] {
 
 function summaryHtml(applied: Conditions, choices: Record<ListKey, Choice[]>): string {
   const parts: [string, string[]][] = LIST_KEYS.map((k) => [BOXES[k].label, labelsOf(applied.lists[k], choices[k])]);
-  parts.push(['その他', OTHER_FLAGS.filter(([k]) => applied.flags[k]).map(([, label]) => label)]);
+  parts.push(['Other', OTHER_FLAGS.filter(([k]) => applied.flags[k]).map(([, label]) => label)]);
   for (const d of DATE_FIELDS) {
     const since = applied.texts[d.since];
     const until = applied.texts[d.until];
-    if (d.unset && applied.flags[d.unset]) parts.push([d.label, ['未設定']]);
-    else if (since || until) parts.push([d.label, [`${since} 〜 ${until}`]]);
+    if (d.unset && applied.flags[d.unset]) parts.push([d.label, ['Unset']]);
+    else if (since || until) parts.push([d.label, [`${since} to ${until}`]]);
   }
-  if (applied.texts.keyword) parts.push(['キーワード', [applied.texts.keyword]]);
+  if (applied.texts.keyword) parts.push(['Keyword', [applied.texts.keyword]]);
   return parts
     .filter(([, values]) => values.length > 0)
     .map(
@@ -406,15 +406,15 @@ export async function renderIssueSearch(container: HTMLElement): Promise<void> {
   container.innerHTML = `
     <div class="issue-search">
       <div class="issue-search-head">
-        <button type="button" class="issue-search-collapse ${panelOpen ? 'open' : ''}" id="issue-search-collapse" aria-expanded="${panelOpen}" aria-controls="issue-search-conditions" title="検索条件を開閉">${ICONS.chevronRight}</button>
-        <h2>課題の検索 (プロジェクト横断)</h2>
-        <button type="button" class="btn-pill issue-search-save" id="issue-search-save">${ICONS.filterPlus} 検索条件を保存</button>
+        <button type="button" class="issue-search-collapse ${panelOpen ? 'open' : ''}" id="issue-search-collapse" aria-expanded="${panelOpen}" aria-controls="issue-search-conditions" title="Toggle search conditions">${ICONS.chevronRight}</button>
+        <h2>Search Issues (Cross-Project)</h2>
+        <button type="button" class="btn-pill issue-search-save" id="issue-search-save">${ICONS.filterPlus} Save Filter</button>
       </div>
       <div class="issue-search-summary">${summaryHtml(applied, appliedChoices)}</div>
       <div id="issue-search-conditions" ${panelOpen ? '' : 'hidden'}>
         <div class="issue-search-tabs" role="tablist">
-          <button type="button" role="tab" id="issue-search-tab-basic" aria-controls="issue-search-basic" data-tab="basic">基本</button>
-          <button type="button" role="tab" id="issue-search-tab-date" aria-controls="issue-search-date" data-tab="date">日付</button>
+          <button type="button" role="tab" id="issue-search-tab-basic" aria-controls="issue-search-basic" data-tab="basic">Basic</button>
+          <button type="button" role="tab" id="issue-search-tab-date" aria-controls="issue-search-date" data-tab="date">Date</button>
         </div>
         <div class="issue-search-panel">
           <div role="tabpanel" id="issue-search-basic" aria-labelledby="issue-search-tab-basic">
@@ -427,7 +427,7 @@ export async function renderIssueSearch(container: HTMLElement): Promise<void> {
             <div class="issue-search-grid">
               ${boxHtml('priorityId')}${boxHtml('assigneeId')}${boxHtml('createdUserId')}${boxHtml('resolutionId')}
               <fieldset class="issue-search-field issue-search-other">
-                <legend class="issue-search-label">その他</legend>
+                <legend class="issue-search-label">Other</legend>
                 ${OTHER_FLAGS.map(
                   ([k, label]) =>
                     `<label class="issue-search-check"><input type="checkbox" data-flag="${k}" ${form.flags[k] ? 'checked' : ''} /> ${esc(label)}</label>`
@@ -440,16 +440,16 @@ export async function renderIssueSearch(container: HTMLElement): Promise<void> {
             <div class="issue-search-dates">
               ${DATE_FIELDS.map(dateFieldHtml).join('')}
             </div>
-            <p class="issue-search-hint">※ YYYY/MM/DDで入力してください。</p>
+            <p class="issue-search-hint">Enter dates as YYYY/MM/DD.</p>
             ${keywordHtml('date')}
           </div>
         </div>
         <div class="issue-search-actions">
-          <button type="button" class="issue-search-clear" id="issue-search-clear">検索条件をクリアする</button>
-          <button type="button" class="issue-search-submit" id="issue-search-submit">この条件で検索</button>
+          <button type="button" class="issue-search-clear" id="issue-search-clear">Clear Search Conditions</button>
+          <button type="button" class="issue-search-submit" id="issue-search-submit">Search</button>
         </div>
       </div>
-      <div id="issue-search-results"><div class="empty-state">読み込み中...</div></div>
+      <div id="issue-search-results"><div class="empty-state">Loading...</div></div>
       <div id="issue-search-keyword-hits"></div>
     </div>
   `;
@@ -473,18 +473,18 @@ export async function renderIssueSearch(container: HTMLElement): Promise<void> {
           <span id="issue-search-label-${key}">${esc(spec.label)}</span>
           ${
             selected.size
-              ? `<span class="issue-search-count" aria-label="${selected.size}件選択中">${selected.size}</span><button type="button" class="issue-search-link" data-clear="${key}">選択解除</button>`
+              ? `<span class="issue-search-count" aria-label="${selected.size} selected">${selected.size}</span><button type="button" class="issue-search-link" data-clear="${key}">Clear</button>`
               : ''
           }
           <span class="issue-search-label-tools">
-            ${spec.notClosed ? `<button type="button" class="issue-search-link" data-not-closed="${key}">完了以外</button>` : ''}
-            ${spec.me ? `<button type="button" class="issue-search-link" data-me="${key}">私を選択</button>` : ''}
+            ${spec.notClosed ? `<button type="button" class="issue-search-link" data-not-closed="${key}">Not Closed</button>` : ''}
+            ${spec.me ? `<button type="button" class="issue-search-link" data-me="${key}">Select Me</button>` : ''}
           </span>
         </div>
         <div class="issue-search-listbox">
           ${
             spec.searchable
-              ? `<div class="issue-search-listbox-filter">${icon('search', 14)}<input type="search" data-filter="${key}" value="${esc(filterText[key] || '')}" aria-label="${esc(spec.label)}を絞り込む" autocomplete="off" /></div>`
+              ? `<div class="issue-search-listbox-filter">${icon('search', 14)}<input type="search" data-filter="${key}" value="${esc(filterText[key] || '')}" aria-label="Filter ${esc(spec.label)}" autocomplete="off" /></div>`
               : ''
           }
           <ul class="issue-search-options" aria-labelledby="issue-search-label-${key}">${options}</ul>
@@ -495,8 +495,8 @@ export async function renderIssueSearch(container: HTMLElement): Promise<void> {
   function keywordHtml(tab: string): string {
     return `
       <div class="issue-search-keyword">
-        <label class="issue-search-label" for="issue-search-keyword-${tab}">キーワード</label>
-        <input class="form-control" type="search" id="issue-search-keyword-${tab}" data-keyword value="${esc(form.texts.keyword)}" placeholder="キーワードを入力" autocomplete="off" />
+        <label class="issue-search-label" for="issue-search-keyword-${tab}">Keyword</label>
+        <input class="form-control" type="search" id="issue-search-keyword-${tab}" data-keyword value="${esc(form.texts.keyword)}" placeholder="Enter keyword" autocomplete="off" />
       </div>`;
   }
 
@@ -508,8 +508,8 @@ export async function renderIssueSearch(container: HTMLElement): Promise<void> {
       <div class="issue-search-date">
         <span class="issue-search-label">${esc(d.label)}</span>
         <div class="issue-search-date-range">
-          ${input(d.since, 'から')}<span>〜</span>${input(d.until, 'まで')}
-          ${d.unset ? `<label class="issue-search-check"><input type="checkbox" data-flag="${d.unset}" ${unset ? 'checked' : ''} /> 未設定</label>` : ''}
+          ${input(d.since, 'from')}<span>to</span>${input(d.until, 'to')}
+          ${d.unset ? `<label class="issue-search-check"><input type="checkbox" data-flag="${d.unset}" ${unset ? 'checked' : ''} /> Unset</label>` : ''}
         </div>
       </div>`;
   }
@@ -560,7 +560,7 @@ export async function renderIssueSearch(container: HTMLElement): Promise<void> {
   function runSearch() {
     const badDate = DATE_FIELDS.flatMap((d) => [d.since, d.until]).find((k) => form.texts[k] && !DATE_PATTERN.test(form.texts[k].trim()));
     if (badDate) {
-      toast('日付は YYYY/MM/DD の形式で入力してください', 'error');
+      toast('Please enter dates in YYYY/MM/DD format', 'error');
       root.querySelector<HTMLElement>(`[data-date="${badDate}"]`)?.focus();
       return;
     }
@@ -651,7 +651,7 @@ export async function renderIssueSearch(container: HTMLElement): Promise<void> {
   };
   root.querySelector<HTMLElement>('#issue-search-save')!.onclick = () => openSaveDialog(applied);
 
-  /** Redraws every control from `form` without searching, as 検索条件をクリアする does. */
+  /** Redraws every control from `form` without searching, as Clear Search Conditions does. */
   function redrawForm() {
     for (const key of LIST_KEYS) refreshBox(key);
     root.querySelectorAll<HTMLInputElement>('[data-flag]').forEach((cb) => {
@@ -693,12 +693,12 @@ function pagerHtml(applied: Applied, total: number, count: number): string {
     return `<a href="${esc(href)}" data-nav="${esc(href)}" class="issue-search-page ${cls}" ${page === current ? 'aria-current="page"' : ''}>${label}</a>`;
   };
   const items: string[] = [];
-  if (current > 1) items.push(link(current - 1, `${ICONS.chevronLeft}前へ`, 'issue-search-page-step'));
+  if (current > 1) items.push(link(current - 1, `${ICONS.chevronLeft}Prev`, 'issue-search-page-step'));
   if (first > 1) items.push('<span class="issue-search-page-gap">...</span>');
   for (let p = first; p <= last; p++) items.push(link(p, String(p), p === current ? 'active' : ''));
   if (last < pages) items.push('<span class="issue-search-page-gap">...</span>');
-  if (current < pages) items.push(link(current + 1, `次へ${ICONS.chevronRight}`, 'issue-search-page-step'));
-  return total > 0 ? `<nav class="issue-search-pager" aria-label="ページ">${items.join('')}</nav>` : '';
+  if (current < pages) items.push(link(current + 1, `Next${ICONS.chevronRight}`, 'issue-search-page-step'));
+  return total > 0 ? `<nav class="issue-search-pager" aria-label="Pagination">${items.join('')}</nav>` : '';
 }
 
 async function renderResults(
@@ -729,25 +729,25 @@ async function renderResults(
     startDate: 'start',
     dueDate: 'due',
   };
-  /** まとめて操作: whether rows show checkboxes, and the issues picked so far. */
+  /** Bulk edit mode: whether rows show checkboxes, and the issues picked so far. */
   let bulk = false;
   const picked = new Map<number, ApiData>();
 
   host.innerHTML = `
     <div class="issue-search-results-head">
-      <span class="issue-search-total">全 ${total} 件中 ${from} 件 〜 ${to} 件を表示</span>
+      <span class="issue-search-total">Showing ${from}-${to} of ${total}</span>
       ${pagerHtml(applied, total, count)}
       <div class="issue-search-tools">
         <span id="issue-search-bulk-actions"></span>
-        <button type="button" class="btn-pill" id="issue-search-bulk" aria-pressed="false">${ICONS.editBox} まとめて操作</button>
-        <button type="button" class="btn-pill" id="issue-search-display">${ICONS.sliders} 表示設定</button>
+        <button type="button" class="btn-pill" id="issue-search-bulk" aria-pressed="false">${ICONS.editBox} Bulk Edit</button>
+        <button type="button" class="btn-pill" id="issue-search-display">${ICONS.sliders} Display Settings</button>
         <div class="issue-search-more">
-          <button type="button" class="btn-circle" id="issue-search-more" title="出力" aria-label="出力" aria-haspopup="menu">${ICONS.dots}</button>
+          <button type="button" class="btn-circle" id="issue-search-more" title="Export" aria-label="Export" aria-haspopup="menu">${ICONS.dots}</button>
         </div>
       </div>
     </div>
     <div class="issue-search-table-wrap card">
-      <div class="table-scroll-region" role="region" aria-label="検索結果" tabindex="0">
+      <div class="table-scroll-region" role="region" aria-label="Search results" tabindex="0">
         <table class="issue-search-table"></table>
       </div>
     </div>
@@ -758,8 +758,8 @@ async function renderResults(
   const headHtml = () => `
     <thead>
       <tr>
-        ${bulk ? '<th scope="col" class="issue-search-pick"><input type="checkbox" data-pick-all aria-label="このページの課題をすべて選択" /></th>' : ''}
-        <th scope="col" class="issue-search-expander"><span class="sr-only">子課題</span></th>
+        ${bulk ? '<th scope="col" class="issue-search-pick"><input type="checkbox" data-pick-all aria-label="Select all issues on this page" /></th>' : ''}
+        <th scope="col" class="issue-search-expander"><span class="sr-only">Subtasks</span></th>
         ${visible
           .map((key) => {
             const sortState = applied.sort === key ? `aria-sort="${applied.order === 'asc' ? 'ascending' : 'descending'}"` : '';
@@ -775,10 +775,10 @@ async function renderResults(
     const hasItems = hasChecklistItems(issue);
     const expander =
       !child && (hasChildren || hasItems)
-        ? `<button type="button" class="issue-search-expand ${open ? 'open' : ''}" data-expand="${issue.id}" aria-expanded="${open}" aria-label="${expandSubjectLabel(hasChildren, hasItems)}を${open ? '閉じる' : '表示'}">${ICONS.chevronRight}</button>`
+        ? `<button type="button" class="issue-search-expand ${open ? 'open' : ''}" data-expand="${issue.id}" aria-expanded="${open}" aria-label="${open ? 'Collapse' : 'Expand'} ${expandSubjectLabel(hasChildren, hasItems)}">${ICONS.chevronRight}</button>`
         : '';
     const pick = bulk
-      ? `<td class="issue-search-pick"><input type="checkbox" data-pick="${issue.id}" aria-label="${esc(issue.issue_key)} を選択" ${picked.has(issue.id) ? 'checked' : ''} /></td>`
+      ? `<td class="issue-search-pick"><input type="checkbox" data-pick="${issue.id}" aria-label="Select ${esc(issue.issue_key)}" ${picked.has(issue.id) ? 'checked' : ''} /></td>`
       : '';
     return `<tr class="${child ? 'issue-search-child' : ''} ${picked.has(issue.id) ? 'picked' : ''}" data-row="${esc(issue.issue_key)}">
       ${pick}<td class="issue-search-expander">${expander}</td>
@@ -806,13 +806,13 @@ async function renderResults(
             );
           })
           .join('')
-      : `<tr><td colspan="${visible.length + 2}"><div class="empty-state">条件に一致する課題はありません</div></td></tr>`;
+      : `<tr><td colspan="${visible.length + 2}"><div class="empty-state">No issues match your search conditions.</div></td></tr>`;
     table.innerHTML = `${headHtml()}<tbody>${rows}</tbody>`;
     const all = table.querySelector<HTMLInputElement>('[data-pick-all]');
     if (all) all.checked = shown().length > 0 && shown().every((i) => picked.has(i.id));
     bulkActions.innerHTML =
       bulk && picked.size
-        ? `<button type="button" class="btn btn-primary btn-sm" id="issue-search-bulk-edit">選択した課題を編集 (${picked.size}件)</button>`
+        ? `<button type="button" class="btn btn-primary btn-sm" id="issue-search-bulk-edit">Edit Selected Issues (${picked.size})</button>`
         : '';
     const edit = bulkActions.querySelector<HTMLElement>('#issue-search-bulk-edit');
     if (edit) edit.onclick = () => openBulkDialog([...picked.values()]);
@@ -881,7 +881,7 @@ async function renderResults(
     const menu = toggleAnchoredMenu(
       e,
       `<a role="menuitem" class="dropdown-item" href="${esc(csvHref(false))}" download><span class="dd-icon">${ICONS.file}</span>CSV</a>
-      <a role="menuitem" class="dropdown-item" href="${esc(csvHref(true))}" download><span class="dd-icon">${ICONS.file}</span>CSV (コメントあり)</a>`
+      <a role="menuitem" class="dropdown-item" href="${esc(csvHref(true))}" download><span class="dd-icon">${ICONS.file}</span>CSV (with comments)</a>`
     );
     if (!menu) return;
     menu.setAttribute('role', 'menu');
@@ -897,7 +897,7 @@ async function renderKeywordHits(host: HTMLElement, keyword: string, prefetched:
   const wikiHref = (w: ApiData) => `/projects/${encodeURIComponent(w.project_key)}/wiki?page=${encodeURIComponent(w.name)}`;
   host.innerHTML = `
     <section class="issue-search-keyword-hits card" aria-labelledby="issue-search-keyword-hits-title">
-      <h3 id="issue-search-keyword-hits-title">「${esc(keyword)}」に一致する Wiki・プロジェクト</h3>
+      <h3 id="issue-search-keyword-hits-title">Wiki &amp; Projects matching "${esc(keyword)}"</h3>
       ${
         wikis.length
           ? `<h4>Wiki (${wikis.length})</h4><ul>${wikis
@@ -910,7 +910,7 @@ async function renderKeywordHits(host: HTMLElement, keyword: string, prefetched:
       }
       ${
         projects.length
-          ? `<h4>プロジェクト (${projects.length})</h4><ul>${projects
+          ? `<h4>Projects (${projects.length})</h4><ul>${projects
               .map(
                 (p) =>
                   `<li><a href="/projects/${esc(p.project_key)}" data-nav="/projects/${esc(p.project_key)}">${esc(p.name)}</a> <span class="text-xs text-muted">(${esc(p.project_key)})</span></li>`
@@ -929,7 +929,7 @@ function commonTo<T>(lists: T[][], key: (item: T) => unknown): T[] {
 }
 
 /**
- * まとめて操作 over issues of several projects. Each issue is updated through its own PATCH, so the change is
+ * Bulk edit over issues of several projects. Each issue is updated through its own PATCH, so the change is
  * checked against that project and recorded in the issue's history. A state is chosen by name and matched to
  * each project's own row, so only the names and members every involved project shares are offered.
  */
@@ -946,15 +946,15 @@ async function openBulkDialog(issues: ApiData[]): Promise<void> {
     [...metas.values()].map((m) => m.members),
     (m) => m.id
   );
-  const keep = '<option value="__keep__">変更しない</option>';
+  const keep = '<option value="__keep__">No change</option>';
   const options = (rows: ApiData[]) => optionsHtml(rows);
 
   openModal(
-    `選択した課題 (${issues.length}件) をまとめて操作`,
+    `Bulk Edit Selected Issues (${issues.length})`,
     `
       <form id="issue-search-bulk-form">
         <div class="form-group">
-          <label class="form-label" for="bulk-status">状態</label>
+          <label class="form-label" for="bulk-status">Status</label>
           <select class="form-control" id="bulk-status" name="status">${keep}${optionsHtml(
             states,
             '',
@@ -963,24 +963,24 @@ async function openBulkDialog(issues: ApiData[]): Promise<void> {
           )}</select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="bulk-priority">優先度</label>
+          <label class="form-label" for="bulk-priority">Priority</label>
           <select class="form-control" id="bulk-priority" name="priority_id">${keep}${options(state.priorities)}</select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="bulk-assignee">担当者</label>
-          <select class="form-control" id="bulk-assignee" name="assignee_id">${keep}<option value="">未設定にする</option>${options(members)}</select>
+          <label class="form-label" for="bulk-assignee">Assignee</label>
+          <select class="form-control" id="bulk-assignee" name="assignee_id">${keep}<option value="">Unset</option>${options(members)}</select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="bulk-resolution">完了理由</label>
-          <select class="form-control" id="bulk-resolution" name="resolution_id">${keep}<option value="">未設定にする</option>${options(state.resolutions)}</select>
+          <label class="form-label" for="bulk-resolution">Resolution</label>
+          <select class="form-control" id="bulk-resolution" name="resolution_id">${keep}<option value="">Unset</option>${options(state.resolutions)}</select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="bulk-comment">コメント</label>
+          <label class="form-label" for="bulk-comment">Comment</label>
           <textarea class="form-control" id="bulk-comment" name="comment" rows="3"></textarea>
         </div>
         <div class="modal-footer" style="padding:12px 0 0;border:none;">
-          <button type="button" class="btn" data-cancel>キャンセル</button>
-          <button type="submit" class="btn btn-primary">更新する</button>
+          <button type="button" class="btn" data-cancel>Cancel</button>
+          <button type="submit" class="btn btn-primary">Update</button>
         </div>
       </form>
     `,
@@ -994,7 +994,7 @@ async function openBulkDialog(issues: ApiData[]): Promise<void> {
         for (const name of ['priority_id', 'assignee_id', 'resolution_id']) if (fields[name] !== '__keep__') changes[name] = fields[name];
         if (fields.comment.trim()) changes.comment = fields.comment.trim();
         if (fields.status === '__keep__' && Object.keys(changes).length === 0) {
-          toast('変更する項目を選んでください', 'error');
+          toast('Select at least one field to change', 'error');
           return;
         }
         const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
@@ -1010,8 +1010,8 @@ async function openBulkDialog(issues: ApiData[]): Promise<void> {
           }
         }
         close();
-        if (failures.length) toast(`${failures.length}件を更新できませんでした (${failures.join(' / ')})`, 'error');
-        if (failures.length < issues.length) toast(`${issues.length - failures.length}件の課題を更新しました`);
+        if (failures.length) toast(`Failed to update ${failures.length} issue(s) (${failures.join(' / ')})`, 'error');
+        if (failures.length < issues.length) toast(`Updated ${issues.length - failures.length} issue(s)`);
         navigate(location.pathname + location.search);
       };
     }
@@ -1020,16 +1020,16 @@ async function openBulkDialog(issues: ApiData[]): Promise<void> {
 
 function openSaveDialog(applied: Applied): void {
   openModal(
-    '検索条件を保存',
+    'Save Search Filter',
     `
       <form id="issue-search-save-form">
         <div class="form-group">
-          <label class="form-label" for="issue-search-filter-name">フィルタ名</label>
+          <label class="form-label" for="issue-search-filter-name">Filter Name</label>
           <input class="form-control" id="issue-search-filter-name" name="name" required maxlength="100" autocomplete="off" />
         </div>
         <div class="modal-footer" style="padding:12px 0 0;border:none;">
-          <button type="button" class="btn" data-cancel>キャンセル</button>
-          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn" data-cancel>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>
     `,
@@ -1046,7 +1046,7 @@ function openSaveDialog(applied: Applied): void {
         query.set('order', applied.order);
         await api('/api/filters', { method: 'POST', body: { name, project_id: null, query: [...query] } });
         close();
-        toast(`フィルタ「${name}」を保存しました`);
+        toast(`Filter "${name}" saved`);
       };
     }
   );
@@ -1054,19 +1054,19 @@ function openSaveDialog(applied: Applied): void {
 
 function openDisplayDialog(count: number, columns: ColumnSetting[], applied: Applied): void {
   openModal(
-    '表示設定',
+    'Display Settings',
     `
       <form id="issue-search-display-form" class="issue-search-display">
         <fieldset>
-          <legend>表示件数</legend>
+          <legend>Items per Page</legend>
           ${COUNT_CHOICES.map(
             (n) =>
-              `<label class="issue-search-check"><input type="radio" name="count" value="${n}" ${n === count ? 'checked' : ''} /> ${n}件</label>`
+              `<label class="issue-search-check"><input type="radio" name="count" value="${n}" ${n === count ? 'checked' : ''} /> ${n}</label>`
           ).join('')}
         </fieldset>
         <fieldset>
-          <legend>表示項目</legend>
-          <p class="text-xs text-muted">ドラッグして並べ替えできます。</p>
+          <legend>Visible Columns</legend>
+          <p class="text-xs text-muted">Drag to reorder.</p>
           <ul class="issue-search-columns">
             ${columns
               .map(
@@ -1081,8 +1081,8 @@ function openDisplayDialog(count: number, columns: ColumnSetting[], applied: App
           </ul>
         </fieldset>
         <div class="modal-footer" style="padding:12px 0 0;border:none;">
-          <button type="button" class="btn" data-cancel>キャンセル</button>
-          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn" data-cancel>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>
     `,

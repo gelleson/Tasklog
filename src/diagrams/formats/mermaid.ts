@@ -5,7 +5,7 @@ export class MermaidSourceError extends Error {
 
   constructor(message: string) {
     const line = Number(/\bline\s+(\d+)/i.exec(message)?.[1] ?? 1);
-    super(line + ' 行目: ' + message);
+    super('Line ' + line + ': ' + message);
     this.name = 'MermaidSourceError';
     this.line = line;
   }
@@ -25,7 +25,7 @@ export async function renderMermaidPreview(host: HTMLElement, source: string) {
     await drawDiagram(code);
     if (pending.get(host) !== generation) return;
     const image = stage.querySelector('img.mermaid-diagram');
-    if (!image) throw new MermaidSourceError(stage.querySelector('p')?.textContent ?? 'Mermaid の図を表示できません');
+    if (!image) throw new MermaidSourceError(stage.querySelector('p')?.textContent ?? 'Could not display Mermaid diagram');
     host.replaceChildren(image);
   } finally {
     stage.remove();

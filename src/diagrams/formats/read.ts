@@ -9,7 +9,7 @@ async function hexDigest(source: Uint8Array<ArrayBuffer>) {
 
 function readText(format: 'mermaid' | 'scene', source: Uint8Array<ArrayBuffer>) {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(source);
-  if (!text.trim()) throw new Error('図の内容が空です');
+  if (!text.trim()) throw new Error('Diagram content is empty');
   // Mermaid is rendered by the existing strict renderer. Its generated SVG ids must not become persistent anchors.
   const scene = format === 'scene' ? parseScene(text) : createBlankScene('Mermaid');
   const mappings = scene.pages.map(({ id, name, elements }) => ({

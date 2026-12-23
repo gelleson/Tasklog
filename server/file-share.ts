@@ -32,7 +32,7 @@ export function shareManagersOnly(guard: ProjectGuard): ProjectGuard {
   if (guard.denied) return guard;
   const refused =
     featureDisabled(guard.project, 'files') ??
-    (isGuestRole(guard.user, guard.role) ? error('ゲストユーザーはファイルの共有リンクを管理できません', 403, 'FORBIDDEN') : null);
+    (isGuestRole(guard.user, guard.role) ? error('Guest users cannot manage file share links', 403, 'FORBIDDEN') : null);
   return refused ? { denied: refused, user: null, project: null, role: null } : guard;
 }
 
@@ -85,7 +85,7 @@ export async function openFileShare(
   if (token && link) return { refused: null, open: { token, link } };
   const miss = await consumeRateLimit(db, { key: missKey, limit: MISS_LIMIT, windowSec: 900 });
   if (!miss.allowed) return { refused: rateLimitError(miss.retryAfterSec), open: null };
-  return { refused: error('共有リンクが見つからないか、削除されています', 404, 'SHARE_NOT_FOUND'), open: null };
+  return { refused: error('Share link not found or has been deleted', 404, 'SHARE_NOT_FOUND'), open: null };
 }
 
 // Only the server knows the salted password hash, so no one else can compute the value. The issue time is part of it,

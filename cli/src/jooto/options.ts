@@ -11,50 +11,50 @@ import { readUserMap } from './users.ts';
 import { isSqlitePath, unpackedFilesRead } from './zip.ts';
 
 export const HELP = [
-  'Jooto のエクスポートまたは公開 API から、ポータブル JSON の保存または Tasklog への取り込みを行います。',
+  'Read a Jooto export or public API and save portable JSON or import it directly into Tasklog.',
   '',
-  '使い方: tasklog import jooto <入力...> [オプション]',
-  '        tasklog import jooto --api (--list-projects | -p <名前> | --all-projects) [オプション]',
+  'Usage: tasklog import jooto <input...> [options]',
+  '       tasklog import jooto --api (--list-projects | -p <name> | --all-projects) [options]',
   '',
-  '入力:',
-  '  旧エクスポート CSV を 1 つ、または新エクスポート CSV（タスクの CSV と、あればコメントの CSV）。',
-  '  組織情報の ZIP、展開したフォルダ、または export.sqlite（実験的対応。実際の DB は未検証）。',
-  '  SQLite の読み取りには Node.js 22.13 以降が必要です。未対応のテーブル構成では取り込みを中止します。',
-  '  --api は環境変数 JOOTO_API_KEY で Jooto 公開 API v1 を読み取ります（一覧・事前確認・保存も通信します）。',
-  '  API の移行先キーは既定で JT_<プロジェクト ID> です。CSV の担当者を割り当てるには --user-map を指定してください。',
+  'Inputs:',
+  '  One old export CSV, or new export CSVs (the task CSV and optionally the comment CSV).',
+  '  Organization export ZIP, unpacked folder, or export.sqlite (experimental; untested on real DBs).',
+  '  Reading SQLite requires Node.js 22.13 or later. Imports stop if the table schema is unsupported.',
+  '  --api reads the Jooto public API v1 using JOOTO_API_KEY (listing, dry runs, and saving also call the API).',
+  '  Default target key for API imports is JT_<project ID>. Use --user-map to map CSV assignees.',
   '',
-  '  -p, --project <名前>          組織情報または API から取り込むプロジェクト（繰り返し可）',
-  '      --all-projects            組織情報または API の全プロジェクト（--include-archived でアーカイブ済みも含む）',
-  '      --list-projects           プロジェクトの一覧だけ表示する（Tasklog への通信なし）',
-  '      --inspect                 ZIP・フォルダ・SQLite の構成を表示する（ファイル名と README を含む。通信なし）',
-  '      --target-key <キー>       移行先キーを変える（単一プロジェクト時のみ）',
-  '      --target-name <名前>      移行先名を変える（単一プロジェクト時のみ）',
-  '      --project-key "<名前>=<キー>"  複数プロジェクト時の移行先キー（繰り返し可）',
-  '      --[no-]comments           コメントを含める（既定: 含める）',
-  '      --[no-]attachments        組織情報または API の添付ファイルを送る（既定: 送る）',
-  '      --include-viewers         閲覧者もゲストとして含める',
-  '      --allow-partial           移せない添付があっても直接の取り込みを続ける',
-  '      --timezone <IANA 名>      時刻つきの日付を読む時刻帯（既定: Asia/Tokyo）',
-  '      --closed-list "<名前>/<リスト>"  完了扱いにするリスト（繰り返し可）',
-  '      --open-list "<名前>/<リスト>"    未完了扱いにするリスト（繰り返し可）',
-  '      --user-map <JSON ファイル>  ユーザーの対応表。キーは Jooto のメールアドレスか name:<表示名>、',
-  '                                値は Tasklog のメールアドレス、ユーザー ID、または null',
-  '  -o, --out <ファイル>          JSON を保存する（- で標準出力。--push で Tasklog にも送信）',
-  '      --dry-run                 取り込まずに件数と警告を確認する（接続設定があればユーザーとキーも照会）',
-  '      --resend                  プロジェクトや添付が未作成で処理中でもないと確認した場合に再送する',
-  '      --json / -h, --help       JSON 出力 / ヘルプ表示',
+  '  -p, --project <name>          Project to import from an organization export or API (repeatable)',
+  '      --all-projects            Import all projects from an organization export or API (use --include-archived for archived)',
+  '      --list-projects           List projects only (does not contact Tasklog)',
+  '      --inspect                 Inspect the structure of a ZIP, folder, or SQLite file (includes filenames and README; offline)',
+  '      --target-key <key>        Override target project key (single project only)',
+  '      --target-name <name>      Override target project name (single project only)',
+  '      --project-key "<name>=<key>"  Target key for a project when importing multiple (repeatable)',
+  '      --[no-]comments           Include comments (default: included)',
+  '      --[no-]attachments        Upload attachments from organization export or API (default: uploaded)',
+  '      --include-viewers         Include viewers as guests',
+  '      --allow-partial           Continue direct import even if some attachments cannot be migrated',
+  '      --timezone <IANA name>    Time zone for reading dates with times (default: Asia/Tokyo)',
+  '      --closed-list "<name>/<list>"  List to treat as closed (repeatable)',
+  '      --open-list "<name>/<list>"    List to treat as open (repeatable)',
+  '      --user-map <JSON file>    User mapping table. Keys are Jooto emails or name:<display name>;',
+  '                                values are Tasklog emails, user IDs, or null',
+  '  -o, --out <file>              Save JSON (- for stdout; combine with --push to also send to Tasklog)',
+  '      --dry-run                 Show counts and warnings without importing (checks users/keys if connected)',
+  '      --resend                  Resend a project or attachment after confirming it was not created and is not in progress',
+  '      --json / -h, --help       Output JSON / show help',
   '',
-  '同じ端末で同じ入力と移行先を指定すると、取り込み済みのプロジェクトは飛ばし、添付は続きから送ります。',
-  '添付ファイルは 1 つ 25MB まで、1 プロジェクトの JSON は 48MB までです。',
+  'Re-running with the same input and target from the same machine skips imported projects and resumes remaining attachments.',
+  'Limits: 25MB per attachment, 48MB JSON per project.',
   '',
-  '例:',
+  'Examples:',
   '  tasklog import jooto tasks.csv --target-key SITE --dry-run',
   '  tasklog import jooto tasks.csv -o site.json',
   '  tasklog import jooto tasks.csv comments.csv --target-key SITE',
   '  tasklog import jooto jooto_export.zip --inspect',
-  '  tasklog import jooto export.sqlite -p "サイト改修" --dry-run',
+  '  tasklog import jooto export.sqlite -p "Site Redesign" --dry-run',
   '  tasklog import jooto --api --list-projects',
-  '  tasklog import jooto --api -p "サイト改修" --target-key SITE --dry-run',
+  '  tasklog import jooto --api -p "Site Redesign" --target-key SITE --dry-run',
 ].join('\n');
 
 const BOOL_FLAGS = new Set([
@@ -103,14 +103,14 @@ export const isDirectory = (file: string): boolean => statSync(file, { throwIfNo
 function checkWritable(out: string): void {
   const resolved = path.resolve(out);
   try {
-    if (statSync(resolved, { throwIfNoEntry: false })?.isDirectory()) throw new UsageError(`出力先にディレクトリは指定できません: ${out}`);
+    if (statSync(resolved, { throwIfNoEntry: false })?.isDirectory()) throw new UsageError(`Output path cannot be a directory: ${out}`);
     mkdirSync(path.dirname(resolved), { recursive: true });
     const probe = path.join(path.dirname(resolved), `.${path.basename(resolved)}.probe-${process.pid}-${randomBytes(8).toString('hex')}`);
     closeSync(openSync(probe, 'wx', 0o600));
     unlinkSync(probe);
   } catch (err) {
     if (err instanceof UsageError) throw err;
-    throw new UsageError(`出力先へ書き込めません: ${out}（${err instanceof Error ? err.message : String(err)}）`);
+    throw new UsageError(`Cannot write to output path: ${out} (${err instanceof Error ? err.message : String(err)})`);
   }
 }
 
@@ -141,7 +141,7 @@ export async function checkOut(out: string, parsed: Parsed): Promise<void> {
         read && target
           ? (read.dev === target.dev && read.ino === target.ino) || realpathSync(file) === place
           : placeOf(file).toLowerCase() === place.toLowerCase();
-      if (same) throw new UsageError(`出力先が入力のファイルと同じです: ${out}（${file}）。別のファイル名を指定してください`);
+      if (same) throw new UsageError(`Output path matches an input file: ${out} (${file}). Specify a different filename`);
     }
   }
 }
@@ -156,9 +156,9 @@ function readProjectKeys(pairs: readonly string[]): Map<string, string> {
     const at = pair.lastIndexOf('=');
     const key = pair.slice(at + 1).trim();
     for (const [bad, message] of [
-      [at <= 0 || at === pair.length - 1, `--project-key は "<プロジェクト名>=<キー>" の形で指定してください: ${pair}`],
-      [!/^[A-Za-z0-9_]{2,20}$/.test(key), `プロジェクトキーは英数字と _ の 2〜20 文字にしてください: ${key}`],
-      [DIGITS_ONLY.test(key), `プロジェクトキーを数字だけにはできません（英字か _ を含めてください）: ${key}`],
+      [at <= 0 || at === pair.length - 1, `--project-key must be formatted as "<project name>=<key>": ${pair}`],
+      [!/^[A-Za-z0-9_]{2,20}$/.test(key), `Project key must be 2 to 20 letters, digits, or underscores: ${key}`],
+      [DIGITS_ONLY.test(key), `Project key cannot consist of digits only (include a letter or _): ${key}`],
     ] as const)
       if (bad) throw new UsageError(message);
     keys.set(pair.slice(0, at).trim(), key);
@@ -171,32 +171,32 @@ function checkValues(parsed: Parsed, o: Omit<Options, 'userMap' | 'limits'>): vo
   const [dryRun, push] = ['dry-run', 'push'].map((name) => flagOn(parsed, name));
   const badList = [...all(parsed, 'closed-list'), ...all(parsed, 'open-list')].find((list) => !list.includes('/'));
   for (const [bad, message] of [
-    [badList !== undefined, `--closed-list と --open-list は "<プロジェクト名>/<リスト名>" の形で指定してください: ${badList}`],
-    [o.api && o.inputs.length > 0, '--api とファイルは同時に指定できません'],
-    [!o.api && o.inputs.length === 0, '取り込む CSV、ZIP、SQLite、展開したフォルダ、または --api を指定してください'],
-    [dryRun && (o.out !== undefined || push), '--dry-run は --out / --push と同時に指定できません'],
+    [badList !== undefined, `--closed-list and --open-list must be formatted as "<project name>/<list name>": ${badList}`],
+    [o.api && o.inputs.length > 0, '--api cannot be combined with file inputs'],
+    [!o.api && o.inputs.length === 0, 'Specify CSV, ZIP, SQLite, an unpacked folder, or --api'],
+    [dryRun && (o.out !== undefined || push), '--dry-run cannot be combined with --out or --push'],
     [
       parsed.flags.has('push') && !push && o.out === undefined && !dryRun,
-      '--no-push（または --push=false）を指定する場合は --out または --dry-run を指定してください',
+      'Specify --out or --dry-run when using --no-push (or --push=false)',
     ],
-    [o.out === '-' && (push || o.json), '--out -（標準出力）と --push / --json は同時に指定できません'],
-    [o.includeArchived && !o.allProjects, '--include-archived は --all-projects と一緒に指定してください'],
-    [o.allProjects && o.projects.length > 0, '-p と --all-projects は同時に指定できません'],
+    [o.out === '-' && (push || o.json), '--out - (stdout) cannot be combined with --push or --json'],
+    [o.includeArchived && !o.allProjects, '--include-archived must be used with --all-projects'],
+    [o.allProjects && o.projects.length > 0, '-p and --all-projects cannot be combined'],
     [
       o.targetKey !== undefined && !/^[A-Z0-9_]{2,20}$/.test(o.targetKey),
-      '--target-key は 2〜20 文字の英大文字・数字・アンダースコア（例: PROJ_NEW）で指定してください',
+      '--target-key must be 2 to 20 uppercase letters, digits, or underscores (e.g. PROJ_NEW)',
     ],
     [
       o.targetKey !== undefined && DIGITS_ONLY.test(o.targetKey),
-      '--target-key を数字だけにはできません（英字か _ を含めてください。例: PROJ_2026）',
+      '--target-key cannot consist of digits only (include a letter or _, e.g. PROJ_2026)',
     ],
-    [o.targetName === '', '--target-name に空の名前は指定できません'],
+    [o.targetName === '', '--target-name cannot be empty'],
     [
       (o.allProjects || o.projects.length > 1) && (o.targetKey !== undefined || o.targetName !== undefined),
-      '--target-key / --target-name は単一プロジェクト時のみ指定できます（複数のときは --project-key）',
+      '--target-key and --target-name can only be used with a single project (use --project-key for multiple)',
     ],
-    [o.targetKey !== undefined && o.mapping.projectKeys.size > 0, '--target-key と --project-key は同時に指定できません'],
-    [!isTimeZone(o.timeZone), `--timezone の時刻帯が分かりません: ${o.timeZone}（例: Asia/Tokyo、UTC）`],
+    [o.targetKey !== undefined && o.mapping.projectKeys.size > 0, '--target-key and --project-key cannot be combined'],
+    [!isTimeZone(o.timeZone), `Unknown time zone for --timezone: ${o.timeZone} (e.g. Asia/Tokyo, UTC)`],
   ] as const)
     if (bad) throw new UsageError(message);
 }

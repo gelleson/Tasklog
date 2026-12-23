@@ -70,7 +70,7 @@ export const POST = defineHandler(async (c) => {
   const { env, request } = apiContext(c);
   const { denied, user } = requireAuth(c.get('currentUser'));
   if (denied) return denied;
-  if (!diagramsEnabled(env) || user.link) return error('図は利用できません', 404);
+  if (!diagramsEnabled(env) || user.link) return error('Diagrams are not available', 404);
   const body: unknown = await request.json().catch(() => null);
   if (
     typeof body !== 'object' ||
@@ -80,7 +80,7 @@ export const POST = defineHandler(async (c) => {
     body.items.length > 50 ||
     !body.items.every(isItem)
   ) {
-    return error('図は最大50件まで指定できます', 422);
+    return error('You can specify up to 50 diagrams', 422);
   }
   // Preserve occurrences for API callers but load exact duplicates only once.
   const indices = new Map<string, number>();
@@ -122,7 +122,7 @@ export const POST = defineHandler(async (c) => {
     try {
       manifest = await readManifest(env.STORAGE, group[0]);
     } catch (err) {
-      console.warn('図の表示データを取得できません', err instanceof Error ? err.name : 'Error');
+      console.warn('Failed to fetch diagram display data', err instanceof Error ? err.name : 'Error');
       continue;
     }
     let fallback: ReturnType<typeof previousRoomPreview> | undefined;
@@ -171,7 +171,7 @@ export const POST = defineHandler(async (c) => {
           can_edit: editable(role),
         };
       } catch (err) {
-        console.warn('図の参照を取得できません', err instanceof Error ? err.name : 'Error');
+        console.warn('Failed to fetch diagram references', err instanceof Error ? err.name : 'Error');
       }
     }
   }

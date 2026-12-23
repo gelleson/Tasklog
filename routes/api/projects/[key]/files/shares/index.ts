@@ -10,8 +10,8 @@ import { requireProject } from '#server/projects.ts';
 import { attachments, fileShareLinkItems, fileShareLinks } from '#server/schema.ts';
 
 const MAX_FILES = 50;
-const ID_MSG = `共有するファイルを1〜${MAX_FILES}件選んでください`;
-const PW_MSG = 'パスワードは8〜128文字で入力してください';
+const ID_MSG = `Please select between 1 and ${MAX_FILES} files to share`;
+const PW_MSG = 'Password must be between 8 and 128 characters';
 const CreateShareBody = v.object(
   {
     attachment_ids: v.message(
@@ -45,7 +45,7 @@ export const POST = defineHandler(async (c) => {
     sql`${attachments.id} IN (SELECT value FROM json_each(${JSON.stringify(wanted)}))`
   );
   if ((await db.$count(attachments, sharedFiles)) !== wanted.length) {
-    return error('このプロジェクトの共有ファイルを選んでください。フォルダは共有できません', 400, 'INVALID_INPUT');
+    return error('Please select shared files from this Project. Folders cannot be shared.', 400, 'INVALID_INPUT');
   }
 
   const token = randomHex(24);
@@ -62,7 +62,7 @@ export const POST = defineHandler(async (c) => {
   const incomplete = and(byToken, ne(itemCount, wanted.length));
   const dropLink = rawBatchItem(env.DB, db.delete(fileShareLinks).where(incomplete).returning({ id: fileShareLinks.id }));
   const [created, , dropped] = await env.DB.batch([insertLink.statement, insertItems.statement, dropLink.statement]);
-  if (dropLink.rows(dropped).length) return error('選んだファイルの一部またはすべてが削除されています', 409, 'CONFLICT');
+  if (dropLink.rows(dropped).length) return error('Some or all of the selected files have been deleted', 409, 'CONFLICT');
   const [link] = await listFileShares(env.DB, project.id, insertLink.rows(created)[0].id);
   const sharePath = `#/share/files/${token}`;
   return json({ link, token, share_path: sharePath, share_url: `${url.origin}/${sharePath}` }, 201);

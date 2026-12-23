@@ -39,12 +39,12 @@ export function formatOf(name: string): DiagramFormat {
   if (/\.(?:drawio|xml)$/i.test(name)) return 'drawio';
   if (/\.(?:mmd|mermaid)$/i.test(name)) return 'mermaid';
   if (/\.json$/i.test(name)) return 'scene';
-  throw new Error('対応形式は .drawio、.xml、.mmd、.mermaid、.json です');
+  throw new Error('Supported formats are .drawio, .xml, .mmd, .mermaid, and .json');
 }
 
 export function checkSize(format: DiagramFormat, size: number) {
-  if (!size) throw new Error('ファイルが空です');
-  if (format === 'drawio' && size > DRAWIO_LIMIT) throw new Error('draw.io のファイルは 10 MiB までです');
-  if (format === 'mermaid' && size > MERMAID_LIMIT) throw new Error('Mermaid のファイルが大きすぎます');
-  if (size > MAX_SCENE_BYTES) throw new Error('標準図のファイルは 16 MiB までです');
+  if (!size) throw new Error('File is empty');
+  if (format === 'drawio' && size > DRAWIO_LIMIT) throw new Error('draw.io files must be 10 MiB or smaller');
+  if (format === 'mermaid' && size > MERMAID_LIMIT) throw new Error('Mermaid file is too large');
+  if (size > MAX_SCENE_BYTES) throw new Error('Standard diagram files must be 16 MiB or smaller');
 }

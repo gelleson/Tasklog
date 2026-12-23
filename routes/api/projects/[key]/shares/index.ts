@@ -25,10 +25,10 @@ export const POST = defineHandler(async (c) => {
   // A body that is not a JSON object would lose the password it was sent with.
   const body = await request.json<RequestBody | null>().catch(() => null);
   if (typeof body !== 'object' || body === null || Array.isArray(body))
-    return error('JSONオブジェクトを送ってください', 400, 'INVALID_INPUT');
+    return error('Please send a JSON object', 400, 'INVALID_INPUT');
   const { password } = body;
   if (password !== undefined && (typeof password !== 'string' || password.length < 8 || password.length > 128)) {
-    return error('パスワードは8〜128文字で入力してください', 400, 'INVALID_INPUT');
+    return error('Password must be between 8 and 128 characters', 400, 'INVALID_INPUT');
   }
   const passwordHash = password === undefined ? null : await hashPassword(password);
   const token = randomHex(24);

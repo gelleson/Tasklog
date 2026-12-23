@@ -76,57 +76,57 @@ async function renderAuthScreen(initialNotice = '') {
             <h1>Tasklog</h1>
           </div>
           <div class="auth-tabs">
-            <button type="button" class="auth-tab ${mode === 'login' ? 'active' : ''}" id="tab-login">ログイン</button>
-            ${canRegister ? `<button type="button" class="auth-tab ${mode === 'register' ? 'active' : ''}" id="tab-register">新規登録</button>` : ''}
+            <button type="button" class="auth-tab ${mode === 'login' ? 'active' : ''}" id="tab-login">Sign In</button>
+            ${canRegister ? `<button type="button" class="auth-tab ${mode === 'register' ? 'active' : ''}" id="tab-register">Sign Up</button>` : ''}
           </div>
           ${notice ? `<div class="auth-notice" role="status">${esc(notice)}</div>` : ''}
           ${
             ssoFirst
               ? `<a href="/api/auth/sso/login" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">
-                  ${ICONS.shield} ${esc(state.ssoProviderName || 'SSO')} でログイン
+                  ${ICONS.shield} Sign in with ${esc(state.ssoProviderName || 'SSO')}
                 </a>
-                <p class="text-xs text-muted auth-sso-note">組織の設定により、SSO でログインしてください。パスワードでのログインは管理者だけが使えます。</p>`
+                <p class="text-xs text-muted auth-sso-note">Your organization requires signing in with SSO. Password sign-in is available only to admins.</p>`
               : ''
           }
           <form id="auth-form">
             ${
               mode === 'register'
                 ? `<div class="form-group">
-                    <label class="form-label">氏名 *</label>
-                    <input class="form-control" name="name" required autocomplete="name" placeholder="山田 太郎" />
+                    <label class="form-label">Full Name *</label>
+                    <input class="form-control" name="name" required autocomplete="name" placeholder="Jane Doe" />
                   </div>`
                 : ''
             }
             <div class="form-group">
-              <label class="form-label">メールアドレス${mode === 'login' ? ' または ユーザーID' : ' *'}</label>
+              <label class="form-label">Email address${mode === 'login' ? ' or User ID' : ' *'}</label>
               <input class="form-control" name="email" required autocomplete="username" placeholder="you@example.com" />
             </div>
             <div class="form-group">
-              <label class="form-label">パスワード *</label>
+              <label class="form-label">Password *</label>
               ${
                 mode === 'login'
                   ? '<input class="form-control" name="password" type="password" required autocomplete="current-password" />'
-                  : `<input class="form-control" name="password" type="password" required minlength="${passwordMinLength}" autocomplete="new-password" placeholder="${passwordMinLength}文字以上" />`
+                  : `<input class="form-control" name="password" type="password" required minlength="${passwordMinLength}" autocomplete="new-password" placeholder="At least ${passwordMinLength} characters" />`
               }
             </div>
             ${
               mode === 'register' && setupTokenRequired
                 ? `<div class="form-group">
-                    <label class="form-label" for="setup-token">セットアップトークン *</label>
+                    <label class="form-label" for="setup-token">Setup Token *</label>
                     <input class="form-control" id="setup-token" name="setup_token" type="password" required autocomplete="off" />
                   </div>`
                 : ''
             }
             <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">
-              ${mode === 'login' ? 'ログイン' : state.needsSetup ? '初期管理者アカウントを作成' : 'アカウントを作成'}
+              ${mode === 'login' ? 'Sign In' : state.needsSetup ? 'Create Initial Admin Account' : 'Create Account'}
             </button>
           </form>
-          ${mode === 'login' && !state.needsSetup && passwordResetByMail ? '<div class="auth-links"><button type="button" class="auth-link-button" id="forgot-password">パスワードをお忘れですか？</button></div>' : ''}
+          ${mode === 'login' && !state.needsSetup && passwordResetByMail ? '<div class="auth-links"><button type="button" class="auth-link-button" id="forgot-password">Forgot password?</button></div>' : ''}
           ${
             state.ssoEnabled && mode === 'login' && !ssoFirst
               ? `<div style="margin-top:12px;">
                   <a href="/api/auth/sso/login" class="btn" style="width:100%;height:36px;">
-                    ${ICONS.shield} ${esc(state.ssoProviderName || 'SSO')} でログイン
+                    ${ICONS.shield} Sign in with ${esc(state.ssoProviderName || 'SSO')}
                   </a>
                 </div>`
               : ''
@@ -134,7 +134,7 @@ async function renderAuthScreen(initialNotice = '') {
           ${
             state.needsSetup
               ? `<div class="auth-hint">
-                  初回セットアップ: 最初に作成されたアカウントに管理者権限が付与されます。${setupTokenRequired ? 'デプロイ時に発行または指定した SETUP_TOKEN を入力してください。' : ''}
+                  Initial setup: the first account created is granted admin privileges.${setupTokenRequired ? ' Enter the SETUP_TOKEN generated or configured during deployment.' : ''}
                 </div>`
               : ''
           }
@@ -188,24 +188,24 @@ function renderMfaChallengeScreen(mfaToken: string) {
       <div class="auth-page">
         <div class="auth-card">
           ${AUTH_BRAND}
-          <h2 class="auth-heading">2段階認証</h2>
+          <h2 class="auth-heading">Two-Factor Authentication (2FA)</h2>
           <p class="text-sm" style="margin:0 0 14px;">
-            ${useRecoveryCode ? '保管しているリカバリーコードを1つ入力してください。' : '認証アプリに表示されている6桁の確認コードを入力してください。'}
+            ${useRecoveryCode ? 'Enter one of your saved recovery codes.' : 'Enter the 6-digit verification code from your authenticator app.'}
           </p>
           <form id="mfa-login-form">
             <div class="form-group">
-              <label class="form-label" for="mfa-login-code">${useRecoveryCode ? 'リカバリーコード' : '確認コード'}</label>
+              <label class="form-label" for="mfa-login-code">${useRecoveryCode ? 'Recovery code' : 'Verification code'}</label>
               ${
                 useRecoveryCode
                   ? '<input class="form-control" id="mfa-login-code" name="code" required autocomplete="off" placeholder="xxxxx-xxxxx" />'
                   : '<input class="form-control mfa-code-input" id="mfa-login-code" name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" />'
               }
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">ログイン</button>
+            <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">Sign In</button>
           </form>
           <div class="auth-links">
-            <button type="button" class="auth-link-button" id="mfa-toggle-recovery">${useRecoveryCode ? '確認コードを使う' : 'リカバリーコードを使う'}</button>
-            <button type="button" class="auth-link-button" id="mfa-back">ログイン画面に戻る</button>
+            <button type="button" class="auth-link-button" id="mfa-toggle-recovery">${useRecoveryCode ? 'Use verification code' : 'Use recovery code'}</button>
+            <button type="button" class="auth-link-button" id="mfa-back">Back to sign in</button>
           </div>
         </div>
       </div>
@@ -242,18 +242,18 @@ function renderForgotPasswordScreen() {
     <div class="auth-page">
       <div class="auth-card">
         ${AUTH_BRAND}
-        <h2 class="auth-heading">パスワードの再設定</h2>
+        <h2 class="auth-heading">Reset Password</h2>
         <div id="forgot-body">
-          <p class="text-sm" style="margin:0 0 14px;">登録しているメールアドレスを入力してください。パスワードを再設定するためのリンクをお送りします。</p>
+          <p class="text-sm" style="margin:0 0 14px;">Enter your registered email address and we will send you a link to reset your password.</p>
           <form id="forgot-form">
             <div class="form-group">
-              <label class="form-label" for="forgot-email">メールアドレス</label>
+              <label class="form-label" for="forgot-email">Email address</label>
               <input class="form-control" id="forgot-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">再設定用のリンクを送信</button>
+            <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">Send reset link</button>
           </form>
         </div>
-        <div class="auth-links"><button type="button" class="auth-link-button" id="forgot-back">ログイン画面に戻る</button></div>
+        <div class="auth-links"><button type="button" class="auth-link-button" id="forgot-back">Back to sign in</button></div>
       </div>
     </div>
   `;
@@ -277,19 +277,19 @@ function renderResetPasswordScreen() {
     <div class="auth-page">
       <div class="auth-card">
         ${AUTH_BRAND}
-        <h2 class="auth-heading">新しいパスワードの設定</h2>
+        <h2 class="auth-heading">Set New Password</h2>
         <form id="reset-form">
           <div class="form-group">
-            <label class="form-label" for="reset-password">新しいパスワード *</label>
-            <input class="form-control" id="reset-password" name="password" type="password" required minlength="${passwordMinLength}" autocomplete="new-password" placeholder="${passwordMinLength}文字以上" />
+            <label class="form-label" for="reset-password">New password *</label>
+            <input class="form-control" id="reset-password" name="password" type="password" required minlength="${passwordMinLength}" autocomplete="new-password" placeholder="At least ${passwordMinLength} characters" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="reset-password-confirm">新しいパスワード（確認） *</label>
+            <label class="form-label" for="reset-password-confirm">Confirm new password *</label>
             <input class="form-control" id="reset-password-confirm" name="password_confirm" type="password" required minlength="${passwordMinLength}" autocomplete="new-password" />
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">パスワードを設定</button>
+          <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">Set password</button>
         </form>
-        <div class="auth-links"><button type="button" class="auth-link-button" id="reset-back">ログイン画面に戻る</button></div>
+        <div class="auth-links"><button type="button" class="auth-link-button" id="reset-back">Back to sign in</button></div>
       </div>
     </div>
   `;
@@ -305,12 +305,12 @@ function renderResetPasswordScreen() {
   form.onsubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     if (form.password.value !== form.password_confirm.value) {
-      toast('パスワードが確認欄と一致しません', 'error');
+      toast('Passwords do not match', 'error');
       return;
     }
     try {
       await api('/api/auth/password-reset/confirm', { method: 'POST', body: { token, password: form.password.value } });
-      leave('パスワードを再設定しました。新しいパスワードでログインしてください。');
+      leave('Your password has been reset. Please sign in with your new password.');
     } catch (err) {
       toast((err as ApiError).message, 'error');
     }
@@ -344,12 +344,12 @@ async function renderForcedMfaSetup() {
     <div class="auth-page">
       <div class="auth-card auth-card-wide">
         ${AUTH_BRAND}
-        <h2 class="auth-heading">2段階認証の設定</h2>
-        <div class="auth-notice" role="status">組織の設定により、2段階認証の設定が必要です。設定が終わると Tasklog を使えるようになります。</div>
+        <h2 class="auth-heading">Set Up Two-Factor Authentication (2FA)</h2>
+        <div class="auth-notice" role="status">Your organization requires two-factor authentication (2FA). Complete setup to start using Tasklog.</div>
         <div id="forced-mfa-enrolment"></div>
         <div class="auth-links">
-          <span class="text-xs text-muted">${esc(state.user?.name || '')}（${esc(state.user?.email || '')}）</span>
-          <button type="button" class="auth-link-button" id="forced-mfa-logout">ログアウト</button>
+          <span class="text-xs text-muted">${esc(state.user?.name || '')} (${esc(state.user?.email || '')})</span>
+          <button type="button" class="auth-link-button" id="forced-mfa-logout">Sign out</button>
         </div>
       </div>
     </div>
@@ -376,16 +376,16 @@ async function renderInviteScreen() {
     <div class="auth-page">
       <div class="auth-card">
         ${AUTH_BRAND}
-        <h2 style="font-size:16px;margin:0 0 10px;">Tasklogに参加</h2>
+        <h2 style="font-size:16px;margin:0 0 10px;">Join Tasklog</h2>
         ${
           invitee
-            ? `<p class="text-sm" style="margin:0 0 16px;">${esc(invitee.name)}（${esc(invitee.email)}）として参加します。ログイン用のパスワードを決めてください。</p>
+            ? `<p class="text-sm" style="margin:0 0 16px;">You are joining as ${esc(invitee.name)} (${esc(invitee.email)}). Please set a password to sign in.</p>
               <form id="invite-form">
                 <div class="form-group">
-                  <label class="form-label">パスワード *</label>
-                  <input class="form-control" name="password" type="password" required minlength="${passwordMinLength}" autocomplete="new-password" placeholder="${passwordMinLength}文字以上" />
+                  <label class="form-label">Password *</label>
+                  <input class="form-control" name="password" type="password" required minlength="${passwordMinLength}" autocomplete="new-password" placeholder="At least ${passwordMinLength} characters" />
                 </div>
-                <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">パスワードを設定して参加</button>
+                <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">Set password and join</button>
               </form>`
             : `<div class="auth-notice" role="alert">${esc(problem)}</div>`
         }
@@ -427,7 +427,7 @@ function dropdownBoxSearch(inputId: string, placeholder: string): string {
     <div class="dropdown-box-search">
       ${icon('search', 16)}
       <input type="search" id="${inputId}" placeholder="${esc(placeholder)}" autocomplete="off" />
-      <button type="button" class="dropdown-box-search-reset" aria-label="リセット">${icon('close', 14)}</button>
+      <button type="button" class="dropdown-box-search-reset" aria-label="Reset">${icon('close', 14)}</button>
     </div>`;
 }
 
@@ -455,8 +455,8 @@ function bindDropdownBoxList(
       ? `<ul class="dropdown-box-list">${items.slice(page * perPage, (page + 1) * perPage).join('')}</ul>${
           items.length > perPage
             ? `<div class="dropdown-box-pager">
-                <button type="button" data-page="-1" ${page === 0 ? 'disabled' : ''}>${ICONS.chevronLeft}前へ</button>
-                <button type="button" data-page="1" ${page === last ? 'disabled' : ''}>次へ${ICONS.chevronRight}</button>
+                <button type="button" data-page="-1" ${page === 0 ? 'disabled' : ''}>${ICONS.chevronLeft}Prev</button>
+                <button type="button" data-page="1" ${page === last ? 'disabled' : ''}>Next${ICONS.chevronRight}</button>
               </div>`
             : ''
         }`
@@ -487,28 +487,28 @@ function bindDropdownBoxList(
 
 function openHelpShortcutsModal() {
   openModal(
-    'ショートカットキー & ヘルプ',
+    'Keyboard Shortcuts & Help',
     `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
         <div>
-          <h3 style="margin:0 0 8px;font-size:13px;">キーボードショートカット</h3>
+          <h3 style="margin:0 0 8px;font-size:13px;">Keyboard Shortcuts</h3>
           <table class="data-table">
             <tbody>
-              <tr><td><code>${esc(commandShortcutLabel())}</code></td><td>クイック検索パレットを開く</td></tr>
-              <tr><td><code>/</code></td><td>全体からキーワード検索</td></tr>
-              <tr><td><code>p</code></td><td>プロジェクト一覧を開く</td></tr>
-              <tr><td><code>c</code></td><td>現在のプロジェクトに課題を追加</td></tr>
-              <tr><td><code>?</code></td><td>このヘルプを表示</td></tr>
+              <tr><td><code>${esc(commandShortcutLabel())}</code></td><td>Open quick search palette</td></tr>
+              <tr><td><code>/</code></td><td>Search everywhere</td></tr>
+              <tr><td><code>p</code></td><td>Open projects list</td></tr>
+              <tr><td><code>c</code></td><td>Add issue to current project</td></tr>
+              <tr><td><code>?</code></td><td>Show this help</td></tr>
             </tbody>
           </table>
         </div>
         <div>
-          <h3 style="margin:0 0 8px;font-size:13px;">記法・GitHub連携</h3>
+          <h3 style="margin:0 0 8px;font-size:13px;">Formatting & GitHub Integration</h3>
           <ul style="margin:0;padding-left:18px;font-size:12px;line-height:1.8;">
-            <li><code>@ユーザーID</code> で通知メンション</li>
-            <li><code>TASK-12</code> で課題へ自動リンク</li>
-            <li>GitHubコミット/PRに <code>fixes TASK-12</code> で自動完了</li>
-            <li>プロジェクトJSONの入出力と課題CSVの取り込みは「プロジェクト設定 → インポート・エクスポート」から実行できます（課題CSVの出力は課題一覧・課題検索から）</li>
+            <li><code>@user_id</code> to mention and notify a member</li>
+            <li><code>TASK-12</code> to auto-link to an issue</li>
+            <li><code>fixes TASK-12</code> in a GitHub commit or PR to auto-close</li>
+            <li>Project JSON import/export and issue CSV import are available in Project Settings → Import / Export (CSV export is available from the issue list and Search Issues).</li>
           </ul>
         </div>
       </div>
@@ -529,37 +529,37 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
 
   const sidebarItems = proj
     ? [
-        { id: 'home', label: 'ホーム', icon: ICONS.home, href: `/projects/${proj.project_key}` },
-        { id: 'add', label: '課題の追加', icon: ICONS.plus, href: `/projects/${proj.project_key}/add`, needs: 'member' },
-        { id: 'issues', label: '課題', icon: ICONS.issues, href: `/projects/${proj.project_key}/issues` },
-        { id: 'board', label: 'ボード', icon: ICONS.board, href: `/projects/${proj.project_key}/board` },
+        { id: 'home', label: 'Home', icon: ICONS.home, href: `/projects/${proj.project_key}` },
+        { id: 'add', label: 'Add Issue', icon: ICONS.plus, href: `/projects/${proj.project_key}/add`, needs: 'member' },
+        { id: 'issues', label: 'Issues', icon: ICONS.issues, href: `/projects/${proj.project_key}/issues` },
+        { id: 'board', label: 'Board', icon: ICONS.board, href: `/projects/${proj.project_key}/board` },
         ...(proj.chart_enabled !== 0
-          ? [{ id: 'gantt', label: 'ガントチャート', icon: ICONS.gantt, href: `/projects/${proj.project_key}/gantt` }]
+          ? [{ id: 'gantt', label: 'Gantt Chart', icon: ICONS.gantt, href: `/projects/${proj.project_key}/gantt` }]
           : []),
         ...(diagramsEnabled && !state.user?.link
-          ? [{ id: 'diagrams', label: '作図ボード', icon: ICONS.diagram, href: `/projects/${proj.project_key}/diagrams` }]
+          ? [{ id: 'diagrams', label: 'Diagrams', icon: ICONS.diagram, href: `/projects/${proj.project_key}/diagrams` }]
           : []),
-        { id: 'docs', label: 'ドキュメント', icon: ICONS.docs, href: `/projects/${proj.project_key}/docs` },
+        { id: 'docs', label: 'Documents', icon: ICONS.docs, href: `/projects/${proj.project_key}/docs` },
         ...(proj.wiki_enabled !== 0 ? [{ id: 'wiki', label: 'Wiki', icon: ICONS.wiki, href: `/projects/${proj.project_key}/wiki` }] : []),
         ...(proj.files_enabled !== 0
-          ? [{ id: 'files', label: 'ファイル', icon: ICONS.files, href: `/projects/${proj.project_key}/files` }]
+          ? [{ id: 'files', label: 'Files', icon: ICONS.files, href: `/projects/${proj.project_key}/files` }]
           : []),
         ...(!state.user?.link && state.user?.role !== 'guest' && proj.my_role !== 'guest'
-          ? [{ id: 'releases', label: 'リリース', icon: ICONS.package, href: `/projects/${proj.project_key}/releases` }]
+          ? [{ id: 'releases', label: 'Releases', icon: ICONS.package, href: `/projects/${proj.project_key}/releases` }]
           : []),
         ...(proj.git_enabled !== 0 ? [{ id: 'git', label: 'Git', icon: ICONS.git, href: `/projects/${proj.project_key}/git` }] : []),
         ...(canManageProject(proj)
-          ? [{ id: 'settings', label: 'プロジェクト設定', icon: ICONS.settings, href: `/projects/${proj.project_key}/settings` }]
+          ? [{ id: 'settings', label: 'Project Settings', icon: ICONS.settings, href: `/projects/${proj.project_key}/settings` }]
           : []),
       ]
     : [];
 
-  const searchLabel = state.user?.link ? '課題を検索' : '全体からキーワード検索';
+  const searchLabel = state.user?.link ? 'Search issues' : 'Search everything';
   const members = projectMeta?.members || [];
   const memberAvatarsHtml =
     activeSidebar === 'home' && proj
       ? `
-        <div class="avatar-stack" title="参加メンバー (${members.length}名)">
+        <div class="avatar-stack" title="Members (${members.length})">
           ${members
             .slice(0, 5)
             .map((m: ApiData) => avatarHtml(m.name, m.avatar_color, 'avatar-sm'))
@@ -568,7 +568,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
         </div>
         ${
           canManageProject(proj)
-            ? `<a href="/projects/${esc(proj.project_key)}/settings?tab=members" data-nav="/projects/${esc(proj.project_key)}/settings?tab=members" class="btn btn-dark btn-sm" data-needs="member">ユーザーを招待する</a>`
+            ? `<a href="/projects/${esc(proj.project_key)}/settings?tab=members" data-nav="/projects/${esc(proj.project_key)}/settings?tab=members" class="btn btn-dark btn-sm" data-needs="member">Invite users</a>`
             : ''
         }
       `
@@ -578,55 +578,55 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
     <div class="app-shell" data-project-theme="${esc(projectTheme)}">
       <header class="topbar">
         <div class="topbar-left">
-          <a href="/" data-nav="/" class="space-logo-btn" title="${esc(state.space?.space_name || 'Tasklog')} ダッシュボード">
+          <a href="/" data-nav="/" class="space-logo-btn" title="${esc(state.space?.space_name || 'Tasklog')} Dashboard">
             <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor" /><path d="M8 7h16v4.5h-5.75V25h-4.5V11.5H8z" fill="#fff" /></svg>
           </a>
-          ${!state.user?.link ? `<button type="button" class="icon-btn" id="compact-nav-toggle" aria-expanded="false" aria-label="ナビゲーションを開閉">${ICONS.menu}</button>` : ''}
-          <a href="/" data-nav="/" class="topbar-nav-item ${location.pathname === '/' ? 'active' : ''}">ダッシュボード</a>
-          <div style="position:relative;"><button type="button" class="topbar-nav-item" id="nav-projects-btn">プロジェクト</button></div>
-          ${diagramsEnabled && !state.user?.link ? `<a href="/diagrams" data-nav="/diagrams" class="topbar-nav-item nav-diagrams" ${/^\/(?:projects\/[^/]+\/)?diagrams(?:\/|$)/.test(location.pathname) ? 'aria-current="page"' : ''}>${ICONS.diagram}作図ボード</a>` : ''}
-          <div style="position:relative;"><button type="button" class="topbar-nav-item" id="nav-recent-btn">最近見た項目</button></div>
-          <div style="position:relative;"><button type="button" class="topbar-nav-item" id="nav-filters-btn">フィルタ</button></div>
-          <div style="position:relative;"><button type="button" class="topbar-plus-btn" id="nav-quick-add" title="課題・プロジェクトを追加" aria-label="クイック追加">${ICONS.plus}</button></div>
+          ${!state.user?.link ? `<button type="button" class="icon-btn" id="compact-nav-toggle" aria-expanded="false" aria-label="Toggle navigation">${ICONS.menu}</button>` : ''}
+          <a href="/" data-nav="/" class="topbar-nav-item ${location.pathname === '/' ? 'active' : ''}">Dashboard</a>
+          <div style="position:relative;"><button type="button" class="topbar-nav-item" id="nav-projects-btn">Projects</button></div>
+          ${diagramsEnabled && !state.user?.link ? `<a href="/diagrams" data-nav="/diagrams" class="topbar-nav-item nav-diagrams" ${/^\/(?:projects\/[^/]+\/)?diagrams(?:\/|$)/.test(location.pathname) ? 'aria-current="page"' : ''}>${ICONS.diagram}Diagrams</a>` : ''}
+          <div style="position:relative;"><button type="button" class="topbar-nav-item" id="nav-recent-btn">Recently Viewed</button></div>
+          <div style="position:relative;"><button type="button" class="topbar-nav-item" id="nav-filters-btn">Filters</button></div>
+          <div style="position:relative;"><button type="button" class="topbar-plus-btn" id="nav-quick-add" title="Add issue or project" aria-label="Quick add">${ICONS.plus}</button></div>
         </div>
 
         <div class="topbar-right">
-          <button type="button" class="cmd-palette-trigger" id="nav-cmd-palette-btn" title="クイック検索 (${esc(commandShortcutLabel())})" aria-label="クイック検索">
+          <button type="button" class="cmd-palette-trigger" id="nav-cmd-palette-btn" title="Quick search (${esc(commandShortcutLabel())})" aria-label="Quick search">
             ${ICONS.search}
             <kbd class="cmd-palette-kbd">${esc(commandShortcutLabel())}</kbd>
           </button>
           <form class="global-search" id="global-search-form">
             <span class="search-icon">${ICONS.search}</span>
-            <input id="global-search-input" placeholder="${searchLabel}" aria-label="${state.user?.link ? 'このプロジェクトの課題を検索' : searchLabel}" />
-            <button type="button" class="global-search-ai-btn" id="nav-ai-btn" title="AIアシスタントを開く" aria-label="AIアシスタント">${ICONS.sparkle}</button>
+            <input id="global-search-input" placeholder="${searchLabel}" aria-label="${state.user?.link ? 'Search issues in this project' : searchLabel}" />
+            <button type="button" class="global-search-ai-btn" id="nav-ai-btn" title="Open AI Assistant" aria-label="AI Assistant">${ICONS.sparkle}</button>
           </form>
-          ${state.user?.link ? '<button type="button" class="btn btn-sm" id="link-exit-btn">共有を終了</button>' : ''}
+          ${state.user?.link ? '<button type="button" class="btn btn-sm" id="link-exit-btn">Exit share</button>' : ''}
           <div style="position:relative;">
-            <button type="button" class="icon-btn" id="nav-more-btn" title="スペースメニュー" aria-label="スペースメニュー">${ICONS.dots}</button>
+            <button type="button" class="icon-btn" id="nav-more-btn" title="Space menu" aria-label="Space menu">${ICONS.dots}</button>
           </div>
           <div style="position:relative;">
-            <button type="button" class="icon-btn" id="nav-watch-btn" title="ウォッチリスト" aria-label="ウォッチリスト">${ICONS.eye}</button>
+            <button type="button" class="icon-btn" id="nav-watch-btn" title="Watchlist" aria-label="Watchlist">${ICONS.eye}</button>
           </div>
           <div class="notification-switch">
-            <button type="button" class="icon-btn" id="nav-notif-btn" title="お知らせを一覧で見る" aria-label="お知らせ" aria-expanded="false">
+            <button type="button" class="icon-btn" id="nav-notif-btn" title="View notifications as list" aria-label="Notifications" aria-expanded="false">
               ${ICONS.bell}
               ${state.unreadNotifications > 0 ? `<span class="badge-dot">${state.unreadNotifications}</span>` : ''}
             </button>
-            <button type="button" class="icon-btn" id="nav-card-btn" title="お知らせをカードで見る" aria-label="お知らせをカードで見る" aria-expanded="false">${icon('cards', 18)}</button>
+            <button type="button" class="icon-btn" id="nav-card-btn" title="View notifications as cards" aria-label="View notifications as cards" aria-expanded="false">${icon('cards', 18)}</button>
           </div>
-          <button type="button" class="icon-btn" id="nav-help-btn" title="ヘルプ・ショートカット" aria-label="ヘルプ">${ICONS.help}</button>
+          <button type="button" class="icon-btn" id="nav-help-btn" title="Help & shortcuts" aria-label="Help">${ICONS.help}</button>
           <div style="position:relative;">
             <button type="button" class="user-menu-btn" id="nav-user-btn" title="${esc(state.user?.name || '')}">
               ${avatarHtml(state.user?.name, state.user?.avatar_color, 'avatar-sm')}
               <span style="font-size:10px;">▾</span>
             </button>
           </div>
-          <a href="/space-settings" data-nav="/space-settings" class="space-pill-btn" title="スペース設定">
+          <a href="/space-settings" data-nav="/space-settings" class="space-pill-btn" title="Space Settings">
             ${ICONS.building}
             <span>${esc(state.space?.space_name || 'Tasklog')}</span>
           </a>
           <div style="position:relative;">
-            <button type="button" class="icon-btn" id="nav-apps-btn" title="アプリ・管理メニュー" aria-label="アプリ切替">${ICONS.grid}</button>
+            <button type="button" class="icon-btn" id="nav-apps-btn" title="Apps & admin menu" aria-label="App switcher">${ICONS.grid}</button>
           </div>
         </div>
       </header>
@@ -637,9 +637,9 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
             ? `
           <aside class="project-sidebar ${state.sidebarCollapsed ? 'collapsed' : ''}" id="project-sidebar">
             <div class="sidebar-toggle-row">
-              <button type="button" class="sidebar-toggle-btn" id="sidebar-collapse-btn" title="メニューを開閉" aria-label="メニューを開閉">${ICONS.menu}</button>
+              <button type="button" class="sidebar-toggle-btn" id="sidebar-collapse-btn" title="Toggle menu" aria-label="Toggle menu">${ICONS.menu}</button>
             </div>
-            <nav class="sidebar-nav" aria-label="プロジェクトナビゲーション">
+            <nav class="sidebar-nav" aria-label="Project navigation">
               ${sidebarItems
                 .map(
                   (it) => `
@@ -652,9 +652,9 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
                 .join('')}
             </nav>
             <div class="sidebar-footer">
-              <button type="button" class="sidebar-ai-pill" id="sidebar-ai-btn" title="AIで作業を効率化">
+              <button type="button" class="sidebar-ai-pill" id="sidebar-ai-btn" title="Work smarter with AI">
                 ${ICONS.sparkle}
-                <span>AIで作業を効率化</span>
+                <span>Work smarter with AI</span>
               </button>
               <div id="sidebar-version" class="sidebar-version" aria-live="polite"></div>
             </div>
@@ -675,9 +675,9 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
               <div class="subheader-right" id="subheader-right">
                 ${memberAvatarsHtml}
                 <form class="subheader-quick-search" id="proj-quick-search-form" style="display:none;">
-                  <input id="proj-quick-search-input" placeholder="このプロジェクトの課題を検索..." />
+                  <input id="proj-quick-search-input" placeholder="Search issues in this project..." />
                 </form>
-                <button type="button" class="btn-circle" id="proj-quick-search-toggle" aria-expanded="false" title="プロジェクト内を検索" aria-label="プロジェクト内を検索">${ICONS.search}</button>
+                <button type="button" class="btn-circle" id="proj-quick-search-toggle" aria-expanded="false" title="Search within project" aria-label="Search within project">${ICONS.search}</button>
               </div>
             </div>
           `
@@ -686,16 +686,16 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
             <div class="space-subheader">
               <div class="space-subnav">
                 <span class="space-subnav-title">${esc(state.space?.space_name || 'Tasklog')}</span>
-                <a href="/space-settings?tab=users" data-nav="/space-settings?tab=users" class="${spaceSubnav === 'members' ? 'active' : ''}">メンバー</a>
-                <a href="/search" data-nav="/search" class="${spaceSubnav === 'search' ? 'active' : ''}">課題の検索</a>
-                <a href="/gantt" data-nav="/gantt" class="${spaceSubnav === 'gantt' ? 'active' : ''}">ガントチャート</a>
+                <a href="/space-settings?tab=users" data-nav="/space-settings?tab=users" class="${spaceSubnav === 'members' ? 'active' : ''}">Members</a>
+                <a href="/search" data-nav="/search" class="${spaceSubnav === 'search' ? 'active' : ''}">Search Issues</a>
+                <a href="/gantt" data-nav="/gantt" class="${spaceSubnav === 'gantt' ? 'active' : ''}">Gantt Chart</a>
                 ${
                   isSpaceAdmin()
-                    ? `<a href="/org" data-nav="/org" class="${spaceSubnav === 'org' ? 'active' : ''}">組織管理${state.pendingUsers ? ` <span class="nav-count-badge">${state.pendingUsers}</span>` : ''}</a>`
+                    ? `<a href="/org" data-nav="/org" class="${spaceSubnav === 'org' ? 'active' : ''}">Organization${state.pendingUsers ? ` <span class="nav-count-badge">${state.pendingUsers}</span>` : ''}</a>`
                     : ''
                 }
               </div>
-              ${isSpaceAdmin() ? `<a href="/space-settings" data-nav="/space-settings" class="btn-circle" title="スペース設定">${ICONS.settings}</a>` : ''}
+              ${isSpaceAdmin() ? `<a href="/space-settings" data-nav="/space-settings" class="btn-circle" title="Space Settings">${ICONS.settings}</a>` : ''}
             </div>
           `
                 : ''
@@ -773,7 +773,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
     if (q) navigate(issueSearchHref(q));
   };
 
-  // Dropdown: プロジェクト: search, six projects a page, each with its quick links and settings gear
+  // Dropdown: Projects: search, six projects a page, each with its quick links and settings gear
   appEl.querySelector<HTMLElement>('#nav-projects-btn')!.onclick = async (e: MouseEvent) => {
     e.stopPropagation();
     const anchor = (e.currentTarget as HTMLElement).parentElement!;
@@ -781,7 +781,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       closeDropdowns();
       return;
     }
-    mountDropdown('projects', anchor, '<div class="dropdown-empty">読み込み中...</div>').classList.add('dropdown-box');
+    mountDropdown('projects', anchor, '<div class="dropdown-empty">Loading...</div>').classList.add('dropdown-box');
     try {
       const res = await api('/api/projects');
       state.projects = res.projects || [];
@@ -790,14 +790,14 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
         anchor,
         `
         <div class="dropdown-box-header">
-          <span class="dropdown-box-title">プロジェクト</span>
-          <nav class="dropdown-box-header-nav" aria-label="プロジェクト横断">
-            <span class="dropdown-box-header-nav-label">プロジェクト横断：</span>
-            <a href="/search" data-nav="/search">課題の検索</a>
-            <a href="/gantt" data-nav="/gantt">ガントチャート</a>
+          <span class="dropdown-box-title">Projects</span>
+          <nav class="dropdown-box-header-nav" aria-label="Cross-project">
+            <span class="dropdown-box-header-nav-label">Cross-project:</span>
+            <a href="/search" data-nav="/search">Search Issues</a>
+            <a href="/gantt" data-nav="/gantt">Gantt Chart</a>
           </nav>
         </div>
-        ${dropdownBoxSearch('dd-proj-search', 'プロジェクトを検索')}
+        ${dropdownBoxSearch('dd-proj-search', 'Search projects')}
         <div id="dd-proj-list"></div>
       `
       );
@@ -805,13 +805,13 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       const projectLinks = (p: ApiData) => {
         const base = `/projects/${esc(p.project_key)}`;
         const links: [string, string][] = [
-          ['課題の追加', `${base}/add`],
-          ['課題', `${base}/issues`],
-          ['ボード', `${base}/board`],
-          ...(p.chart_enabled !== 0 ? ([['ガントチャート', `${base}/gantt`]] as [string, string][]) : []),
-          ['ドキュメント', `${base}/docs`],
+          ['Add Issue', `${base}/add`],
+          ['Issues', `${base}/issues`],
+          ['Board', `${base}/board`],
+          ...(p.chart_enabled !== 0 ? ([['Gantt Chart', `${base}/gantt`]] as [string, string][]) : []),
+          ['Documents', `${base}/docs`],
           ...(p.wiki_enabled !== 0 ? ([['Wiki', `${base}/wiki`]] as [string, string][]) : []),
-          ...(p.files_enabled !== 0 ? ([['ファイル', `${base}/files`]] as [string, string][]) : []),
+          ...(p.files_enabled !== 0 ? ([['Files', `${base}/files`]] as [string, string][]) : []),
         ];
         return links.map(([label, href]) => `<a href="${href}" data-nav="${href}">${label}</a>`).join('');
       };
@@ -834,20 +834,20 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
               <div class="dropdown-box-menu">${projectLinks(p)}</div>
               ${
                 p.my_role === 'admin'
-                  ? `<a href="/projects/${esc(p.project_key)}/settings" data-nav="/projects/${esc(p.project_key)}/settings" class="dropdown-box-settings" title="プロジェクト設定" aria-label="プロジェクト設定">${icon('settings', 18)}</a>`
+                  ? `<a href="/projects/${esc(p.project_key)}/settings" data-nav="/projects/${esc(p.project_key)}/settings" class="dropdown-box-settings" title="Project Settings" aria-label="Project Settings">${icon('settings', 18)}</a>`
                   : ''
               }
             </li>`
             );
         },
-        '一致するプロジェクトがありません'
+        'No matching projects'
       );
     } catch (err) {
       toast((err as ApiError).message, 'error');
     }
   };
 
-  // Dropdown: 最近見た項目: 課題 and Wiki tabs, eight a page, long summaries wrap
+  // Dropdown: Recently Viewed: Issues and Wiki tabs, eight a page, long summaries wrap
   appEl.querySelector<HTMLElement>('#nav-recent-btn')!.onclick = async (e: MouseEvent) => {
     e.stopPropagation();
     const anchor = (e.currentTarget as HTMLElement).parentElement!;
@@ -855,14 +855,14 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       closeDropdowns();
       return;
     }
-    mountDropdown('recent', anchor, '<div class="dropdown-empty">読み込み中...</div>').classList.add('dropdown-box', 'dropdown-box-wide');
+    mountDropdown('recent', anchor, '<div class="dropdown-empty">Loading...</div>').classList.add('dropdown-box', 'dropdown-box-wide');
     try {
       const data = await api('/api/recent');
       const tabs = {
         issue: {
-          label: '課題',
-          placeholder: '最近見た課題を検索',
-          empty: '最近見た課題はありません',
+          label: 'Issues',
+          placeholder: 'Search recently viewed issues',
+          empty: 'No recently viewed issues',
           rows: (data.issues || []).map((i: ApiData) => ({
             text: `[${i.issue_key}] ${i.summary}`,
             href: `/view/${encodeURIComponent(i.issue_key)}`,
@@ -872,8 +872,8 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
         },
         wiki: {
           label: 'Wiki',
-          placeholder: '最近見たWikiを検索',
-          empty: '最近見たWikiはありません',
+          placeholder: 'Search recently viewed Wiki pages',
+          empty: 'No recently viewed Wiki pages',
           rows: (data.wikis || []).map((w: ApiData) => ({
             text: `[${w.project_key}] ${w.name}`,
             href: `/projects/${encodeURIComponent(w.project_key)}/wiki?page=${encodeURIComponent(w.name)}`,
@@ -937,7 +937,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
     }
   };
 
-  // Dropdown: フィルタ
+  // Dropdown: Filters
   appEl.querySelector<HTMLElement>('#nav-filters-btn')!.onclick = async (e: MouseEvent) => {
     e.stopPropagation();
     const anchor = (e.currentTarget as HTMLElement).parentElement!;
@@ -945,12 +945,12 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       closeDropdowns();
       return;
     }
-    mountDropdown('filters', anchor, '<div class="dropdown-empty">読み込み中...</div>');
+    mountDropdown('filters', anchor, '<div class="dropdown-empty">Loading...</div>');
     try {
       const data = await api('/api/filters');
       const list = data.filters || [];
       const html = `
-        <div class="dropdown-header"><span>保存済みフィルタ (${list.length})</span></div>
+        <div class="dropdown-header"><span>Saved Filters (${list.length})</span></div>
         ${
           list.length
             ? list
@@ -959,11 +959,11 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
                   const target = f.project_key ? `/projects/${f.project_key}/issues?${qs}` : `/search?${qs}`;
                   return `<div class="dropdown-item" style="justify-content:space-between;">
                     <a href="${esc(target)}" data-nav="${esc(target)}" style="flex:1;color:#222;font-weight:600;">${esc(f.name)}</a>
-                    <button type="button" class="btn btn-xs" data-del-filter="${f.id}">削除</button>
+                    <button type="button" class="btn btn-xs" data-del-filter="${f.id}">Delete</button>
                   </div>`;
                 })
                 .join('')
-            : '<div class="dropdown-empty">課題一覧の「検索条件を保存」から追加できます</div>'
+            : '<div class="dropdown-empty">Save a filter from "Save search conditions" in the issue list</div>'
         }
       `;
       const menu = mountDropdown('filters', anchor, html);
@@ -971,7 +971,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
         b.onclick = async (ev: MouseEvent) => {
           ev.stopPropagation();
           await api(`/api/filters/${b.dataset.delFilter}`, { method: 'DELETE' });
-          toast('フィルタを削除しました');
+          toast('Filter deleted');
           closeDropdowns();
         };
       });
@@ -993,12 +993,12 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       'quick',
       anchor,
       `
-        <div class="dropdown-header"><span>クイック追加</span></div>
-        <a href="${esc(addHref)}" data-nav="${esc(addHref)}" class="dropdown-item"><span class="dd-icon">${ICONS.plusCircle}</span>課題の追加</a>
-        ${state.user?.role !== 'guest' ? `<div class="dropdown-item" id="qa-new-proj"><span class="dd-icon">${ICONS.folderPlus}</span>プロジェクトの追加</div>` : ''}
+        <div class="dropdown-header"><span>Quick Add</span></div>
+        <a href="${esc(addHref)}" data-nav="${esc(addHref)}" class="dropdown-item"><span class="dd-icon">${ICONS.plusCircle}</span>Add Issue</a>
+        ${state.user?.role !== 'guest' ? `<div class="dropdown-item" id="qa-new-proj"><span class="dd-icon">${ICONS.folderPlus}</span>Add Project</div>` : ''}
         ${
           isSpaceAdmin()
-            ? `<a href="/space-settings?tab=users" data-nav="/space-settings?tab=users" class="dropdown-item"><span class="dd-icon">${ICONS.user}</span>ユーザーの追加</a>`
+            ? `<a href="/space-settings?tab=users" data-nav="/space-settings?tab=users" class="dropdown-item"><span class="dd-icon">${ICONS.user}</span>Add User</a>`
             : ''
         }
       `
@@ -1024,17 +1024,17 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       'more',
       anchor,
       `
-        <div class="dropdown-header"><span>スペースメニュー</span></div>
-        <a href="/gantt" data-nav="/gantt" class="dropdown-item"><span class="dd-icon">${ICONS.gantt}</span>ガントチャート（プロジェクト横断）</a>
+        <div class="dropdown-header"><span>Space Menu</span></div>
+        <a href="/gantt" data-nav="/gantt" class="dropdown-item"><span class="dd-icon">${ICONS.gantt}</span>Gantt Chart (All Projects)</a>
         ${
           isSpaceAdmin()
-            ? `<a href="/space-settings" data-nav="/space-settings" class="dropdown-item"><span class="dd-icon">${ICONS.settings}</span>スペース設定</a>`
+            ? `<a href="/space-settings" data-nav="/space-settings" class="dropdown-item"><span class="dd-icon">${ICONS.settings}</span>Space Settings</a>`
             : ''
         }
-        <a href="/space-settings?tab=users" data-nav="/space-settings?tab=users" class="dropdown-item"><span class="dd-icon">${ICONS.users}</span>ユーザー・チーム</a>
+        <a href="/space-settings?tab=users" data-nav="/space-settings?tab=users" class="dropdown-item"><span class="dd-icon">${ICONS.users}</span>Users & Teams</a>
         ${
           isSpaceAdmin()
-            ? `<a href="/org" data-nav="/org" class="dropdown-item"><span class="dd-icon">${ICONS.building}</span>組織管理・SSO・監査ログ</a>`
+            ? `<a href="/org" data-nav="/org" class="dropdown-item"><span class="dd-icon">${ICONS.building}</span>Organization, SSO & Audit Log</a>`
             : ''
         }
       `,
@@ -1050,7 +1050,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       closeDropdowns();
       return;
     }
-    mountDropdown('watch', anchor, '<div class="dropdown-empty">読み込み中...</div>', true);
+    mountDropdown('watch', anchor, '<div class="dropdown-empty">Loading...</div>', true);
     try {
       const data = await api('/api/watchlist');
       const items = data.items || [];
@@ -1058,7 +1058,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
         'watch',
         anchor,
         `
-          <div class="dropdown-header"><span>ウォッチリスト (${items.length})</span></div>
+          <div class="dropdown-header"><span>Watchlist (${items.length})</span></div>
           ${
             items.length
               ? items
@@ -1070,12 +1070,12 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
                       <span class="pill pill-status" style="min-width:60px;height:18px;font-size:10px;--pill:${safeColor(i.status_color, '#E5484D')}">${esc(i.status_name || '')}</span>
                     </div>
                     <div style="font-size:12px;color:#222;">${esc(i.summary)}</div>
-                    ${i.due_date ? `<div class="text-xs ${isOverdue(i.due_date, i.is_closed) ? 'due-overdue' : 'text-muted'}">期限: ${esc(formatDateWithTime(i.due_date, i.due_time))}${isOverdue(i.due_date, i.is_closed) ? flameIconHtml() : ''}</div>` : ''}
+                    ${i.due_date ? `<div class="text-xs ${isOverdue(i.due_date, i.is_closed) ? 'due-overdue' : 'text-muted'}">Due: ${esc(formatDateWithTime(i.due_date, i.due_time))}${isOverdue(i.due_date, i.is_closed) ? flameIconHtml() : ''}</div>` : ''}
                   </a>
                 `
                   )
                   .join('')
-              : '<div class="dropdown-empty">ウォッチ中の課題はありません</div>'
+              : '<div class="dropdown-empty">No watched issues</div>'
           }
         `,
         true
@@ -1087,13 +1087,13 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
 
   // Dropdown: Notifications
   const notifReasonLabel = (reason: string): string => {
-    if (reason === 'mention') return 'メンション';
-    if (reason === 'assign') return '担当';
-    if (reason === 'comment') return 'コメント';
-    if (reason === 'review') return '確認依頼';
-    if (reason === 'ball') return 'ボール持ち';
-    if (reason === 'create') return '新規作成';
-    return '更新';
+    if (reason === 'mention') return 'Mention';
+    if (reason === 'assign') return 'Assigned';
+    if (reason === 'comment') return 'Comment';
+    if (reason === 'review') return 'Review Request';
+    if (reason === 'ball') return 'Ball Holder';
+    if (reason === 'create') return 'Created';
+    return 'Updated';
   };
 
   const bell = appEl.querySelector<HTMLButtonElement>('#nav-notif-btn')!;
@@ -1117,7 +1117,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
     let openSnoozeId: number | null = null;
     let latestData: ApiData = { notifications: [], unreadCount: state.unreadNotifications, snoozedCount: 0, mode: currentMode };
 
-    const menu = mountDropdown('notif', anchor, '<div class="dropdown-empty">読み込み中...</div>', true);
+    const menu = mountDropdown('notif', anchor, '<div class="dropdown-empty">Loading...</div>', true);
     menu.classList.add('notif-dropdown');
 
     const renderPanel = () => {
@@ -1126,36 +1126,36 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       const snoozedCount = Number(latestData.snoozedCount || 0);
       const emptyLabel =
         activeTab === 'snoozed'
-          ? 'スヌーズ中のお知らせはありません'
+          ? 'No snoozed notifications'
           : activeTab === 'mentions'
-            ? 'メンションされたお知らせはありません'
-            : 'お知らせはありません';
+            ? 'No mention notifications'
+            : 'No notifications';
 
       menu.innerHTML = `
         <div class="notif-panel-header">
           <div class="notif-header-top">
             <span class="notif-title">
-              お知らせ
-              ${unreadCount > 0 ? `<span class="notif-count-pill">${unreadCount}件未読</span>` : ''}
+              Notifications
+              ${unreadCount > 0 ? `<span class="notif-count-pill">${unreadCount} unread</span>` : ''}
             </span>
-            <button type="button" class="btn btn-xs" id="notif-read-all" ${unreadCount === 0 ? 'disabled' : ''}>すべて既読</button>
+            <button type="button" class="btn btn-xs" id="notif-read-all" ${unreadCount === 0 ? 'disabled' : ''}>Mark all read</button>
           </div>
           <div class="notif-mode-bar">
-            <span class="notif-mode-label">通知モード</span>
-            <div class="notif-mode-toggle" role="group" aria-label="通知モード">
-              <button type="button" class="notif-mode-btn ${currentMode === 'all' ? 'active' : ''}" data-notif-mode="all">すべて通知</button>
-              <button type="button" class="notif-mode-btn ${currentMode === 'mentions_only' ? 'active' : ''}" data-notif-mode="mentions_only">メンションのみ</button>
+            <span class="notif-mode-label">Mode</span>
+            <div class="notif-mode-toggle" role="group" aria-label="Notification mode">
+              <button type="button" class="notif-mode-btn ${currentMode === 'all' ? 'active' : ''}" data-notif-mode="all">All</button>
+              <button type="button" class="notif-mode-btn ${currentMode === 'mentions_only' ? 'active' : ''}" data-notif-mode="mentions_only">Mentions only</button>
             </div>
           </div>
           <div class="notif-tabs" role="tablist">
             <button type="button" role="tab" class="notif-tab ${activeTab === 'active' ? 'active' : ''}" data-notif-tab="active">
-              受信${unreadCount > 0 ? `<span class="notif-tab-badge">${unreadCount}</span>` : ''}
+              Inbox${unreadCount > 0 ? `<span class="notif-tab-badge">${unreadCount}</span>` : ''}
             </button>
             <button type="button" role="tab" class="notif-tab ${activeTab === 'mentions' ? 'active' : ''}" data-notif-tab="mentions">
-              メンション
+              Mentions
             </button>
             <button type="button" role="tab" class="notif-tab ${activeTab === 'snoozed' ? 'active' : ''}" data-notif-tab="snoozed">
-              スヌーズ中${snoozedCount > 0 ? `<span class="notif-tab-badge">${snoozedCount}</span>` : ''}
+              Snoozed${snoozedCount > 0 ? `<span class="notif-tab-badge">${snoozedCount}</span>` : ''}
             </button>
           </div>
         </div>
@@ -1174,7 +1174,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
                           ${avatarHtml(n.sender_name || 'S', n.sender_color || '#4655C4', 'avatar-sm')}
                           <div class="notif-item-body">
                             <div class="notif-item-meta">
-                              <span class="notif-sender">${n.via_connector ? 'AI連携 · ' : ''}${esc(n.sender_name || 'System')}</span>
+                              <span class="notif-sender">${n.via_connector ? 'AI Connector · ' : ''}${esc(n.sender_name || 'System')}</span>
                               <span class="notif-reason-badge ${reasonCls}">${esc(notifReasonLabel(String(n.reason || 'update')))}</span>
                               <span class="notif-time">${esc(formatRelativeTimeJa(n.created_at))}</span>
                             </div>
@@ -1184,7 +1184,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
                             </div>
                             ${
                               n.is_snoozed && n.snoozed_until
-                                ? `<div class="notif-snooze-note">${icon('clock', 12)} 再通知: ${esc(formatDateTime(n.snoozed_until))}</div>`
+                                ? `<div class="notif-snooze-note">${icon('clock', 12)} Remind at: ${esc(formatDateTime(n.snoozed_until))}</div>`
                                 : ''
                             }
                           </div>
@@ -1192,19 +1192,19 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
                         <div class="notif-item-actions">
                           ${
                             activeTab === 'snoozed' || n.is_snoozed
-                              ? `<button type="button" class="notif-action-btn" data-notif-unsnooze="${n.id}">${icon('clock', 12)} スヌーズ解除</button>`
+                              ? `<button type="button" class="notif-action-btn" data-notif-unsnooze="${n.id}">${icon('clock', 12)} Unsnooze</button>`
                               : snoozeOpen
                                 ? `<div class="notif-snooze-presets">
-                                     <button type="button" class="notif-snooze-preset" data-notif-snooze="${n.id}" data-preset="1h">1時間後</button>
-                                     <button type="button" class="notif-snooze-preset" data-notif-snooze="${n.id}" data-preset="3h">3時間後</button>
-                                     <button type="button" class="notif-snooze-preset" data-notif-snooze="${n.id}" data-preset="tomorrow">明朝9時</button>
-                                     <button type="button" class="notif-action-btn" data-notif-snooze-cancel="${n.id}">戻る</button>
+                                     <button type="button" class="notif-snooze-preset" data-notif-snooze="${n.id}" data-preset="1h">In 1 hour</button>
+                                     <button type="button" class="notif-snooze-preset" data-notif-snooze="${n.id}" data-preset="3h">In 3 hours</button>
+                                     <button type="button" class="notif-snooze-preset" data-notif-snooze="${n.id}" data-preset="tomorrow">Tomorrow 9 AM</button>
+                                     <button type="button" class="notif-action-btn" data-notif-snooze-cancel="${n.id}">Back</button>
                                    </div>`
-                                : `<button type="button" class="notif-action-btn" data-notif-snooze-toggle="${n.id}">${icon('clock', 12)} あとで読む</button>`
+                                : `<button type="button" class="notif-action-btn" data-notif-snooze-toggle="${n.id}">${icon('clock', 12)} Snooze</button>`
                           }
                           ${
                             n.issue_key
-                              ? `<button type="button" class="notif-action-btn ${n.is_issue_muted ? 'is-muted' : ''}" data-notif-mute-key="${esc(n.issue_key)}" data-muted="${n.is_issue_muted ? '1' : '0'}">${icon('bellOff', 12)} ${n.is_issue_muted ? 'ミュート解除' : 'この課題をミュート'}</button>`
+                              ? `<button type="button" class="notif-action-btn ${n.is_issue_muted ? 'is-muted' : ''}" data-notif-mute-key="${esc(n.issue_key)}" data-muted="${n.is_issue_muted ? '1' : '0'}">${icon('bellOff', 12)} ${n.is_issue_muted ? 'Unmute' : 'Mute issue'}</button>`
                               : ''
                           }
                         </div>
@@ -1230,7 +1230,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
           ev.stopPropagation();
           try {
             await markNotificationRead();
-            toast('すべて既読にしました');
+            toast('Marked all as read');
             await fetchTab(activeTab);
           } catch (err) {
             toast((err as ApiError).message, 'error');
@@ -1247,7 +1247,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
             const res = await api('/api/notifications/preferences', { method: 'PATCH', body: { mode: nextMode } });
             currentMode = res.mode === 'mentions_only' ? 'mentions_only' : 'all';
             latestData.mode = currentMode;
-            toast(currentMode === 'mentions_only' ? '通知モードを「メンションのみ」にしました' : '通知モードを「すべて通知」にしました');
+            toast(currentMode === 'mentions_only' ? 'Notification mode set to Mentions only' : 'Notification mode set to All');
             renderPanel();
           } catch (err) {
             toast((err as ApiError).message, 'error');
@@ -1291,8 +1291,8 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
               body: { preset, tz: new Date().getTimezoneOffset() },
             });
             openSnoozeId = null;
-            const label = preset === '1h' ? '1時間後' : preset === '3h' ? '3時間後' : '明朝9時';
-            toast(`${label}に再表示します`);
+            const label = preset === '1h' ? '1 hour' : preset === '3h' ? '3 hours' : 'tomorrow at 9 AM';
+            toast(`Snoozed until ${label}`);
             await fetchTab(activeTab);
           } catch (err) {
             toast((err as ApiError).message, 'error');
@@ -1308,7 +1308,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
               method: 'POST',
               body: { preset: 'clear' },
             });
-            toast('スヌーズを解除しました');
+            toast('Notification unsnoozed');
             await fetchTab(activeTab);
           } catch (err) {
             toast((err as ApiError).message, 'error');
@@ -1323,7 +1323,7 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
           const muted = btn.dataset.muted === '1';
           try {
             await api(`/api/issues/${encodeURIComponent(key)}/mute`, { method: muted ? 'DELETE' : 'POST' });
-            toast(muted ? `${key} のミュートを解除しました` : `${key} の通知をミュートしました（@メンションのみ届きます）`);
+            toast(muted ? `Unmuted ${key}` : `Muted ${key} (you will only receive @mentions)`);
             await fetchTab(activeTab);
           } catch (err) {
             toast((err as ApiError).message, 'error');
@@ -1366,16 +1366,16 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       anchor,
       `
         <div class="dropdown-header"><span>${esc(state.user?.name || '')} (${esc(state.user?.user_id || '')})</span></div>
-        <a href="/connect" data-nav="/connect" class="dropdown-item"><span class="dd-icon">${ICONS.link}</span>AI 連携</a>
-        <a href="/space-settings?tab=api" data-nav="/space-settings?tab=api" class="dropdown-item"><span class="dd-icon">${ICONS.key}</span>個人設定・APIキー</a>
+        <a href="/connect" data-nav="/connect" class="dropdown-item"><span class="dd-icon">${ICONS.link}</span>AI Connector</a>
+        <a href="/space-settings?tab=api" data-nav="/space-settings?tab=api" class="dropdown-item"><span class="dd-icon">${ICONS.key}</span>Account Settings & API Keys</a>
         ${
           isSpaceAdmin()
-            ? `<a href="/space-settings" data-nav="/space-settings" class="dropdown-item"><span class="dd-icon">${ICONS.settings}</span>スペース設定</a>
-        <a href="/org" data-nav="/org" class="dropdown-item"><span class="dd-icon">${ICONS.building}</span>組織設定・セキュリティ</a>`
+            ? `<a href="/space-settings" data-nav="/space-settings" class="dropdown-item"><span class="dd-icon">${ICONS.settings}</span>Space Settings</a>
+        <a href="/org" data-nav="/org" class="dropdown-item"><span class="dd-icon">${ICONS.building}</span>Organization & Security</a>`
             : ''
         }
         ${versionMenu()}
-        <div class="dropdown-item" id="logout-btn" style="color:#d9383a;"><span class="dd-icon">${ICONS.logout}</span>ログアウト</div>
+        <div class="dropdown-item" id="logout-btn" style="color:#d9383a;"><span class="dd-icon">${ICONS.logout}</span>Sign out</div>
       `,
       true
     );
@@ -1395,13 +1395,13 @@ function buildShell(projectMeta: ApiData | null, activeSidebar: string | null, o
       'apps',
       anchor,
       `
-        <div class="dropdown-header"><span>Tasklog スイート</span></div>
-        <a href="/" data-nav="/" class="dropdown-item"><span class="dd-icon">${ICONS.issues}</span>Tasklog ダッシュボード</a>
-        <a href="/gantt" data-nav="/gantt" class="dropdown-item"><span class="dd-icon">${ICONS.gantt}</span>プロジェクト横断ガントチャート</a>
+        <div class="dropdown-header"><span>Tasklog Suite</span></div>
+        <a href="/" data-nav="/" class="dropdown-item"><span class="dd-icon">${ICONS.issues}</span>Tasklog Dashboard</a>
+        <a href="/gantt" data-nav="/gantt" class="dropdown-item"><span class="dd-icon">${ICONS.gantt}</span>Cross-Project Gantt Chart</a>
         ${
           isSpaceAdmin()
-            ? `<a href="/org" data-nav="/org" class="dropdown-item"><span class="dd-icon">${ICONS.building}</span>組織管理 (SSO / SCIM / 監査ログ)</a>
-        <a href="/space-settings" data-nav="/space-settings" class="dropdown-item"><span class="dd-icon">${ICONS.settings}</span>スペース管理・容量</a>`
+            ? `<a href="/org" data-nav="/org" class="dropdown-item"><span class="dd-icon">${ICONS.building}</span>Organization (SSO / SCIM / Audit Log)</a>
+        <a href="/space-settings" data-nav="/space-settings" class="dropdown-item"><span class="dd-icon">${ICONS.settings}</span>Space Management & Storage</a>`
             : ''
         }
       `,
@@ -1573,7 +1573,7 @@ async function route() {
       if (isSpaceAdmin() && state.pendingUsers) {
         content.insertAdjacentHTML(
           'afterbegin',
-          `<div class="approval-banner">承認待ちのユーザーが${state.pendingUsers}人います。<a href="/org?section=users" data-nav="/org?section=users">組織管理で確認</a></div>`
+          `<div class="approval-banner">${state.pendingUsers} user${state.pendingUsers === 1 ? ' is' : 's are'} waiting for approval. <a href="/org?section=users" data-nav="/org?section=users">Review in Organization settings</a></div>`
         );
       }
       return;
@@ -1600,7 +1600,7 @@ async function route() {
       state.projectMeta = null;
       const content = buildShell(null, null);
       if (!diagramsEnabled) {
-        content.innerHTML = forbiddenHtml('この環境では作図ボードを利用できません。');
+        content.innerHTML = forbiddenHtml('Diagrams are not available in this environment.');
         return;
       }
       const { renderDiagrams } = await import('./views/diagrams.ts');
@@ -1630,7 +1630,7 @@ async function route() {
       state.projectMeta = null;
       const content = buildShell(null, null, { spaceSubnav: 'org' });
       if (!isSpaceAdmin()) {
-        content.innerHTML = forbiddenHtml('組織管理はスペース管理者のみ利用できます。');
+        content.innerHTML = forbiddenHtml('Organization settings are available only to space admins.');
         return;
       }
       const { renderOrgSettings } = await import('./views/org-settings.ts');
@@ -1698,7 +1698,7 @@ async function route() {
       const disabledFeature = { gantt: 'chart', wiki: 'wiki', files: 'files', git: 'git' }[section];
       if (section === 'diagrams') {
         if (!diagramsEnabled) {
-          content.innerHTML = forbiddenHtml('この環境では作図ボードを利用できません。');
+          content.innerHTML = forbiddenHtml('Diagrams are not available in this environment.');
           return;
         }
         const { renderDiagrams } = await import('./views/diagrams.ts');
@@ -1708,9 +1708,9 @@ async function route() {
           realtime: diagramsRealtime,
         });
       } else if (disabledFeature && meta.project[`${disabledFeature}_enabled`] === 0) {
-        content.innerHTML = forbiddenHtml('この機能はプロジェクト設定で使用しない設定になっています。');
+        content.innerHTML = forbiddenHtml('This feature is disabled in project settings.');
       } else if (section === 'settings' && !canManageProject(meta.project)) {
-        content.innerHTML = forbiddenHtml('プロジェクト設定はプロジェクト管理者のみ変更できます。');
+        content.innerHTML = forbiddenHtml('Only project admins can change project settings.');
       } else if (section === 'settings') {
         const { renderProjectSettings } = await import('./views/settings.ts');
         if (seq !== navSeq) return;
@@ -1741,7 +1741,7 @@ async function route() {
     if (seq !== navSeq) return;
     const content = appEl.querySelector<HTMLElement>('#page-content') || appEl;
     if (recoverRouteAsset(err, content)) return;
-    toast((err as ApiError).message || 'ページの読み込みに失敗しました', 'error');
+    toast((err as ApiError).message || 'Failed to load page', 'error');
     content.innerHTML = `<div class="card"><div class="empty-state">${esc((err as ApiError).message)}</div></div>`;
   }
 }
@@ -1792,7 +1792,7 @@ window.addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => {
     void bootstrap();
     return;
   }
-  toast(err.message || '処理に失敗しました。もう一度お試しください。', 'error');
+  toast(err.message || 'Request failed. Please try again.', 'error');
 });
 
 document.addEventListener('click', (e: MouseEvent) => {
@@ -1857,7 +1857,7 @@ async function refreshBellCount() {
     const data = await api('/api/notifications?tab=active');
     setUnreadNotifications(Number(data.unreadCount || 0), order);
   } catch (err) {
-    console.warn('未読件数を更新できませんでした', (err as ApiError).status);
+    console.warn('Could not refresh unread notification count', (err as ApiError).status);
   }
 }
 

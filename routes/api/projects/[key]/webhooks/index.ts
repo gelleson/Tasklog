@@ -45,7 +45,7 @@ export const POST = defineHandler(async (c) => {
   const targetUrl = String(body.url || '').trim();
   const format = ['json', 'slack', 'discord'].includes(body.payload_format) ? body.payload_format : 'json';
   if (!name || !isValidHttpUrl(targetUrl)) {
-    return error('Webhook名と有効なURL (https://...) を入力してください', 400);
+    return error('Please enter a webhook name and a valid URL (https://...)', 400);
   }
   const parsed = body.events === undefined ? { events: DEFAULT_EVENTS, error: null } : parseWebhookEvents(body.events);
   if (parsed.error !== null) return error(parsed.error, 400);

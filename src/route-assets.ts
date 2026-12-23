@@ -21,15 +21,15 @@ export function recoverRouteAsset(error: unknown, content: HTMLElement, reload =
         retry = true;
       }
     } catch (err) {
-      console.warn('再読み込みの試行時刻を保存できないため、手動での再読み込みを案内します。', err);
+      console.warn('Could not store the reload attempt timestamp; prompting for a manual reload.', err);
     }
   }
   if (retry) {
-    content.innerHTML = '<div class="card"><p role="status">最新の画面を読み込んでいます…</p></div>';
+    content.innerHTML = '<div class="card"><p role="status">Loading the latest version...</p></div>';
     reload();
   } else {
     content.innerHTML =
-      '<div class="card"><div class="empty-state" role="alert"><p>画面を読み込めませんでした。接続を確認して、もう一度お試しください。</p><button type="button" class="btn btn-primary">再読み込み</button></div></div>';
+      '<div class="card"><div class="empty-state" role="alert"><p>Could not load the page. Please check your connection and try again.</p><button type="button" class="btn btn-primary">Reload</button></div></div>';
     content.querySelector('button')!.onclick = reload;
   }
   return true;

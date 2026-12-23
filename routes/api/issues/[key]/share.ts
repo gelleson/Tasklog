@@ -5,7 +5,7 @@ import { isGuestRole } from '#server/projects.ts';
 import { getShareMetadata, revokeShareLink, upsertShareLink } from '#server/share.ts';
 
 function guestShareForbidden(): Response {
-  return error('ゲストユーザーは外部共有リンクを管理できません', 403, 'FORBIDDEN');
+  return error('Guest users cannot manage external share links', 403, 'FORBIDDEN');
 }
 
 // GET /api/issues/:key/share

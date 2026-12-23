@@ -45,28 +45,28 @@ export const state: AppState = {
   projectMeta: null,
   sidebarCollapsed: typeof window !== 'undefined' && window.innerWidth <= 820,
   priorities: [
-    { id: 2, name: '高' },
-    { id: 3, name: '中' },
-    { id: 4, name: '低' },
+    { id: 2, name: 'High' },
+    { id: 3, name: 'Normal' },
+    { id: 4, name: 'Low' },
   ],
   resolutions: [
-    { id: 0, name: '対応済み' },
-    { id: 1, name: '対応しない' },
-    { id: 2, name: '無効' },
-    { id: 3, name: '重複' },
-    { id: 4, name: '再現しない' },
+    { id: 0, name: 'Fixed' },
+    { id: 1, name: "Won't Fix" },
+    { id: 2, name: 'Invalid' },
+    { id: 3, name: 'Duplicate' },
+    { id: 4, name: 'Cannot Reproduce' },
   ],
   themes: [
-    { id: 'indigo', name: 'インディゴ', sidebar: '#4655c4', accent: '#3341a8', header: '#eef0fa' },
-    { id: 'teal', name: 'ティール', sidebar: '#0d9488', accent: '#0f766e', header: '#eef8f6' },
-    { id: 'emerald', name: 'エメラルド', sidebar: '#059669', accent: '#047857', header: '#ecfdf5' },
-    { id: 'charcoal', name: 'チャコール', sidebar: '#393939', accent: '#393939', header: '#f0f0f0' },
-    { id: 'rose', name: 'ローズ', sidebar: '#c97279', accent: '#b0565d' },
-    { id: 'navy', name: 'ネイビー', sidebar: '#3f5f82', accent: '#2d4b6c' },
-    { id: 'sky', name: 'スカイブルー', sidebar: '#4f9ac7', accent: '#2f7aa8' },
-    { id: 'forest', name: 'フォレスト', sidebar: '#437c57', accent: '#326344' },
-    { id: 'lavender', name: 'ラベンダー', sidebar: '#7b639b', accent: '#604882' },
-    { id: 'warm-orange', name: 'ウォームオレンジ', sidebar: '#d48244', accent: '#b56528' },
+    { id: 'indigo', name: 'Indigo', sidebar: '#4655c4', accent: '#3341a8', header: '#eef0fa' },
+    { id: 'teal', name: 'Teal', sidebar: '#0d9488', accent: '#0f766e', header: '#eef8f6' },
+    { id: 'emerald', name: 'Emerald', sidebar: '#059669', accent: '#047857', header: '#ecfdf5' },
+    { id: 'charcoal', name: 'Charcoal', sidebar: '#393939', accent: '#393939', header: '#f0f0f0' },
+    { id: 'rose', name: 'Rose', sidebar: '#c97279', accent: '#b0565d' },
+    { id: 'navy', name: 'Navy', sidebar: '#3f5f82', accent: '#2d4b6c' },
+    { id: 'sky', name: 'Sky Blue', sidebar: '#4f9ac7', accent: '#2f7aa8' },
+    { id: 'forest', name: 'Forest', sidebar: '#437c57', accent: '#326344' },
+    { id: 'lavender', name: 'Lavender', sidebar: '#7b639b', accent: '#604882' },
+    { id: 'warm-orange', name: 'Warm Orange', sidebar: '#d48244', accent: '#b56528' },
   ],
 };
 
@@ -140,8 +140,8 @@ export async function refreshView(reload: () => Promise<unknown>): Promise<void>
     await reload();
   } catch (err) {
     if ((err as Partial<ApiError>).code === 'MFA_SETUP_REQUIRED') throw err;
-    const detail = err instanceof Error && err.message ? `（${err.message}）` : '';
-    toast(`画面の再読み込みに失敗しました。ページを更新してください${detail}`, 'error');
+    const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+    toast(`Failed to reload the view. Please refresh the page${detail}`, 'error');
   }
 }
 
@@ -155,7 +155,7 @@ export function openModal(title: string, bodyHtml: string, onMount?: (dlg: HTMLD
     <dialog class="tasklog-dialog" closedby="any" aria-labelledby="${titleId}">
       <div class="modal-header">
         <h1 id="${titleId}">${esc(title)}</h1>
-        <button type="button" class="icon-btn" id="modal-close-btn" aria-label="閉じる">${ICONS.close}</button>
+        <button type="button" class="icon-btn" id="modal-close-btn" aria-label="Close">${ICONS.close}</button>
       </div>
       <div class="modal-body">${bodyHtml}</div>
     </dialog>
@@ -203,13 +203,13 @@ export function openImageLightbox(src: string | null | undefined, title = ''): v
   const safeSrc = safeLightboxSrc(src);
   if (!root || !safeSrc) return;
   root.innerHTML = `
-    <dialog class="lightbox-dialog" closedby="any" aria-label="画像プレビュー">
+    <dialog class="lightbox-dialog" closedby="any" aria-label="Image preview">
       <div class="lightbox-inner">
         <div class="flex justify-between items-center" style="width:100%;color:#fff;gap:12px;">
-          <span class="text-sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title || '画像プレビュー')}</span>
+          <span class="text-sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title || 'Image preview')}</span>
           <div class="flex items-center gap-2">
-            <a href="${esc(safeSrc)}" target="_blank" rel="noopener" class="btn btn-xs" style="background:#333;color:#fff;border-color:#555;">新しいタブで開く</a>
-            <button type="button" class="icon-btn" id="lb-close" style="color:#fff;" aria-label="閉じる">${ICONS.close}</button>
+            <a href="${esc(safeSrc)}" target="_blank" rel="noopener" class="btn btn-xs" style="background:#333;color:#fff;border-color:#555;">Open in new tab</a>
+            <button type="button" class="icon-btn" id="lb-close" style="color:#fff;" aria-label="Close">${ICONS.close}</button>
           </div>
         </div>
         <img src="${esc(safeSrc)}" alt="${esc(title)}" />
@@ -247,7 +247,8 @@ export function safeHttpUrl(url: unknown): string {
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const JA_DAYS = ['日', '月', '火', '水', '木', '金', '土'];
+const JA_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function parseDateValue(str: unknown, dateOnly = false): Date | null {
   if (!str) return null;
@@ -285,34 +286,34 @@ export function formatDateWithTime(date: unknown, time: unknown): string {
 export function formatMonthDayJa(str: string | null | undefined): string {
   if (!str) return '';
   const d = parseDateValue(str, true);
-  return d ? `${d.getMonth() + 1}月${d.getDate()}日` : str;
+  return d ? `${EN_MONTHS[d.getMonth()]} ${d.getDate()}` : str;
 }
 
 export function formatDateHeaderJa(ymd: string | null | undefined): string {
   if (!ymd) return '';
   const d = parseDateValue(ymd, true);
-  return d ? `${d.getFullYear()}年${pad2(d.getMonth() + 1)}月${pad2(d.getDate())}日(${JA_DAYS[d.getDay()]})` : ymd;
+  return d ? `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} (${JA_DAYS[d.getDay()]})` : ymd;
 }
 
 export function formatRelativeTimeJa(str: unknown): string {
   const d = parseDateValue(str);
   if (!d) return formatDateTime(str);
   const diffSec = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (diffSec < 60) return 'たった今';
-  if (diffSec <= 89) return '1分前';
+  if (diffSec < 60) return 'just now';
+  if (diffSec <= 89) return '1 min ago';
   const min = Math.round(diffSec / 60);
-  if (min <= 44) return `${Math.max(1, min)}分前`;
-  if (min <= 89) return '1時間前';
+  if (min <= 44) return `${Math.max(1, min)} min ago`;
+  if (min <= 89) return '1 hr ago';
   const hr = Math.round(diffSec / 3600);
-  if (hr <= 21) return `${Math.max(1, hr)}時間前`;
-  if (hr <= 35) return '1日前';
+  if (hr <= 21) return `${Math.max(1, hr)} hr ago`;
+  if (hr <= 35) return '1 day ago';
   const day = Math.round(diffSec / 86400);
-  if (day <= 25) return `${Math.max(1, day)}日前`;
-  if (day <= 45) return '1か月前';
+  if (day <= 25) return `${Math.max(1, day)} days ago`;
+  if (day <= 45) return '1 mo ago';
   const mon = Math.round(day / 30);
-  if (mon <= 10) return `${Math.max(1, mon)}か月前`;
-  if (mon <= 17) return '1年前';
-  return `${Math.max(1, Math.round(day / 365))}年前`;
+  if (mon <= 10) return `${Math.max(1, mon)} mo ago`;
+  if (mon <= 17) return '1 yr ago';
+  return `${Math.max(1, Math.round(day / 365))} yr ago`;
 }
 
 export function isOverdue(dueDate: unknown, isClosed: unknown): boolean {
@@ -325,27 +326,27 @@ export function isOverdue(dueDate: unknown, isClosed: unknown): boolean {
 }
 
 export function flameIconHtml(): string {
-  return `<span class="flame-icon" title="期限切れ">${ICONS.flame}</span>`;
+  return `<span class="flame-icon" title="Overdue">${ICONS.flame}</span>`;
 }
 
 export function priorityIconHtml(priorityId: number): string {
   if (priorityId === 2) {
-    return `<span class="priority-icon priority-2" title="高">${ICONS.arrowUp}</span>`;
+    return `<span class="priority-icon priority-2" title="High">${ICONS.arrowUp}</span>`;
   }
   if (priorityId === 4) {
-    return `<span class="priority-icon priority-4" title="低">${ICONS.arrowDown}</span>`;
+    return `<span class="priority-icon priority-4" title="Low">${ICONS.arrowDown}</span>`;
   }
-  return `<span class="priority-icon priority-3" title="中">${ICONS.arrowRight}</span>`;
+  return `<span class="priority-icon priority-3" title="Normal">${ICONS.arrowRight}</span>`;
 }
 
 export function priorityLabel(priorityId: number): string {
-  return priorityId === 2 ? '高' : priorityId === 4 ? '低' : '中';
+  return priorityId === 2 ? 'High' : priorityId === 4 ? 'Low' : 'Normal';
 }
 
-/** Category names of an issue, primary first, joined by `、`; empty when none are set. */
+/** Category names of an issue, primary first, joined by `, `; empty when none are set. */
 export function categoryNamesHtml(issue: ApiData): string {
   const list: ApiData[] = Array.isArray(issue?.categories) ? issue.categories : issue?.category_name ? [{ name: issue.category_name }] : [];
-  return list.map((c) => esc(c.name)).join('<span class="text-muted">、</span>');
+  return list.map((c) => esc(c.name)).join('<span class="text-muted">, </span>');
 }
 
 export function safeColor(color: unknown, fallback = '#4655C4'): string {
@@ -369,24 +370,24 @@ export async function copyText(text: string, done: string): Promise<void> {
     toast(done);
   } catch (err) {
     console.error('Clipboard write failed:', err);
-    toast('コピーできませんでした。HTTPS で開いているか、ブラウザーのクリップボード権限を確認してください。', 'error');
+    toast('Could not copy. Please check that the page is open over HTTPS and that your browser allows clipboard access.', 'error');
   }
 }
 
 export function activityVerbParts(type: number): { noun: string; label: string; color: string } {
   const map: Partial<Record<number, { noun: string; label: string; color: string }>> = {
-    1: { noun: '課題を', label: '追加', color: 'var(--brand-primary)' },
-    2: { noun: '課題を', label: '更新', color: 'var(--brand-primary)' },
-    3: { noun: '課題に', label: 'コメント', color: 'var(--brand-primary)' },
-    4: { noun: '課題を', label: '削除', color: 'var(--brand-primary)' },
-    5: { noun: 'Wikiを', label: '追加', color: 'var(--brand-primary)' },
-    6: { noun: 'Wikiを', label: '更新', color: 'var(--brand-primary)' },
-    8: { noun: 'ファイルを', label: '追加', color: 'var(--brand-primary)' },
-    12: { noun: 'Gitへ', label: 'プッシュ', color: '#6754b5' },
-    18: { noun: 'プルリクエストを', label: '作成', color: '#2da44e' },
-    19: { noun: 'プルリクエストを', label: '更新', color: '#8250df' },
+    1: { noun: 'issue', label: 'Added', color: 'var(--brand-primary)' },
+    2: { noun: 'issue', label: 'Updated', color: 'var(--brand-primary)' },
+    3: { noun: 'issue', label: 'Commented', color: 'var(--brand-primary)' },
+    4: { noun: 'issue', label: 'Deleted', color: 'var(--brand-primary)' },
+    5: { noun: 'Wiki', label: 'Added', color: 'var(--brand-primary)' },
+    6: { noun: 'Wiki', label: 'Updated', color: 'var(--brand-primary)' },
+    8: { noun: 'file', label: 'Added', color: 'var(--brand-primary)' },
+    12: { noun: 'Git', label: 'Pushed', color: '#6754b5' },
+    18: { noun: 'pull request', label: 'Created', color: '#2da44e' },
+    19: { noun: 'pull request', label: 'Updated', color: '#8250df' },
   };
-  return map[type] || { noun: '課題を', label: '更新', color: 'var(--brand-primary)' };
+  return map[type] || { noun: 'issue', label: 'Updated', color: 'var(--brand-primary)' };
 }
 
 export function optionsHtml(

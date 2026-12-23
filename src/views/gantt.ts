@@ -88,7 +88,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
       host.innerHTML = '';
       return;
     }
-    host.innerHTML = `<div class="issue-slideover issue-slideover--compact"><div class="empty-state">読み込み中...</div></div>`;
+    host.innerHTML = `<div class="issue-slideover issue-slideover--compact"><div class="empty-state">Loading...</div></div>`;
     try {
       const [data, { renderMarkdown }] = await Promise.all([api(`/api/issues/${encodeURIComponent(issueKey)}`), import('../markdown.ts')]);
       if (seq !== sidePanelSeq) return;
@@ -97,18 +97,18 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
         <div class="issue-slideover issue-slideover--compact">
           <div class="flex justify-between items-center mb-2">
             <a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}" class="issue-slideover-key">${esc(i.issue_key)}</a>
-            <button type="button" class="icon-btn" id="gantt-close-side" aria-label="閉じる">${ICONS.close}</button>
+            <button type="button" class="icon-btn" id="gantt-close-side" aria-label="Close">${ICONS.close}</button>
           </div>
           <h3 class="issue-slideover-title">${esc(i.summary)}</h3>
           <div class="flex gap-2 items-center mb-3">
             <span class="pill pill-status" style="--pill:${safeColor(i.status_color, '#E5484D')}">${esc(i.status_name || '')}</span>
-            <span class="text-xs text-muted">担当: ${esc(i.assignee_name || '未設定')}</span>
+            <span class="text-xs text-muted">Assignee: ${esc(i.assignee_name || 'Unassigned')}</span>
           </div>
-          <div class="text-xs text-muted mb-3">期間: <strong>${esc(formatDateWithTime(i.start_date, i.start_time) || '未設定')}</strong> 〜 <strong>${esc(formatDateWithTime(i.due_date, i.due_time) || '未設定')}</strong></div>
+          <div class="text-xs text-muted mb-3">Schedule: <strong>${esc(formatDateWithTime(i.start_date, i.start_time) || 'Not set')}</strong> to <strong>${esc(formatDateWithTime(i.due_date, i.due_time) || 'Not set')}</strong></div>
           <div class="md-body issue-slideover-desc">
-            ${renderMarkdown(i.description || '（詳細なし）', { diagrams: true })}
+            ${renderMarkdown(i.description || '(No description)', { diagrams: true })}
           </div>
-          <a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}" class="btn btn-primary btn-sm issue-slideover-cta">課題詳細ページを開く</a>
+          <a href="/view/${esc(i.issue_key)}" data-nav="/view/${esc(i.issue_key)}" class="btn btn-primary btn-sm issue-slideover-cta">Open Issue Details</a>
         </div>
       `;
       const closeBtn = host.querySelector<HTMLElement>('#gantt-close-side');
@@ -123,11 +123,11 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
 
   function openUndatedModal(undatedIssues: ApiData[], undatedTotal: number) {
     openModal(
-      `開始・期限日が未設定の課題 (${undatedTotal}件${undatedTotal > undatedIssues.length ? `、先頭${undatedIssues.length}件を表示` : ''})`,
+      `Issues without Start/Due Dates (${undatedTotal}${undatedTotal > undatedIssues.length ? `, showing first ${undatedIssues.length}` : ''})`,
       undatedIssues.length
         ? `<div style="max-height:380px;overflow-y:auto;">
             <table class="data-table">
-              <thead><tr><th>キー</th><th>件名</th><th>状態</th></tr></thead>
+              <thead><tr><th>Key</th><th>Summary</th><th>Status</th></tr></thead>
               <tbody>
                 ${undatedIssues
                   .map(
@@ -141,7 +141,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
               </tbody>
             </table>
           </div>`
-        : '<div class="empty-state">未設定の課題はありません</div>',
+        : '<div class="empty-state">No undated issues</div>',
       (box, close) => {
         box.querySelectorAll<HTMLElement>('.undated-link').forEach((a) => {
           a.onclick = () => close();
@@ -243,13 +243,13 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
           months[months.length - 1].count++;
         }
       }
-      unitCellsHtml = months.map((m) => `<div class="gantt-unit-cell" style="width:${m.count * dayWidth}px;">${m.month}月</div>`).join('');
+      unitCellsHtml = months.map((m) => `<div class="gantt-unit-cell" style="width:${m.count * dayWidth}px;">${m.month}</div>`).join('');
     } else {
       unitCellsHtml = days
         .map(
           (d, idx) => `
         <div class="gantt-unit-cell ${d.isWeekend ? 'weekend' : ''} ${d.isToday ? 'today' : ''}" style="width:${dayWidth}px;">
-          <span style="font-size:9px;color:#777;">${d.day === 1 || idx === 0 ? `${d.month}月` : '&nbsp;'}</span>
+          <span style="font-size:9px;color:#777;">${d.day === 1 || idx === 0 ? `${d.year}/${d.month}` : '&nbsp;'}</span>
           <span>${scale === 'week' && d.dow !== 1 && d.day !== 1 ? '' : d.day}</span>
         </div>
       `
@@ -265,7 +265,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
         if (!dt) return '';
         const off = diffDays(rangeStart, dt);
         if (off < 0 || off >= totalDays) return '';
-        return `<div class="gantt-milestone-flag" style="left:${off * dayWidth}px;" title="マイルストーン: ${esc(m.name)} (${esc(m.release_due_date)})"><span class="icon-inline">${ICONS.flag}</span> ${esc(m.name)}</div>`;
+        return `<div class="gantt-milestone-flag" style="left:${off * dayWidth}px;" title="Milestone: ${esc(m.name)} (${esc(m.release_due_date)})"><span class="icon-inline">${ICONS.flag}</span> ${esc(m.name)}</div>`;
       })
       .join('');
 
@@ -275,11 +275,11 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
     // Group issues
     const groups = new Map<string, ApiData[]>();
     for (const iss of datedIssues) {
-      let gName = 'すべての課題';
+      let gName = 'All Issues';
       if (grouping === 'project') gName = `${iss.project_name} (${iss.project_key})`;
-      else if (grouping === 'assignee') gName = iss.assignee_name || '担当者なし';
-      else if (grouping === 'milestone') gName = iss.milestone_name || 'マイルストーンなし';
-      else if (grouping === 'category') gName = iss.category_name || 'カテゴリーなし';
+      else if (grouping === 'assignee') gName = iss.assignee_name || 'Unassigned';
+      else if (grouping === 'milestone') gName = iss.milestone_name || 'No Milestone';
+      else if (grouping === 'category') gName = iss.category_name || 'No Category';
       if (!groups.has(gName)) groups.set(gName, []);
       groups.get(gName)!.push(iss);
     }
@@ -293,7 +293,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
         leftRowsParts.push(`
           <div class="gantt-group-row">
             <span>▾ ${esc(gName)} (${list.length})</span>
-            ${overdueInGroup > 0 ? `<span style="background:#fdecec;color:#d9383a;font-size:10px;padding:1px 7px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:3px;">${ICONS.flame} 期限切れ ${overdueInGroup}件</span>` : ''}
+            ${overdueInGroup > 0 ? `<span style="background:#fdecec;color:#d9383a;font-size:10px;padding:1px 7px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:3px;">${ICONS.flame} Overdue: ${overdueInGroup}</span>` : ''}
           </div>`);
         rightRowsParts.push(`<div class="gantt-group-row" style="width:${timelineWidth}px;"></div>`);
       }
@@ -318,7 +318,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
                  data-start="${esc(box.startYmd)}"
                  data-end="${esc(box.endYmd)}"
                  style="left:${box.leftPx}px;width:${box.widthPx}px;background:${barBg};border:1px solid ${esc(accentColor)};--bar-accent:${esc(accentColor)};"
-                 title="${esc(iss.issue_key)} ${esc(iss.summary)} (${esc(formatDateWithTime(box.startYmd, iss.start_time))} 〜 ${esc(formatDateWithTime(box.endYmd, iss.due_time))}) ドラッグで移動・端ドラッグで期間変更">
+                 title="${esc(iss.issue_key)} ${esc(iss.summary)} (${esc(formatDateWithTime(box.startYmd, iss.start_time))} to ${esc(formatDateWithTime(box.endYmd, iss.due_time))}) Drag to move, drag edges to resize">
               <div class="gantt-bar-handle left" data-resize="left"></div>
               <span class="gantt-bar-label">${esc(iss.issue_key)} ${esc(iss.summary)}</span>
               <div class="gantt-bar-handle right" data-resize="right"></div>
@@ -329,11 +329,11 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
         const items = itemsByIssue.get(iss.id) ?? [];
         const folded = foldedItems.has(iss.id);
         const foldButton = items.length
-          ? `<button type="button" class="gantt-item-fold" data-fold-items="${iss.id}" aria-expanded="${!folded}" aria-label="チェックリストの項目を${folded ? '開く' : '畳む'}">${folded ? '▸' : '▾'}</button>`
+          ? `<button type="button" class="gantt-item-fold" data-fold-items="${iss.id}" aria-expanded="${!folded}" aria-label="${folded ? 'Expand' : 'Collapse'} checklist items">${folded ? '▸' : '▾'}</button>`
           : '';
         const foldedCount =
           items.length && folded
-            ? ` <span class="subtask-badge" style="margin:0;" title="チェックリストの項目">${ICONS.itemOpen} ${items.length}</span>`
+            ? ` <span class="subtask-badge" style="margin:0;" title="Checklist items">${ICONS.itemOpen} ${items.length}</span>`
             : '';
 
         leftRowsParts.push(`
@@ -362,9 +362,9 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
           let itemBarHtml = '';
           if (itemStart && itemEnd) {
             const box = barBox(itemStart, itemEnd);
-            const startText = item.start_date ? formatDateWithTime(formatYmd(itemStart), item.start_time) : '未設定';
-            const dueText = item.due_date ? formatDateWithTime(formatYmd(itemEnd), item.due_time) : '未設定';
-            const period = `${startText} 〜 ${dueText}`;
+            const startText = item.start_date ? formatDateWithTime(formatYmd(itemStart), item.start_time) : 'Not set';
+            const dueText = item.due_date ? formatDateWithTime(formatYmd(itemEnd), item.due_time) : 'Not set';
+            const period = `${startText} to ${dueText}`;
             itemBarHtml = `
               <div class="gantt-bar gantt-item-bar${done ? ' is-done' : ''}"
                    data-bar-key="${esc(iss.issue_key)}"
@@ -374,7 +374,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
                    data-start="${esc(box.startYmd)}"
                    data-end="${esc(box.endYmd)}"
                    style="left:${box.leftPx}px;width:${box.widthPx}px;"
-                   title="${esc(item.checklist_title)} / ${esc(item.content)} (${esc(period)}) ドラッグで移動・端ドラッグで期間変更">
+                   title="${esc(item.checklist_title)} / ${esc(item.content)} (${esc(period)}) Drag to move, drag edges to resize">
                 <div class="gantt-bar-handle left" data-resize="left"></div>
                 <div class="gantt-bar-handle right" data-resize="right"></div>
               </div>`;
@@ -397,7 +397,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
     container.innerHTML = `
       <div class="bl-section-head">
         <button type="button" class="bl-section-title" id="g-toggle-filter">
-          <span>${filterOpen ? '⌃' : '⌄'}</span> ${isCrossProject ? 'ガントチャート（プロジェクト横断）' : 'ガントチャート'}
+          <span>${filterOpen ? '⌃' : '⌄'}</span> ${isCrossProject ? 'Gantt Chart (All Projects)' : 'Gantt Chart'}
         </button>
       </div>
 
@@ -405,7 +405,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
         ${
           isCrossProject
             ? `<div class="filter-strip mb-2">
-                <span class="filter-strip-label">プロジェクト:</span>
+                <span class="filter-strip-label">Projects:</span>
                 ${state.projects
                   .map(
                     (p) =>
@@ -416,29 +416,29 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
             : meta
               ? `<div class="issues-filter-grid mb-2">
                   <div class="filter-field">
-                    <label for="g-type">種別</label>
+                    <label for="g-type">Issue Type</label>
                     <select class="form-control" id="g-type"><option value=""></option>${optionsHtml(meta.issueTypes, issueTypeId)}</select>
                   </div>
                   <div class="filter-field">
-                    <label for="g-closed">状態</label>
+                    <label for="g-closed">Status</label>
                     <select class="form-control" id="g-closed">
-                      <option value="true" ${includeClosed ? 'selected' : ''}>すべて（完了含む）</option>
-                      <option value="false" ${!includeClosed ? 'selected' : ''}>完了以外</option>
+                      <option value="true" ${includeClosed ? 'selected' : ''}>All (including Closed)</option>
+                      <option value="false" ${!includeClosed ? 'selected' : ''}>Exclude Closed</option>
                     </select>
                   </div>
                   <div class="filter-field">
-                    <label for="g-cat">カテゴリー</label>
+                    <label for="g-cat">Category</label>
                     <select class="form-control" id="g-cat"><option value=""></option>${optionsHtml(meta.categories, categoryId)}</select>
                   </div>
                   <div class="filter-field">
-                    <label for="g-ms">マイルストーン</label>
+                    <label for="g-ms">Milestone</label>
                     <select class="form-control" id="g-ms"><option value=""></option>${optionsHtml(meta.milestones, milestoneId)}</select>
                   </div>
                   <div class="filter-field">
-                    <label for="g-assignee">担当者</label>
+                    <label for="g-assignee">Assignee</label>
                     <div class="assignee-filter-wrap">
                       <select class="form-control" id="g-assignee"><option value=""></option>${optionsHtml(meta.filterPeople?.assignee ?? meta.members, assigneeId)}</select>
-                      <button type="button" class="btn-circle ${String(assigneeId) === String(state.user?.id) ? 'active' : ''}" id="g-assignee-me" data-needs="member" title="自分が担当">${ICONS.me}</button>
+                      <button type="button" class="btn-circle ${String(assigneeId) === String(state.user?.id) ? 'active' : ''}" id="g-assignee-me" data-needs="member" title="Assigned to me">${ICONS.me}</button>
                     </div>
                   </div>
                 </div>`
@@ -448,39 +448,39 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
         <div class="gantt-toolbar">
           <div class="gantt-toolbar-controls">
             <div class="filter-field">
-              <label for="g-start-date">開始日</label>
+              <label for="g-start-date">Start Date</label>
               <input class="form-control gantt-date-input" type="date" id="g-start-date" value="${esc(formatYmd(rangeStart))}" />
             </div>
-            <button type="button" class="btn btn-sm gantt-today-btn" id="g-today">今日</button>
+            <button type="button" class="btn btn-sm gantt-today-btn" id="g-today">Today</button>
             <div class="gantt-nav-group">
-              <button type="button" class="btn gantt-nav-btn" id="g-prev" title="前へ" aria-label="前へ">‹</button>
-              <button type="button" class="btn gantt-nav-btn" id="g-next" title="次へ" aria-label="次へ">›</button>
+              <button type="button" class="btn gantt-nav-btn" id="g-prev" title="Previous" aria-label="Previous">‹</button>
+              <button type="button" class="btn gantt-nav-btn" id="g-next" title="Next" aria-label="Next">›</button>
             </div>
             <div class="filter-field">
-              <label for="g-scale">スケール</label>
+              <label for="g-scale">Scale</label>
               <select class="form-control gantt-scale-select" id="g-scale">
-                <option value="day" ${scale === 'day' ? 'selected' : ''}>日</option>
-                <option value="week" ${scale === 'week' ? 'selected' : ''}>週</option>
-                <option value="month" ${scale === 'month' ? 'selected' : ''}>月</option>
+                <option value="day" ${scale === 'day' ? 'selected' : ''}>Day</option>
+                <option value="week" ${scale === 'week' ? 'selected' : ''}>Week</option>
+                <option value="month" ${scale === 'month' ? 'selected' : ''}>Month</option>
               </select>
             </div>
             <div class="filter-field">
-              <label for="g-group">グルーピング</label>
+              <label for="g-group">Grouping</label>
               <select class="form-control gantt-group-select" id="g-group">
-                <option value="none" ${grouping === 'none' ? 'selected' : ''}>なし</option>
-                ${isCrossProject ? `<option value="project" ${grouping === 'project' ? 'selected' : ''}>プロジェクト</option>` : ''}
-                <option value="assignee" ${grouping === 'assignee' ? 'selected' : ''}>担当者</option>
-                <option value="milestone" ${grouping === 'milestone' ? 'selected' : ''}>マイルストーン</option>
-                <option value="category" ${grouping === 'category' ? 'selected' : ''}>カテゴリー</option>
+                <option value="none" ${grouping === 'none' ? 'selected' : ''}>None</option>
+                ${isCrossProject ? `<option value="project" ${grouping === 'project' ? 'selected' : ''}>Project</option>` : ''}
+                <option value="assignee" ${grouping === 'assignee' ? 'selected' : ''}>Assignee</option>
+                <option value="milestone" ${grouping === 'milestone' ? 'selected' : ''}>Milestone</option>
+                <option value="category" ${grouping === 'category' ? 'selected' : ''}>Category</option>
               </select>
             </div>
             ${
               checklistItems.length > 0 || !showItems
                 ? `<div class="filter-field">
-                    <label for="g-items">チェックリスト</label>
+                    <label for="g-items">Checklist</label>
                     <select class="form-control gantt-group-select" id="g-items">
-                      <option value="show" ${showItems ? 'selected' : ''}>表示</option>
-                      <option value="hide" ${showItems ? '' : 'selected'}>非表示</option>
+                      <option value="show" ${showItems ? 'selected' : ''}>Show</option>
+                      <option value="hide" ${showItems ? '' : 'selected'}>Hide</option>
                     </select>
                   </div>`
                 : ''
@@ -488,42 +488,42 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
           </div>
 
           <div class="gantt-toolbar-actions">
-            <button type="button" class="btn-pill" id="g-undated-btn">${ICONS.issues} 開始・期限日が未設定の課題 ${data.undatedCount || 0}件</button>
+            <button type="button" class="btn-pill" id="g-undated-btn">${ICONS.issues} Issues without Start/Due Dates: ${data.undatedCount || 0}</button>
           </div>
         </div>
       </div>
 
-      ${data.truncated ? `<div class="text-sm" style="background:#fff9db;border:1px solid #ead88b;border-radius:4px;padding:8px 12px;margin-bottom:8px;color:#5c4d00;">表示できる課題の上限 (${datedIssues.length}件) を超えています。絞り込み条件を追加してください。</div>` : ''}
-      ${data.checklistItemsTruncated ? '<div class="text-sm" style="background:#fff9db;border:1px solid #ead88b;border-radius:4px;padding:8px 12px;margin-bottom:8px;color:#5c4d00;">表示できるチェックリストの項目の上限（1,000 件）を超えています。絞り込み条件を追加してください。</div>' : ''}
+      ${data.truncated ? `<div class="text-sm" style="background:#fff9db;border:1px solid #ead88b;border-radius:4px;padding:8px 12px;margin-bottom:8px;color:#5c4d00;">Exceeds the maximum number of displayed issues (${datedIssues.length}). Please add filters.</div>` : ''}
+      ${data.checklistItemsTruncated ? '<div class="text-sm" style="background:#fff9db;border:1px solid #ead88b;border-radius:4px;padding:8px 12px;margin-bottom:8px;color:#5c4d00;">Exceeds the maximum number of displayed checklist items (1,000). Please add filters.</div>' : ''}
       ${
         datedIssues.length === 0
           ? `<div style="background:#fff9db;border:1px solid #ead88b;border-radius:4px;padding:18px 22px;color:#5c4d00;font-size:13px;">
-              <strong>ⓘ 開始日または期限日が設定された課題が見つかりませんでした。</strong>
+              <strong>No issues with Start Date or Due Date were found.</strong>
               <ul style="margin:8px 0 0;padding-left:20px;line-height:1.7;">
-                <li>課題に開始日や期限日を設定するとガントチャートにバーが表示されます。</li>
-                <li>右上の「開始・期限日が未設定の課題 (${data.undatedCount || 0}件)」から未設定の課題を確認できます。</li>
+                <li>Set a Start Date or Due Date on an issue to show its bar on the Gantt Chart.</li>
+                <li>Check undated issues using "Issues without Start/Due Dates: ${data.undatedCount || 0}" at the top right.</li>
               </ul>
             </div>`
           : `<div class="issues-split-wrap">
               <div class="gantt-container">
                 <div class="gantt-left ${hideLeft ? 'hidden' : ''}">
                   <div class="gantt-top-bar">
-                    <button type="button" id="g-toggle-left" style="background:none;border:none;color:#555;font-size:12px;font-weight:600;cursor:pointer;">⇤ 隠す</button>
-                    ${projectKey ? `<a href="/projects/${esc(projectKey)}/add" data-nav="/projects/${esc(projectKey)}/add" class="btn btn-dark btn-xs" data-needs="member">+ 課題の追加</a>` : ''}
+                    <button type="button" id="g-toggle-left" style="background:none;border:none;color:#555;font-size:12px;font-weight:600;cursor:pointer;">⇤ Hide</button>
+                    ${projectKey ? `<a href="/projects/${esc(projectKey)}/add" data-nav="/projects/${esc(projectKey)}/add" class="btn btn-dark btn-xs" data-needs="member">+ Add Issue</a>` : ''}
                   </div>
                   <div class="gantt-sub-header">
-                    <span style="flex:1;">件名</span>
-                    <span style="width:36px;text-align:center;">担当者</span>
-                    <span style="width:78px;text-align:center;">状態</span>
+                    <span style="flex:1;">Summary</span>
+                    <span style="width:36px;text-align:center;">Assignee</span>
+                    <span style="width:78px;text-align:center;">Status</span>
                     <span style="width:16px;"></span>
                   </div>
                   ${leftRowsHtml}
                 </div>
                 <div class="gantt-right">
-                  ${hideLeft ? `<button type="button" id="g-show-left" class="btn btn-xs" style="position:absolute;top:5px;left:6px;z-index:10;">⇥ 一覧を表示</button>` : ''}
+                  ${hideLeft ? `<button type="button" id="g-show-left" class="btn btn-xs" style="position:absolute;top:5px;left:6px;z-index:10;">⇥ Show list</button>` : ''}
                   <div class="gantt-timeline-head" style="width:${timelineWidth}px;">
                     <div class="gantt-year-row">
-                      ${yearSpans.map((y) => `<div class="gantt-year-cell" style="width:${y.count * dayWidth}px;">${y.year}年</div>`).join('')}
+                      ${yearSpans.map((y) => `<div class="gantt-year-cell" style="width:${y.count * dayWidth}px;">${y.year}</div>`).join('')}
                     </div>
                     <div class="gantt-unit-row">
                       ${milestoneFlagsHtml}
@@ -749,7 +749,7 @@ export async function renderGantt(container: HTMLElement, projectKey: string | n
             // A read that answered meanwhile may hold what another session set after this save, so it is left as read.
             if (saved && drawn === read) Object.assign(saved, body);
             toast(
-              `${bar.dataset.barKey}${itemId ? ' のチェックリストの項目' : ''} の日程を更新しました (${body.start_date || '未設定'} 〜 ${body.due_date || '未設定'})`
+              `Updated schedule for ${bar.dataset.barKey}${itemId ? ' checklist item' : ''} (${body.start_date || 'Not set'} to ${body.due_date || 'Not set'})`
             );
           } catch (err) {
             toast((err as Error).message, 'error');

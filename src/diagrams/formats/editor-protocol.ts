@@ -34,16 +34,16 @@ function readXml(value: unknown) {
     value.length > DRAWIO_LIMIT ||
     new TextEncoder().encode(value).byteLength > DRAWIO_LIMIT
   ) {
-    throw new Error('draw.io の XML のサイズが不正です');
+    throw new Error('Invalid draw.io XML size');
   }
   return value;
 }
 
 function readPng(data: unknown) {
   if (typeof data !== 'string' || !data.startsWith(pngPrefix) || data.length > 14 * 1024 * 1024)
-    throw new Error('PNG を取得できませんでした');
+    throw new Error('Could not retrieve PNG');
   const png = decodeBase64(data.slice(pngPrefix.length));
-  if (!isPng(png) || png.length > DRAWIO_LIMIT) throw new Error('PNG の形式が不正です');
+  if (!isPng(png) || png.length > DRAWIO_LIMIT) throw new Error('Invalid PNG format');
   return png;
 }
 
@@ -80,7 +80,7 @@ export function createEditorProtocol(
     ongoing = controller;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        const reason = new DOMException('保存に時間がかかっています。もう一度保存するかXMLを取得してください。', 'TimeoutError');
+        const reason = new DOMException('Saving is taking too long. Please save again or download the XML.', 'TimeoutError');
         reject(reason);
         controller.abort(reason);
       }, timeoutMs);
@@ -128,7 +128,7 @@ export function createEditorProtocol(
       disconnect();
       pending = queued = undefined;
       handlers.busy?.(false);
-      handlers.failed(new Error('PNGの応答がありません。保存を再試行するか、XMLを取得してください。'));
+      handlers.failed(new Error('No PNG response received. Retry saving or download the XML.'));
     }, timeoutMs);
   }
   async function save(xml: string, exit: boolean) {
@@ -145,7 +145,7 @@ export function createEditorProtocol(
       if (!active()) return;
       const ids = snapshot.pageIds;
       if (!ids.length || (ids.length > 1 && (ids.some((id) => !id) || new Set(ids).size !== ids.length)))
-        throw new Error('複数ページのIDを識別できません。XMLを取得してファイルから保存してください。');
+        throw new Error('Could not identify IDs for multiple pages. Download the XML and save from file.');
       pending = { xml, exit, snapshot, page: 0 };
       exportNext(pending);
     } finally {
@@ -158,7 +158,7 @@ export function createEditorProtocol(
     // Claim the response before awaiting any work: duplicate events must not stage or publish twice.
     job.requestId = undefined;
     clearTimeout(timer);
-    if (data.error || data.format !== 'png') throw new Error('PNGを書き出せませんでした。');
+    if (data.error || data.format !== 'png') throw new Error('Could not export PNG.');
     await timed(() => job.snapshot.preview(job.page, readPng(data.data)));
     if (!active()) return;
     if (++job.page < job.snapshot.pageIds.length) return exportNext(job);
@@ -202,7 +202,7 @@ export function createEditorProtocol(
     try {
       const permit = await handlers.authorize();
       if (!canLoad()) return;
-      if (permit !== true || !editorUrl(access)) throw new Error('現在の編集権限を確認できません。');
+      if (permit !== true || !editorUrl(access)) throw new Error('Could not verify current edit permissions.');
       state = 'loaded';
       send({ action: 'load', xml: latest, autosave: 1 });
     } catch (error) {
@@ -213,7 +213,7 @@ export function createEditorProtocol(
 
   async function receive(event: MessageEvent) {
     if (state === 'closed' || event.origin !== origin || event.source !== frame || typeof event.data !== 'string') return;
-    if (event.data.length > 64 * 1024 * 1024) return handlers.failed(new Error('応答サイズの上限を超えました。'));
+    if (event.data.length > 64 * 1024 * 1024) return handlers.failed(new Error('Response exceeded size limit.'));
     let payload: unknown;
     try {
       payload = JSON.parse(event.data);

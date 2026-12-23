@@ -8,7 +8,7 @@ export const GET = defineHandler(async (c) => {
   const { denied, user } = requireAuth(c.get('currentUser'));
   if (denied) return denied;
   const [account, policy] = await Promise.all([loadMfaAccount(c.env.DB, user.id), accountPolicy(c.env.DB)]);
-  if (!account) return error('ユーザーが見つかりません', 404, 'NOT_FOUND');
+  if (!account) return error('User not found', 404, 'NOT_FOUND');
   const enabled = mfaState(account) === 'on';
   return json({
     enabled,

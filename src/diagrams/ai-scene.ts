@@ -129,10 +129,10 @@ export function planFromSteps(prompt: string): DiagramPlan {
     .split(/(?:\r?\n|→|->|⇒)/)
     .map((step) => step.trim())
     .filter(Boolean);
-  if (steps.length < 2 || steps.length > 24) throw new Error('矢印（→）または改行で、2〜24個の手順に区切ってください。');
-  if (steps.some((step) => step.length > 48)) throw new Error('各手順を48文字以内に短くしてください。');
+  if (steps.length < 2 || steps.length > 24) throw new Error('Separate 2 to 24 steps with arrows (->) or line breaks.');
+  if (steps.some((step) => step.length > 48)) throw new Error('Keep each step within 48 characters.');
   return {
-    title: steps[0] + 'の流れ',
+    title: steps[0] + ' flow',
     kind: 'flow',
     nodes: steps.map((label, i) => ({ id: String(i), label, shape: !i || i === steps.length - 1 ? 'terminal' : 'box' })),
     edges: steps.slice(1).map((_, i) => ({ from: String(i), to: String(i + 1) })),

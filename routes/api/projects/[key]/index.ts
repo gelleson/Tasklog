@@ -130,10 +130,10 @@ export const PATCH = defineHandler(async (c) => {
     if (body[col] !== undefined) {
       const val = String(body[col]).trim();
       if (col === 'icon_color' && !isValidHexColor(val)) {
-        return error('アイコン色は #RRGGBB 形式で指定してください', 400);
+        return error('Icon color must be in #RRGGBB format', 400);
       }
       if (col === 'theme' && !isThemeId(val)) {
-        return error(`テーマ ${val} はありません`, 400, 'INVALID_SETTING');
+        return error(`Theme ${val} does not exist`, 400, 'INVALID_SETTING');
       }
       set[col] = col === 'icon_color' || col === 'theme' ? val : String(body[col]);
     }

@@ -14,7 +14,7 @@ export const POST = defineHandler(async (c) => {
   const body = await parseBody(request);
   const multiProject = Array.isArray(body.projects) && body.projects.length > 0;
   const bundles: RequestBody[] = multiProject ? body.projects : body.project ? [body] : [];
-  if (bundles.length === 0) return error('有効なTasklogエクスポートJSONを指定してください', 400);
+  if (bundles.length === 0) return error('Please provide a valid Tasklog export JSON', 400);
   const choices = body.user_links && typeof body.user_links === 'object' ? body.user_links : {};
   try {
     const { projects, users } = await importTasklogBundles(

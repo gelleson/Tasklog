@@ -2,11 +2,11 @@ import { asText, esc } from '../api.ts';
 import type { ApiData } from '../api.ts';
 
 export const CUSTOM_FIELD_TYPE_LABELS: Record<string, string> = {
-  text: '文字列',
-  textarea: '文章',
-  number: '数値',
-  date: '日付',
-  select: '選択リスト',
+  text: 'Text',
+  textarea: 'Text Area',
+  number: 'Number',
+  date: 'Date',
+  select: 'Select List',
 };
 
 const INPUT_PREFIX = 'cf_';

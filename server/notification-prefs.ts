@@ -69,7 +69,7 @@ export function resolveSnoozeTarget(body: RequestBody, now = new Date()): Snooze
   if (body.tz !== undefined && body.tz !== null && body.tz !== '') {
     const parsedTz = Number(body.tz);
     if (!Number.isInteger(parsedTz) || parsedTz < MIN_TZ_OFFSET_MIN || parsedTz > MAX_TZ_OFFSET_MIN) {
-      return { ok: false, message: 'tz は -840 から 840 の整数で指定してください' };
+      return { ok: false, message: 'tz must be an integer between -840 and 840' };
     }
     tz = parsedTz;
   }
@@ -84,25 +84,25 @@ export function resolveSnoozeTarget(body: RequestBody, now = new Date()): Snooze
       const tomorrow9amLocalMs = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + 1, 9, 0, 0);
       return { ok: true, snoozedUntil: toSqlUtc(new Date(tomorrow9amLocalMs + tz * 60 * 1000)) };
     }
-    return { ok: false, message: "preset は '1h', '3h', 'tomorrow', 'clear' のいずれかを指定してください" };
+    return { ok: false, message: "preset must be one of '1h', '3h', 'tomorrow', or 'clear'" };
   }
 
   if ('snoozed_until' in body) {
     if (body.snoozed_until === null || body.snoozed_until === '') return { ok: true, snoozedUntil: null };
     if (typeof body.snoozed_until !== 'string') {
-      return { ok: false, message: 'snoozed_until は日時文字列または null で指定してください' };
+      return { ok: false, message: 'snoozed_until must be a datetime string or null' };
     }
     const parsed = parseSqlOrIsoUtc(body.snoozed_until);
     if (!parsed) {
       return {
         ok: false,
-        message: 'snoozed_until の日時形式が正しくありません（UTC の ISO 8601 または YYYY-MM-DD HH:MM:SS 形式で指定してください）',
+        message: 'Invalid snoozed_until format (use UTC ISO 8601 or YYYY-MM-DD HH:MM:SS)',
       };
     }
     return { ok: true, snoozedUntil: parsed };
   }
 
-  return { ok: false, message: 'preset または snoozed_until を指定してください' };
+  return { ok: false, message: 'Specify preset or snoozed_until' };
 }
 
 export async function getUserNotificationMode(db: D1Database, userId: number): Promise<NotificationMode> {

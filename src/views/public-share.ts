@@ -24,18 +24,18 @@ function saveStoredAuthorName(name: string): void {
 }
 
 function approvalBadgeHtml(status: string): string {
-  if (status === 'approved') return '<span class="share-approval-chip is-approved">承認済み</span>';
-  if (status === 'changes_requested') return '<span class="share-approval-chip is-changes">修正依頼</span>';
-  return '<span class="share-approval-chip is-pending">確認待ち</span>';
+  if (status === 'approved') return '<span class="share-approval-chip is-approved">Approved</span>';
+  if (status === 'changes_requested') return '<span class="share-approval-chip is-changes">Changes Requested</span>';
+  return '<span class="share-approval-chip is-pending">Pending Review</span>';
 }
 
 function approvalBannerHtml(share: ApiData): string {
   if (share.approval_status === 'approved') {
     return `
       <div class="share-review-banner is-approved">
-        <div style="font-weight:700;font-size:14px;">承認済み</div>
+        <div style="font-weight:700;font-size:14px;">Approved</div>
         <div class="text-xs" style="margin-top:4px;">
-          承認者: ${esc(share.approved_by_name || '')} / ${esc(formatDateTime(share.approved_at))}
+          Approved by: ${esc(share.approved_by_name || '')} / ${esc(formatDateTime(share.approved_at))}
         </div>
         ${share.approval_note ? `<div style="margin-top:6px;white-space:pre-wrap;font-size:13px;">${esc(share.approval_note)}</div>` : ''}
       </div>
@@ -44,9 +44,9 @@ function approvalBannerHtml(share: ApiData): string {
   if (share.approval_status === 'changes_requested') {
     return `
       <div class="share-review-banner is-changes">
-        <div style="font-weight:700;font-size:14px;">修正依頼済み</div>
+        <div style="font-weight:700;font-size:14px;">Changes Requested</div>
         <div class="text-xs" style="margin-top:4px;">
-          依頼者: ${esc(share.approved_by_name || '')} / ${esc(formatDateTime(share.approved_at))}
+          Requested by: ${esc(share.approved_by_name || '')} / ${esc(formatDateTime(share.approved_at))}
         </div>
         ${share.approval_note ? `<div style="margin-top:6px;white-space:pre-wrap;font-size:13px;">${esc(share.approval_note)}</div>` : ''}
       </div>
@@ -54,7 +54,7 @@ function approvalBannerHtml(share: ApiData): string {
   }
   return `
     <div class="share-review-banner">
-      <div style="font-weight:700;font-size:13px;">内容をご確認のうえ、承認または修正依頼をお知らせください。</div>
+      <div style="font-weight:700;font-size:13px;">Please review the details below and approve or request changes.</div>
     </div>
   `;
 }
@@ -69,11 +69,11 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
           <div class="share-portal-brand">
             <span class="share-portal-logo">T</span>
             <strong>Tasklog</strong>
-            <span class="share-portal-badge">外部共有ポータル</span>
+            <span class="share-portal-badge">External Share Portal</span>
           </div>
         </header>
         <main class="share-portal-main">
-          <div class="share-portal-card share-portal-empty">読み込み中です...</div>
+          <div class="share-portal-card share-portal-empty">Loading...</div>
         </main>
       </div>
     `;
@@ -82,21 +82,21 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
     try {
       data = await api(`/api/share/${encodeURIComponent(token)}`);
     } catch (err) {
-      const msg = (err as ApiError).message || '共有リンクが見つからないか、無効になっています。';
+      const msg = (err as ApiError).message || 'This Share Link was not found or is no longer active.';
       container.innerHTML = `
         <div class="share-portal-page">
           <header class="share-portal-header">
             <div class="share-portal-brand">
               <span class="share-portal-logo">T</span>
               <strong>Tasklog</strong>
-              <span class="share-portal-badge">外部共有ポータル</span>
+              <span class="share-portal-badge">External Share Portal</span>
             </div>
           </header>
           <main class="share-portal-main">
             <div class="share-portal-card share-portal-empty">
-              <h2 style="margin:0 0 8px;font-size:17px;color:#0f172a;">共有リンクを表示できません</h2>
+              <h2 style="margin:0 0 8px;font-size:17px;color:#0f172a;">Unable to display Share Link</h2>
               <p style="margin:0;">${esc(msg)}</p>
-              <p class="text-xs text-muted" style="margin-top:8px;">URLが正しいか、または共有が停止されていないか担当者へご確認ください。</p>
+              <p class="text-xs text-muted" style="margin-top:8px;">Please check with the assignee that the URL is correct and sharing has not been disabled.</p>
             </div>
           </main>
         </div>
@@ -116,7 +116,7 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
             <div class="flex items-center gap-2 mb-2">
               ${avatarHtml(cm.author_name, cm.author_color, 'avatar-sm')}
               <strong style="font-size:13px;">${esc(cm.author_name)}</strong>
-              ${cm.is_client ? '<span class="client-author-badge">クライアント</span>' : ''}
+              ${cm.is_client ? '<span class="client-author-badge">Client</span>' : ''}
               <span class="text-xs text-muted" style="margin-left:auto;">${esc(formatDateTime(cm.created_at))}</span>
             </div>
             <div class="md-body">${renderMarkdown(cm.content, { hidePrivateDiagrams: true })}</div>
@@ -124,7 +124,7 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
         `
           )
           .join('')}</div>`
-      : '<div class="share-portal-empty" style="padding:18px 0;">公開コメントはまだありません。</div>';
+      : '<div class="share-portal-empty" style="padding:18px 0;">No public comments yet.</div>';
 
     container.innerHTML = `
       <div class="share-portal-page">
@@ -132,10 +132,10 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
           <div class="share-portal-brand">
             <span class="share-portal-logo">T</span>
             <strong>Tasklog</strong>
-            <span class="share-portal-badge">外部共有ポータル</span>
+            <span class="share-portal-badge">External Share Portal</span>
           </div>
           <div class="flex items-center gap-2">
-            <span class="pill pill-status" style="background:${safeColor(issue.status_color, '#E5484D')}">${esc(issue.status_name || '未対応')}</span>
+            <span class="pill pill-status" style="background:${safeColor(issue.status_color, '#E5484D')}">${esc(issue.status_name || 'Open')}</span>
             ${approvalBadgeHtml(share.approval_status)}
           </div>
         </header>
@@ -147,41 +147,41 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
                 ${issue.issue_type_name ? `<span class="pill pill-type" style="background:${safeColor(issue.issue_type_color, '#1C7ED6')}">${esc(issue.issue_type_name)}</span>` : ''}
                 <strong style="font-size:14px;color:#334155;">${esc(issue.issue_key)}</strong>
               </div>
-              <span class="text-xs text-muted">更新日: ${esc(formatDateTime(issue.updated_at))}</span>
+              <span class="text-xs text-muted">Updated: ${esc(formatDateTime(issue.updated_at))}</span>
             </div>
 
             <h1 class="share-portal-title">${esc(issue.summary)}</h1>
 
             <div class="share-portal-meta">
-              <span>状態: <strong>${esc(issue.status_name || '未対応')}</strong></span>
-              <span>優先度: <strong>${esc(issue.priority_name || '中')}</strong></span>
-              ${issue.start_date ? `<span>開始日: <strong>${esc(formatDateWithTime(issue.start_date, issue.start_time))}</strong></span>` : ''}
-              <span>期限日: <strong>${esc(formatDateWithTime(issue.due_date, issue.due_time) || '未設定')}</strong></span>
+              <span>Status: <strong>${esc(issue.status_name || 'Open')}</strong></span>
+              <span>Priority: <strong>${esc(issue.priority_name || 'Normal')}</strong></span>
+              ${issue.start_date ? `<span>Start Date: <strong>${esc(formatDateWithTime(issue.start_date, issue.start_time))}</strong></span>` : ''}
+              <span>Due Date: <strong>${esc(formatDateWithTime(issue.due_date, issue.due_time) || 'Unset')}</strong></span>
             </div>
 
-            <div class="md-body">${renderMarkdown(issue.description || '（詳細は入力されていません）', { hidePrivateDiagrams: true })}</div>
+            <div class="md-body">${renderMarkdown(issue.description || '(No description provided)', { hidePrivateDiagrams: true })}</div>
             ${sharedCropImages(data.diagram_crops, token)}
           </section>
 
           ${
             share.allow_approval || share.approval_status !== 'pending'
               ? `<section class="share-portal-card">
-                  <h2 style="margin:0 0 12px;font-size:15px;color:#0f172a;">確認・承認</h2>
+                  <h2 style="margin:0 0 12px;font-size:15px;color:#0f172a;">Review and Approval</h2>
                   ${approvalBannerHtml(share)}
                   ${
                     share.allow_approval
                       ? `<form id="share-approval-form">
                           <div class="form-group">
-                            <label class="form-label" for="share-approve-author">お名前 *</label>
-                            <input class="form-control" id="share-approve-author" name="author_name" required maxlength="80" value="${esc(authorName)}" placeholder="例: 株式会社〇〇 山田" />
+                            <label class="form-label" for="share-approve-author">Your Name *</label>
+                            <input class="form-control" id="share-approve-author" name="author_name" required maxlength="80" value="${esc(authorName)}" placeholder="e.g., Jane Doe (Acme Corp.)" />
                           </div>
                           <div class="form-group">
-                            <label class="form-label" for="share-approve-note">コメント・確認事項（任意）</label>
-                            <textarea class="form-control" id="share-approve-note" name="note" rows="3" maxlength="5000" placeholder="承認時の連絡事項や、修正してほしい点があれば入力してください"></textarea>
+                            <label class="form-label" for="share-approve-note">Comment / Notes (optional)</label>
+                            <textarea class="form-control" id="share-approve-note" name="note" rows="3" maxlength="5000" placeholder="Add any approval notes or requested changes"></textarea>
                           </div>
                           <div class="share-review-actions">
-                            <button type="button" class="btn share-btn-approve" id="share-btn-approve">${ICONS.check} 承認する</button>
-                            <button type="button" class="btn share-btn-changes" id="share-btn-changes">${ICONS.edit} 修正を依頼する</button>
+                            <button type="button" class="btn share-btn-approve" id="share-btn-approve">${ICONS.check} Approve</button>
+                            <button type="button" class="btn share-btn-changes" id="share-btn-changes">${ICONS.edit} Request Changes</button>
                           </div>
                         </form>`
                       : ''
@@ -191,24 +191,24 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
           }
 
           <section class="share-portal-card">
-            <h2 style="margin:0 0 14px;font-size:15px;color:#0f172a;">コメント (${comments.length})</h2>
+            <h2 style="margin:0 0 14px;font-size:15px;color:#0f172a;">Comments (${comments.length})</h2>
             ${commentsHtml}
             ${
               share.allow_comments
                 ? `<form id="share-comment-form" style="margin-top:18px;padding-top:16px;border-top:1px solid #e2e8f0;">
                     <div class="form-group">
-                      <label class="form-label" for="share-comment-author">お名前 *</label>
-                      <input class="form-control" id="share-comment-author" name="author_name" required maxlength="80" value="${esc(authorName)}" placeholder="例: 株式会社〇〇 山田" />
+                      <label class="form-label" for="share-comment-author">Your Name *</label>
+                      <input class="form-control" id="share-comment-author" name="author_name" required maxlength="80" value="${esc(authorName)}" placeholder="e.g., Jane Doe (Acme Corp.)" />
                     </div>
                     <div class="form-group">
-                      <label class="form-label" for="share-comment-content">コメント *</label>
-                      <textarea class="form-control" id="share-comment-content" name="content" rows="4" required maxlength="10000" placeholder="ご質問や確認内容をご入力ください"></textarea>
+                      <label class="form-label" for="share-comment-content">Comment *</label>
+                      <textarea class="form-control" id="share-comment-content" name="content" rows="4" required maxlength="10000" placeholder="Enter your questions or feedback"></textarea>
                     </div>
                     <div class="flex justify-end">
-                      <button type="submit" class="btn btn-primary">${ICONS.send} コメントを送信</button>
+                      <button type="submit" class="btn btn-primary">${ICONS.send} Send Comment</button>
                     </div>
                   </form>`
-                : '<p class="text-xs text-muted" style="margin:14px 0 0;">この共有ページではコメント投稿が無効になっています。</p>'
+                : '<p class="text-xs text-muted" style="margin:14px 0 0;">Comments are disabled on this shared page.</p>'
             }
           </section>
         </main>
@@ -235,7 +235,7 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
       const noteInput = container.querySelector<HTMLTextAreaElement>('#share-approve-note')!;
       const nameVal = nameInput.value.trim();
       if (!nameVal) {
-        toast('お名前を入力してください', 'error');
+        toast('Please enter your name', 'error');
         nameInput.focus();
         return;
       }
@@ -249,7 +249,7 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
           method: 'POST',
           body: { status, author_name: nameVal, note: noteInput.value.trim() },
         });
-        toast(status === 'approved' ? '承認を送信しました' : '修正依頼を送信しました');
+        toast(status === 'approved' ? 'Approval submitted' : 'Change request submitted');
         await load();
       } catch (err) {
         toast((err as ApiError).message, 'error');
@@ -272,7 +272,7 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
         const nameVal = nameInput.value.trim();
         const contentVal = contentInput.value.trim();
         if (!nameVal || !contentVal) {
-          toast('お名前とコメントを入力してください', 'error');
+          toast('Please enter your name and comment', 'error');
           return;
         }
         syncAuthorInputs(nameVal);
@@ -283,7 +283,7 @@ export async function renderPublicShare(container: HTMLElement, token: string): 
             method: 'POST',
             body: { author_name: nameVal, content: contentVal },
           });
-          toast('コメントを送信しました');
+          toast('Comment sent');
           await load();
         } catch (err) {
           toast((err as ApiError).message, 'error');

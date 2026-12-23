@@ -45,12 +45,12 @@ function pagerHtml(total: number, offset: number): string {
   const button = (page: number, label: string, active = false) =>
     `<button type="button" class="page-dot-btn ${active ? 'active' : ''}" data-audit-page="${page}">${label}</button>`;
   const parts: string[] = [];
-  if (current > 1) parts.push(button(current - 1, '‹ 前へ'));
+  if (current > 1) parts.push(button(current - 1, '‹ Prev'));
   shown.forEach((page, i) => {
     if (i > 0 && page - shown[i - 1] > 1) parts.push('<span class="audit-pager-gap">…</span>');
     parts.push(button(page, String(page), page === current));
   });
-  if (current < pages) parts.push(button(current + 1, '次へ ›'));
+  if (current < pages) parts.push(button(current + 1, 'Next ›'));
   return `<div class="pagination-bar">${parts.join('')}</div>`;
 }
 
@@ -91,24 +91,24 @@ export async function renderAuditLog(root: HTMLElement): Promise<void> {
     root.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <span>アクティビティ・セキュリティ監査ログ</span>
-          <a class="btn btn-primary btn-xs" href="${esc(csvHref)}" download>CSVダウンロード</a>
+          <span>Activity and Security Audit Log</span>
+          <a class="btn btn-primary btn-xs" href="${esc(csvHref)}" download>Download CSV</a>
         </div>
         <div class="card-body">
           <form class="audit-filters" id="audit-filter-form">
             <label class="audit-filter">
-              <span>カテゴリ</span>
+              <span>Category</span>
               <select class="form-control" name="category">
-                <option value="">すべてのカテゴリ</option>
+                <option value="">All Categories</option>
                 ${data.categories
                   .map((c: ApiData) => `<option value="${esc(c.id)}" ${selected(c.id, filter.category)}>${esc(c.label)}</option>`)
                   .join('')}
               </select>
             </label>
             <label class="audit-filter">
-              <span>操作ユーザー</span>
+              <span>Actor</span>
               <select class="form-control" name="actor">
-                <option value="">すべてのユーザー</option>
+                <option value="">All Users</option>
                 ${data.actors
                   .map(
                     (a: ApiData) => `<option value="${a.id}" ${selected(a.id, filter.actor)}>${esc(a.name)} (${esc(a.user_id)})</option>`
@@ -117,25 +117,25 @@ export async function renderAuditLog(root: HTMLElement): Promise<void> {
               </select>
             </label>
             <div class="audit-filter">
-              <span>期間</span>
+              <span>Date Range</span>
               <div class="audit-filter-range">
-                <input class="form-control" type="date" name="from" value="${esc(filter.from)}" aria-label="期間の開始日" />
-                <span>〜</span>
-                <input class="form-control" type="date" name="to" value="${esc(filter.to)}" aria-label="期間の終了日" />
+                <input class="form-control" type="date" name="from" value="${esc(filter.from)}" aria-label="Start date" />
+                <span>to</span>
+                <input class="form-control" type="date" name="to" value="${esc(filter.to)}" aria-label="End date" />
               </div>
             </div>
             <label class="audit-filter audit-filter-keyword">
-              <span>キーワード</span>
-              <input class="form-control" type="search" name="q" value="${esc(filter.q)}" placeholder="ユーザー・アクション・対象・IPアドレス・地域" />
+              <span>Keyword</span>
+              <input class="form-control" type="search" name="q" value="${esc(filter.q)}" placeholder="User, action, target, IP address, location" />
             </label>
             <div class="audit-filter-actions">
-              <button type="submit" class="btn btn-primary btn-sm">検索</button>
-              ${filtered ? '<button type="button" class="btn btn-sm" id="audit-reset-btn">条件をクリア</button>' : ''}
+              <button type="submit" class="btn btn-primary btn-sm">Search</button>
+              ${filtered ? '<button type="button" class="btn btn-sm" id="audit-reset-btn">Clear Filters</button>' : ''}
             </div>
           </form>
           <div class="audit-toolbar">
-            <span class="text-sm">全 <strong>${total}</strong> 件${
-              total ? `中 ${offset + 1} 件 〜 ${Math.min(total, offset + logs.length)} 件を表示` : ''
+            <span class="text-sm">${
+              total ? `Showing ${offset + 1}-${Math.min(total, offset + logs.length)} of <strong>${total}</strong>` : '<strong>0</strong> entries'
             }</span>
             ${pager}
           </div>
@@ -143,14 +143,14 @@ export async function renderAuditLog(root: HTMLElement): Promise<void> {
             <table class="data-table audit-table">
               <thead>
                 <tr>
-                  <th class="audit-col-time">日時</th>
-                  <th>カテゴリ</th>
-                  <th>操作ユーザー</th>
-                  <th>アクション</th>
-                  <th>対象</th>
-                  <th>IPアドレス</th>
-                  <th>ブラウザー</th>
-                  <th>地域</th>
+                  <th class="audit-col-time">Date/Time</th>
+                  <th>Category</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>IP Address</th>
+                  <th>Browser</th>
+                  <th>Location</th>
                 </tr>
               </thead>
               <tbody>
@@ -172,7 +172,7 @@ export async function renderAuditLog(root: HTMLElement): Promise<void> {
                         )
                         .join('')
                     : `<tr><td colspan="8"><div class="empty-state">${
-                        filtered ? '条件に一致する監査ログはありません' : '監査ログはまだ記録されていません'
+                        filtered ? 'No audit logs match the current filters.' : 'No audit logs recorded yet.'
                       }</div></td></tr>`
                 }
               </tbody>

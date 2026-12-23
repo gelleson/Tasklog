@@ -24,7 +24,7 @@ export async function githubFetch(path: string, token: string, signal?: AbortSig
     if (location) {
       const next = new URL(location, target);
       if (next.origin !== GITHUB_API || hop === MAX_REDIRECTS) {
-        return { ok: false, status: res.status, error: 'GitHub API の外へのリダイレクトには従いません' };
+        return { ok: false, status: res.status, error: 'Refusing to follow redirect outside the GitHub API' };
       }
       target = next;
       continue;

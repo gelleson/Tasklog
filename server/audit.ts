@@ -6,21 +6,21 @@ import type { AuthUser } from './types.ts';
 
 /** Every category an audit log row can carry, with the label the audit log screen and its CSV show. */
 export const AUDIT_CATEGORIES = [
-  { id: 'auth', label: '認証' },
-  { id: 'security', label: 'セキュリティ' },
-  { id: 'user', label: 'ユーザー' },
-  { id: 'org', label: '組織設定' },
-  { id: 'space', label: 'スペース' },
-  { id: 'project', label: 'プロジェクト' },
-  { id: 'issue', label: '課題' },
-  { id: 'wiki', label: 'Wiki・ドキュメント' },
-  { id: 'file', label: 'ファイル' },
+  { id: 'auth', label: 'Authentication' },
+  { id: 'security', label: 'Security' },
+  { id: 'user', label: 'User' },
+  { id: 'org', label: 'Organization' },
+  { id: 'space', label: 'Space' },
+  { id: 'project', label: 'Project' },
+  { id: 'issue', label: 'Issue' },
+  { id: 'wiki', label: 'Wiki & Docs' },
+  { id: 'file', label: 'File' },
   { id: 'git', label: 'Git' },
-  { id: 'team', label: 'チーム' },
+  { id: 'team', label: 'Team' },
   { id: 'webhook', label: 'Webhook' },
-  { id: 'import', label: 'インポート' },
+  { id: 'import', label: 'Import' },
   { id: 'ai', label: 'AI' },
-  { id: 'general', label: 'その他' },
+  { id: 'general', label: 'Other' },
 ] as const;
 
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]['id'];

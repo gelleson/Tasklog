@@ -53,15 +53,15 @@ export const POST = defineHandler(async (c) => {
 
   const body = await parseBody(request);
   const csvText = String(body.csv || '');
-  if (!csvText.trim()) return error('CSVデータを入力してください', 400);
+  if (!csvText.trim()) return error('Please provide CSV data', 400);
 
   // A Tasklog export puts `'` before text that starts like a formula.
   const rows = parseCsvRows(csvText).map((cells) => cells.map(csvUnguard));
-  if (rows.length < 2) return error('CSVにデータ行がありません', 400);
+  if (rows.length < 2) return error('CSV has no data rows', 400);
 
   const header = rows[0].map((h) => h.trim());
   const col = mapValues(COLUMNS, (names) => header.findIndex((h) => names.includes(h)));
-  if (col.summary === -1) return error('CSVに「件名」または「Summary」列が必要です', 400);
+  if (col.summary === -1) return error('CSV must include a Summary column', 400);
 
   const db = env.DB;
   const q = orm(db);
@@ -124,8 +124,8 @@ export const POST = defineHandler(async (c) => {
 
   // Values that cannot be used are left empty and reported once per column and value.
   const unmatched = new Map<string, number>();
-  const miss = (label: string, value: string, reason = 'このプロジェクトにない') => {
-    const what = `${label}「${value}」は${reason}ため空欄にしました`;
+  const miss = (label: string, value: string, reason = 'does not exist in this Project') => {
+    const what = `${label} "${value}" was left blank because it ${reason}`;
     unmatched.set(what, (unmatched.get(what) ?? 0) + 1);
   };
   const pick = (r: string[], at: number) => (at === -1 ? '' : (r[at] || '').trim());
@@ -145,14 +145,14 @@ export const POST = defineHandler(async (c) => {
     const value = pick(r, at);
     if (!value) return '';
     const d = csvDate(value);
-    if (d === null) miss(label, value, '日付として読めない');
+    if (d === null) miss(label, value, 'could not be parsed as a date');
     return d ?? '';
   };
   const hours = (r: string[], at: number, label: string) => {
     const value = pick(r, at);
     if (!value) return null;
     const n = Number(value);
-    if (!Number.isFinite(n) || n < 0) miss(label, value, '時間として読めない');
+    if (!Number.isFinite(n) || n < 0) miss(label, value, 'could not be parsed as hours');
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
   const time = (r: string[], at: number, dateAt: number, label: string) => {
@@ -160,8 +160,8 @@ export const POST = defineHandler(async (c) => {
     if (!value) return '';
     const t = csvTime(value);
     const dated = isIssueDate(csvDate(pick(r, dateAt)));
-    if (t === null) miss(label, value, '時刻として読めない');
-    else if (!dated) miss(label, value, `${label.replace('時刻', '日')}が無い`);
+    if (t === null) miss(label, value, 'could not be parsed as a time');
+    else if (!dated) miss(label, value, `is missing a ${label.replace('Time', 'Date')}`);
     return (dated && t) || '';
   };
 
@@ -174,7 +174,7 @@ export const POST = defineHandler(async (c) => {
     for (const f of fieldColumns) input[String(f.field.id)] = r[f.at] || '';
     const fields = checkCustomFields(cfRows, input, {});
     if (fields.error !== null) {
-      skipped.push(`${i + 2}行目「${summary}」: ${fields.error}`);
+      skipped.push(`Row ${i + 2} "${summary}": ${fields.error}`);
       continue;
     }
     prepared.push({
@@ -182,22 +182,22 @@ export const POST = defineHandler(async (c) => {
       oldKey: pick(r, col.key),
       parentKey: pick(r, col.parent),
       values: {
-        issue_type_id: lookup(r, col.type, typeIds, '種別') ?? typeRows.at(0)?.id ?? null,
+        issue_type_id: lookup(r, col.type, typeIds, 'Issue Type') ?? typeRows.at(0)?.id ?? null,
         summary,
         description: col.description === -1 ? '' : r[col.description] || '',
-        status_id: lookup(r, col.status, statusIds, '状態') ?? statusRows.at(0)?.id ?? null,
-        priority_id: lookup(r, col.priority, priorityIds, '優先度') ?? 3,
-        resolution_id: lookup(r, col.resolution, resolutionIds, '完了理由'),
-        assignee_id: lookup(r, col.assignee, memberIds, '担当者'),
-        category_id: lookup(r, col.category, categoryIds, 'カテゴリー'),
-        milestone_id: lookup(r, col.milestone, milestoneIds, 'マイルストーン'),
-        start_date: date(r, col.start, '開始日'),
-        due_date: date(r, col.due, '期限日'),
-        estimated_hours: hours(r, col.estimated, '予定時間'),
-        actual_hours: hours(r, col.actual, '実績時間'),
+        status_id: lookup(r, col.status, statusIds, 'Status') ?? statusRows.at(0)?.id ?? null,
+        priority_id: lookup(r, col.priority, priorityIds, 'Priority') ?? 3,
+        resolution_id: lookup(r, col.resolution, resolutionIds, 'Resolution'),
+        assignee_id: lookup(r, col.assignee, memberIds, 'Assignee'),
+        category_id: lookup(r, col.category, categoryIds, 'Category'),
+        milestone_id: lookup(r, col.milestone, milestoneIds, 'Milestone'),
+        start_date: date(r, col.start, 'Start Date'),
+        due_date: date(r, col.due, 'Due Date'),
+        estimated_hours: hours(r, col.estimated, 'Estimated Hours'),
+        actual_hours: hours(r, col.actual, 'Actual Hours'),
         custom_fields_json: JSON.stringify(fields.values satisfies CustomFieldValues),
-        start_time: time(r, timeCol.start, col.start, '開始時刻'),
-        due_time: time(r, timeCol.due, col.due, '期限時刻'),
+        start_time: time(r, timeCol.start, col.start, 'Start Time'),
+        due_time: time(r, timeCol.due, col.due, 'Due Time'),
       },
     });
   }
@@ -244,16 +244,16 @@ export const POST = defineHandler(async (c) => {
   for (const row of prepared) {
     if (!row.parentKey) continue;
     if (!project.subtasking_enabled) {
-      parentProblems.push(`親課題「${row.parentKey}」を設定できませんでした: このプロジェクトでは親子課題を使用しない設定になっています`);
+      parentProblems.push(`Could not set Parent Issue "${row.parentKey}": subtasks are disabled in this Project`);
       continue;
     }
     const parentId = newIds.get(row.parentKey) ?? existingParents.get(row.parentKey);
     if (parentId === undefined) {
-      parentProblems.push(`親課題「${row.parentKey}」を設定できませんでした: 親課題がこのプロジェクトにありません`);
+      parentProblems.push(`Could not set Parent Issue "${row.parentKey}": parent issue not found in this Project`);
       continue;
     }
     if (parentId === row.id) {
-      parentProblems.push(`親課題「${row.parentKey}」を設定できませんでした: この課題自身やその子課題は親課題にできません`);
+      parentProblems.push(`Could not set Parent Issue "${row.parentKey}": an issue cannot be its own parent or a child of its subtask`);
       continue;
     }
     parentUpdates.push(q.update(issues).set({ parent_issue_id: parentId }).where(eq(issues.id, row.id)));
@@ -265,6 +265,6 @@ export const POST = defineHandler(async (c) => {
 
   const read = new Set([...Object.values(col), ...Object.values(timeCol), ...fieldColumns.map((f) => f.at)]);
   const ignoredColumns = header.filter((h, i) => h && !read.has(i));
-  const warnings = [...skipped, ...parentProblems, ...[...unmatched].map(([what, n]) => `${what}（${n}件）`)];
+  const warnings = [...skipped, ...parentProblems, ...[...unmatched].map(([what, n]) => `${what} (${n})`)];
   return json({ ok: true, imported: prepared.length, skipped: skipped.length, warnings, ignoredColumns }, 201);
 });

@@ -34,15 +34,15 @@ export const PATCH = defineHandler(async (c) => {
 
   if (body.space_name !== undefined) {
     const name = String(body.space_name).trim();
-    if (!name || name.length > 100) return error('スペース名は1〜100文字で入力してください', 400, 'INVALID_SETTING');
+    if (!name || name.length > 100) return error('Space name must be between 1 and 100 characters', 400, 'INVALID_SETTING');
     updates.space_name = name;
   }
   if (body.theme !== undefined) {
-    if (!isThemeId(body.theme)) return error(`テーマ ${String(body.theme)} はありません`, 400, 'INVALID_SETTING');
+    if (!isThemeId(body.theme)) return error(`Theme ${String(body.theme)} does not exist`, 400, 'INVALID_SETTING');
     updates.theme = body.theme;
   }
   if (body.allow_signup !== undefined) {
-    if (typeof body.allow_signup !== 'boolean') return error('allow_signup は true か false で指定してください', 400, 'INVALID_SETTING');
+    if (typeof body.allow_signup !== 'boolean') return error('allow_signup must be true or false', 400, 'INVALID_SETTING');
     updates.allow_signup = body.allow_signup ? 1 : 0;
   }
   if (body.clear_github_default_token === true) {
@@ -64,7 +64,7 @@ export const PATCH = defineHandler(async (c) => {
     const space = await loadSpace(c.env.DB);
     await recordAuditLog(c.env.DB, {
       user,
-      action: 'スペース設定を更新',
+      action: 'Updated Space settings',
       category: 'space',
       target: space?.space_name ?? '',
       details: { changed: columns },

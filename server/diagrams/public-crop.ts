@@ -95,7 +95,7 @@ export async function publishCrop(ctx: DiagramContext) {
   } = ctx;
   const project = await managedProject(ctx);
   const parsed = v.safeParse(cropSchema, await inputBody(ctx), { abortEarly: true });
-  if (!parsed.success) return invalid('共有先と固定版、ページ、選択範囲を確認してください');
+  if (!parsed.success) return invalid('Check the share target, pinned revision, page, and selected region');
   const { rev, page_id, region, share } = parsed.output;
   const issue = share.kind === 'issue';
   const link = await db
@@ -109,7 +109,7 @@ export async function publishCrop(ctx: DiagramContext) {
     .first<Link>();
   if (!link) return unavailable();
   if ((await generation(link)) !== share.generation)
-    throw new DiagramError('共有リンクが変更されています。再読み込みして共有先を確認してください', 409, 'CONFLICT');
+    throw new DiagramError('The share link has changed. Reload and verify the share target.', 409, 'CONFLICT');
   const token = await receipt(user.id, 'diagram.crop.publish', key, [id, rev, page_id, region, share.kind, share.id, share.generation]);
   const previous = await priorResult<Publication>(db, token);
   if (previous) {
@@ -123,10 +123,10 @@ export async function publishCrop(ctx: DiagramContext) {
   const limit = await consumeRateLimit(db, { key: `diagram:crop:${user.id}`, limit: 20, windowSec: 60 });
   if (!limit.allowed) return rateLimitError(limit.retryAfterSec);
   const revision = await requireRevision(db, id, rev);
-  if (revision.preview_pending) return invalid('プレビューの確定後に共有してください');
+  if (revision.preview_pending) return invalid('Finalize the preview before sharing');
   const manifest = await readManifest(bucket, revision);
   const page = manifest.pages.find((p) => p.pageId === page_id);
-  if (!page?.previewId) return invalid('ページが見つかりません');
+  if (!page?.previewId) return invalid('Page not found');
   const preview = page.previewId;
   const member = await db
     .prepare('SELECT 1 FROM diagram_revision_blobs WHERE diagram_id=? AND rev=? AND blob_id=?')
@@ -141,7 +141,7 @@ export async function publishCrop(ctx: DiagramContext) {
     await bucket.put(path, png, { httpMetadata: { contentType: 'image/png' } });
   } catch (err) {
     if (!(err instanceof Error)) throw err;
-    throw new DiagramError('切り抜き画像を保存できません。再試行してください', 503, 'DIAGRAM_STORAGE_UNAVAILABLE');
+    throw new DiagramError('Could not save the cropped image. Please try again.', 503, 'DIAGRAM_STORAGE_UNAVAILABLE');
   }
   const crop = { id: `c_${crypto.randomUUID()}`, width, height };
   const checkLink = issue
@@ -264,7 +264,7 @@ const headers = {
 };
 
 export function cropUnavailable() {
-  return error('共有画像が見つかりません', 404, 'NOT_FOUND', headers);
+  return error('Shared image not found', 404, 'NOT_FOUND', headers);
 }
 
 export async function servePublicCrop(env: Env, request: Request, cropId: string, audience: Audience) {

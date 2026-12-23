@@ -8,10 +8,10 @@ import { mountDiagramInspector } from './inspect.ts';
 import './view-modes.css';
 
 const modes = {
-  diagram: ['eye', '図のみ', '図を広く表示'],
-  links: ['link', '関連課題', '図と課題のつながり'],
-  progress: ['gantt', '課題の進捗', '担当者・期限・状態'],
-  review: ['comment', 'レビュー', '指摘を追加・解決'],
+  diagram: ['eye', 'Diagram', 'Focus on the diagram'],
+  links: ['link', 'Linked issues', 'Diagram and issue links'],
+  progress: ['gantt', 'Issue progress', 'Assignee, due date, status'],
+  review: ['comment', 'Review', 'Add and resolve comments'],
 } as const;
 type Mode = keyof typeof modes;
 const defaults = { assignee: true, due: true, status: true, open: false, mine: false, unresolved: false, backlinks: false };
@@ -72,7 +72,7 @@ function preferences(user: number, id: string) {
     try {
       window.localStorage.setItem(key, JSON.stringify(data));
     } catch (err) {
-      console.warn('図の表示設定をこの端末に保存できません。', err);
+      console.warn('Could not save diagram view preferences on this device.', err);
     }
   }
   return { data, save };
@@ -80,15 +80,15 @@ function preferences(user: number, id: string) {
 
 export function modeControls({ diagram, capabilities, revision }: DiagramDetail, params: URLSearchParams) {
   const project = diagram.kind === 'project';
-  return `<div role="group" class="diagram-modes" aria-label="図の表示モード">
+  return `<div role="group" class="diagram-modes" aria-label="Diagram view modes">
     ${Object.entries(modes)
       .map(([mode, info]) => {
         if (!project && mode === 'progress') return '';
         const [symbol, label, hint] =
           capabilities.can_edit && mode === 'links' && revision?.rev === diagram.head && !params.has('rev')
-            ? ['link' as const, '関連課題', '検索・紐付け']
+            ? ['link' as const, 'Linked issues', 'Search and link']
             : mode === 'review' && !capabilities.can_comment
-              ? ['comment' as const, 'レビュー', '指摘と返信を読む']
+              ? ['comment' as const, 'Review', 'Read comments and replies']
               : info;
         return `<button type="button" data-mode="${mode}" data-${mode} aria-pressed="false" aria-label="${label}" aria-describedby="diagram-mode-${mode}">
         ${icon(symbol, 18)}<strong>${label}</strong><small id="diagram-mode-${mode}">${hint}</small></button>`;
@@ -102,46 +102,46 @@ function showHelp(host: HTMLElement, detail: DiagramDetail, signal: AbortSignal)
   const edit = host.querySelector('a[href$="/edit"]');
   const help = host.querySelector<HTMLButtonElement>('[data-view-help]')!;
   help.onclick = () =>
-    openDiagramPanel('図の見方と操作', signal, (panel) => {
+    openDiagramPanel('How to view and use diagrams', signal, (panel) => {
       const explanations = [
-        [edit, edit?.textContent || '図を編集', '最新版の図形・線・文字を変更します。'],
+        [edit, edit?.textContent || 'Edit diagram', 'Edit shapes, lines, and text on the latest revision.'],
         [
           true,
-          '変更履歴',
-          '保存した版を開き、最新版と比較します。' + (capabilities.can_manage ? '復元すると新しい版が増え、現在の版も残ります。' : ''),
+          'Revision history',
+          'Open saved revisions and compare them with the latest.' + (capabilities.can_manage ? ' Restoring creates a new revision and keeps the current one.' : ''),
         ],
         [
           host.querySelector('[data-subscription]'),
-          '更新を購読',
-          '作図ボードの「購読中の更新」で、新しく保存された版を確認できます。もう一度押すと解除できます。',
+          'Subscribe to updates',
+          'See newly saved revisions under "Subscribed updates" on the Diagrams board. Click again to unsubscribe.',
         ],
         [
           host.querySelector('[data-public-crops]'),
-          '範囲を外部共有',
-          'この版の一部を画像にして、課題またはプロジェクトの共有リンクに追加します。',
+          'Share region externally',
+          'Turn part of this revision into an image and attach it to an issue or project share link.',
         ],
         [
           true,
-          '関連課題',
+          'Linked issues',
           capabilities.can_edit
-            ? '最新版の図全体や選んだ場所に、件名や課題キーで検索した課題を紐付けます。' +
-              (project ? 'このプロジェクトに新しく課題を作ることもできます。' : '')
-            : 'この図に紐付いた課題を確認できます。',
+            ? 'Link issues found by Summary or issue key to the whole diagram or a selected spot.' +
+              (project ? ' You can also create a new issue in this project.' : '')
+            : 'View issues linked to this diagram.',
         ],
-        [project, '課題の進捗', '関連課題の現在の担当者・期限・状態を、図の上と一覧で確認します。'],
-        [true, '参照元', 'この図が貼られた課題、コメント、Wiki、ドキュメントを確認します。'],
+        [project, 'Issue progress', 'Check the current Assignee, Due Date, and Status of linked issues on the diagram and in the list.'],
+        [true, 'Backlinks', 'See issues, comments, wiki pages, and documents referencing this diagram.'],
         [
           true,
-          'レビュー',
+          'Review',
           capabilities.can_comment
-            ? '図全体や選んだ場所に修正点を書き込みます。返信で相談し、対応が終わったら解決済みにします。'
-            : 'この版までに寄せられた指摘と返信を確認できます。',
+            ? 'Leave review comments on the whole diagram or a selected spot. Discuss in replies and mark resolved when done.'
+            : 'Read review comments and replies up to this revision.',
         ],
-        [host.querySelector('[data-diagram-settings]'), '図の設定', 'この図で投票を使うかどうかを管理者が設定できます。'],
+        [host.querySelector('[data-diagram-settings]'), 'Diagram settings', 'Admins can choose whether to enable voting on this diagram.'],
         [
           host.querySelector('[data-votes]:not([hidden])'),
-          '投票',
-          '表示中の版に集まった票を確認します。編集権限があれば自分の票を追加・取り消しできます。',
+          'Votes',
+          'See votes on the displayed revision. Users with edit access can add or remove their vote.',
         ],
       ] as const;
       panel.innerHTML = `<dl class="diagram-help">${explanations
@@ -171,7 +171,7 @@ function lastSeen(target: ViewerTarget, anchor: string, id: string) {
   const rev = target.last_seen_rev ?? target.more_history_rev;
   if (!rev) return '';
   const path = '/diagrams/' + encodeURIComponent(id) + '?' + new URLSearchParams({ anchor, rev: String(rev), mode: 'diagram' });
-  return ` <a href="${esc(path)}" data-nav="${esc(path)}">${target.last_seen_rev ? '最後に表示された版 ' + rev + ' を開く' : '版 ' + rev + ' 以前を確認'}</a>`;
+  return ` <a href="${esc(path)}" data-nav="${esc(path)}">${target.last_seen_rev ? 'Open last seen revision ' + rev : 'Check revision ' + rev + ' and earlier'}</a>`;
 }
 
 export function mountDiagramModes(
@@ -216,7 +216,7 @@ export function mountDiagramModes(
   }
   if (target?.state === 'detached') {
     const notice = host.querySelector<HTMLElement>('[data-detached]')!;
-    notice.innerHTML = '指定された要素はこの版にありません。' + lastSeen(target, params.get('anchor') ?? '', diagram.id);
+    notice.innerHTML = 'The specified element does not exist in this revision.' + lastSeen(target, params.get('anchor') ?? '', diagram.id);
     notice.hidden = false;
   }
   let pending: AnchorTarget | undefined;
@@ -257,17 +257,17 @@ export function mountDiagramModes(
     const hint = sidebar.querySelector('[data-selection-hint]');
     if (!label || !reset || !hint) return;
     const whole = !pending && selected === 'whole';
-    label.textContent = whole ? '図全体' : pending?.kind === 'element' ? '選択した図形' : '選択した位置';
+    label.textContent = whole ? 'Whole diagram' : pending?.kind === 'element' ? 'Selected shape' : 'Selected position';
     reset.hidden = whole;
     hint.textContent = !whole
-      ? '青い枠が対象です。図の別の場所を選ぶと変更できます。'
+      ? 'The blue frame marks the target. Click elsewhere on the diagram to change it.'
       : mode === 'review'
-        ? '図の中をクリックすると、その場所に指摘を付けられます。'
-        : '図の中をクリックして場所を変更できます。';
+        ? 'Click anywhere on the diagram to add a review comment there.'
+        : 'Click anywhere on the diagram to change the position.';
   }
 
   async function resolveSelection() {
-    if (resolvingClick === clickGeneration) throw new Error('位置を確認中です。選択してからもう一度お試しください。');
+    if (resolvingClick === clickGeneration) throw new Error('Checking position. Select again and retry.');
     const saved = pending;
     const generation = clickGeneration;
     if (!saved) return selected;
@@ -276,7 +276,7 @@ export function mountDiagramModes(
       headers: { 'Idempotency-Key': crypto.randomUUID() },
       body: { rev: revision?.rev, target: saved },
     });
-    if (generation !== clickGeneration || signal.aborted) throw new Error('位置が変更されました。もう一度選択してください。');
+    if (generation !== clickGeneration || signal.aborted) throw new Error('Position changed. Please select again.');
     select(anchor_id, undefined, saved.kind === 'region' ? saved.bounds : undefined);
     return anchor_id;
   }
@@ -305,7 +305,7 @@ export function mountDiagramModes(
           if (row.querySelector('[data-missing]')) continue;
           const note = document.createElement('small');
           note.dataset.missing = '';
-          note.innerHTML = 'この版に位置なし。' + lastSeen(pos, pin.anchor, diagram.id);
+          note.innerHTML = 'Not present in this revision. ' + lastSeen(pos, pin.anchor, diagram.id);
           row.append(note);
         }
       }
@@ -317,7 +317,7 @@ export function mountDiagramModes(
       const number = String(++marker);
       el.dataset.marker = number;
       el.title = pin.label;
-      el.setAttribute('aria-label', (pin.anchor === 'whole' ? '図全体' : '位置' + number) + '、' + pin.label);
+      el.setAttribute('aria-label', (pin.anchor === 'whole' ? 'Whole diagram' : 'Pin ' + number) + ', ' + pin.label);
       const caption = document.createElement('span');
       caption.textContent = pin.caption ?? pin.label;
       el.append(caption);
@@ -327,7 +327,7 @@ export function mountDiagramModes(
         key.textContent = number;
         key.dataset.anchor = pin.anchor;
         key.toggleAttribute('data-active', !pending && selected === pin.anchor);
-        key.title = pin.anchor === 'whole' ? '図全体' : '図の位置 ' + number;
+        key.title = pin.anchor === 'whole' ? 'Whole diagram' : 'Diagram position ' + number;
         const first = row.querySelector('header') ?? row;
         first.prepend(key);
       }
@@ -370,7 +370,7 @@ export function mountDiagramModes(
     const url = revision.manifest_url;
     if (url?.startsWith(diagramsPath(diagram.id) + '/revisions/')) {
       const res = await fetch(url, { signal, credentials: 'same-origin' });
-      if (!res.ok) throw new Error('図形の情報を取得できません。');
+      if (!res.ok) throw new Error('Could not retrieve shape details.');
       const manifest: { pages: Array<{ pageId: string; elements: Array<{ id: string; bounds: Box }> }> } = await res.json();
       if (signal.aborted || seq !== clickGeneration || !img.isConnected) return;
       const elements = manifest.pages.find((record) => record.pageId === page.page_id)?.elements ?? [];
@@ -412,7 +412,7 @@ export function mountDiagramModes(
     const request = clickGeneration;
     void picking.catch((e: unknown) => {
       if (request === resolvingClick) resolvingClick = -1;
-      if (!signal.aborted && request === clickGeneration) toast(e instanceof Error ? e.message : '位置を選択できません。', 'error');
+      if (!signal.aborted && request === clickGeneration) toast(e instanceof Error ? e.message : 'Could not select position.', 'error');
     });
   }
   if (img) {
@@ -441,7 +441,7 @@ export function mountDiagramModes(
       if (!cursor.isConnected) layer.append(cursor);
       const hint = sidebar.querySelector('[data-selection-hint]');
       if (hint)
-        hint.textContent = `左から${Math.round(cursorX * 100)}%、上から${Math.round(cursorY * 100)}%。Enterで選択、Shift＋矢印で微調整できます。`;
+        hint.textContent = `${Math.round(cursorX * 100)}% from left, ${Math.round(cursorY * 100)}% from top. Press Enter to select, Shift+Arrow to nudge.`;
     };
   }
 
@@ -475,14 +475,14 @@ export function mountDiagramModes(
     if (img) {
       resetCursor();
       img.title = canSelect()
-        ? 'クリックして対象の図形・範囲を選択'
+        ? 'Click to select target shape or region'
         : mode === 'diagram' && diagram.format === 'scene' && capabilities.can_edit && !pinned && revision?.manifest_url
-          ? '図形をクリックして編集画面でフォーカス'
+          ? 'Click a shape to focus it in the editor'
           : '';
       if (img.title) {
         img.tabIndex = 0;
         img.setAttribute('role', 'button');
-        img.setAttribute('aria-label', img.alt + '。矢印キーで位置を移動、Enterで' + (canSelect() ? '選択' : '編集'));
+        img.setAttribute('aria-label', img.alt + '. Use arrow keys to move, Enter to ' + (canSelect() ? 'select' : 'edit'));
       } else {
         img.removeAttribute('tabindex');
         img.removeAttribute('role');
@@ -495,20 +495,20 @@ export function mountDiagramModes(
     if (mode === 'diagram') return;
     sidebar.scrollTop = 0;
     if (mode === 'review' && revision) {
-      sidebar.innerHTML = `<div class="diagram-panel-heading"><h2>第${revision.rev}版のレビュー</h2>
-        ${diagram.head > 1 ? `<button type="button" class="btn btn-sm" data-changes aria-haspopup="dialog" title="${pinned && revision.rev < diagram.head ? '表示中の版と最新版を比較します' : '前の版と最新版を比較します'}">${icon('clock', 14)}版を比較</button>` : ''}</div>`;
+      sidebar.innerHTML = `<div class="diagram-panel-heading"><h2>Review for Rev ${revision.rev}</h2>
+        ${diagram.head > 1 ? `<button type="button" class="btn btn-sm" data-changes aria-haspopup="dialog" title="${pinned && revision.rev < diagram.head ? 'Compare displayed revision with latest' : 'Compare previous revision with latest'}">${icon('clock', 14)}Compare</button>` : ''}</div>`;
       const changes = sidebar.querySelector<HTMLButtonElement>('[data-changes]');
       if (changes) changes.onclick = compare;
     }
     if (mode === 'links')
-      sidebar.innerHTML = `<div class="diagram-panel-heading"><h2>関連課題</h2>
-      <button type="button" class="btn btn-sm" data-backlinks aria-pressed="false" title="この図が貼られた課題や資料を表示します">参照元</button></div>`;
+      sidebar.innerHTML = `<div class="diagram-panel-heading"><h2>Linked issues</h2>
+      <button type="button" class="btn btn-sm" data-backlinks aria-pressed="false" title="Show issues and documents referencing this diagram">Backlinks</button></div>`;
     if (canSelect() && revision && img) {
       sidebar.insertAdjacentHTML(
         'beforeend',
         `<div class="diagram-selection">
-        <div><span>${mode === 'review' ? '指摘する場所' : '紐付ける場所'}</span><strong data-selection aria-live="polite"></strong>
-        <button type="button" data-reset>図全体に戻す</button></div><p data-selection-hint aria-live="polite"></p></div>`
+        <div><span>${mode === 'review' ? 'Comment target' : 'Link target'}</span><strong data-selection aria-live="polite"></strong>
+        <button type="button" data-reset>Reset to whole diagram</button></div><p data-selection-hint aria-live="polite"></p></div>`
       );
       showSelection();
       sidebar.querySelector<HTMLButtonElement>('[data-reset]')!.onclick = () => select('whole');
@@ -526,17 +526,17 @@ export function mountDiagramModes(
       anchor: resolveSelection,
       pins(pins) {
         void drawPins(pins, request).catch(() => {
-          if (!request.aborted) toast('図のピンを取得できません。一覧から確認できます。', 'error');
+          if (!request.aborted) toast('Could not load diagram pins. Check the list instead.', 'error');
         });
       },
       showLinks: () => host.querySelector<HTMLButtonElement>('[data-mode=links]')?.click(),
     };
     async function open(el: HTMLElement, kind: Exclude<Mode, 'diagram'> | 'backlinks') {
-      el.textContent = '読み込み中…';
+      el.textContent = 'Loading...';
       try {
         await mountDiagramInspector(el, detail, kind, context);
       } catch (err) {
-        if (!request.aborted && el.isConnected) el.textContent = err instanceof Error ? err.message : '図の情報を取得できません。';
+        if (!request.aborted && el.isConnected) el.textContent = err instanceof Error ? err.message : 'Could not fetch diagram info.';
       }
     }
     void open(panel, mode);
@@ -586,11 +586,11 @@ export function sceneChanges(old: Scene, fresh: Scene) {
     if (!changes.has(id)) changes.set(id, []);
     changes.get(id)!.push(reason);
   };
-  for (const id of before.keys()) if (!after.has(id)) note(id, '削除');
+  for (const id of before.keys()) if (!after.has(id)) note(id, 'Deleted');
   for (const [id, { shape, page }] of after) {
     const previous = before.get(id);
     if (!previous) {
-      note(id, '追加');
+      note(id, 'Added');
       continue;
     }
     const prior = previous.shape;
@@ -610,12 +610,12 @@ export function sceneChanges(old: Scene, fresh: Scene) {
       prior.parentId !== shape.parentId ||
       JSON.stringify(placement(prior)) !== JSON.stringify(placement(shape))
     )
-      note(id, '位置');
-    if (caption(prior) !== caption(shape)) note(id, '文言');
-    if (JSON.stringify(style(prior)) !== JSON.stringify(style(shape))) note(id, 'スタイル');
+      note(id, 'Position');
+    if (caption(prior) !== caption(shape)) note(id, 'Text');
+    if (JSON.stringify(style(prior)) !== JSON.stringify(style(shape))) note(id, 'Style');
   }
-  const summary = ['追加', '削除', '位置', '文言', 'スタイル'].map(
+  const summary = ['Added', 'Deleted', 'Position', 'Text', 'Style'].map(
     (reason) => reason + ' ' + [...changes.values()].filter((labels) => labels.includes(reason)).length
   );
-  return { summary: summary.join('・'), changes };
+  return { summary: summary.join(', '), changes };
 }

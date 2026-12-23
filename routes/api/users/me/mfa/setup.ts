@@ -7,7 +7,7 @@ import { orm } from '#server/orm.ts';
 import { users } from '#server/schema.ts';
 import { generateTotpSecret, otpauthUri } from '#server/totp.ts';
 
-const alreadyOn = () => error('2段階認証は既に有効です。設定し直すには、先に無効にしてください。', 409, 'MFA_ALREADY_ENABLED');
+const alreadyOn = () => error('Two-Factor Authentication (2FA) is already enabled. Disable it first to set it up again.', 409, 'MFA_ALREADY_ENABLED');
 
 /** Starts enrolment: a new secret for the authenticator app. Two-step verification stays off until `enable` confirms a code. */
 export const POST = defineHandler(async (c) => {

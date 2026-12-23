@@ -7,7 +7,7 @@ import { importDiagram } from './index.ts';
 function downloadXml(xml: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
-  a.download = 'Tasklog-復旧用.drawio';
+  a.download = 'Tasklog-recovery.drawio';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -31,8 +31,8 @@ async function mount() {
   };
   function failed(error: unknown) {
     if (signal.aborted) return;
-    const reason = error instanceof Error ? error.message : '編集を続けられません。';
-    inform(reason + (download.hidden ? ' 図に戻って原本を取得できます。' : ' XMLを取得し、図に戻ってファイルから保存できます。'));
+    const reason = error instanceof Error ? error.message : 'Unable to continue editing.';
+    inform(reason + (download.hidden ? ' Return to the diagram to download the original file.' : ' Download the XML, then return to the diagram to save from file.'));
   }
   async function authorized(base?: DiagramInfo) {
     const { diagram, revision, capabilities, drawio_editor } = await readDiagram(id);
@@ -50,40 +50,40 @@ async function mount() {
       !revision.sha256 ||
       revision.rev !== diagram.head
     )
-      throw new Error('この図は現在、外部エディターを利用できません。');
+      throw new Error('The external editor is not currently available for this diagram.');
     if (base && (base.head !== diagram.head || base.epoch !== diagram.epoch))
-      throw new Error('ほかの版が先に保存されました。最新版に自動で上書きはしません。');
+      throw new Error('Another revision was saved first. The latest revision will not be overwritten automatically.');
     return { diagram, revision };
   }
   const { diagram } = await authorized();
   name.textContent = diagram.title;
-  const version = () => '版' + diagram.head;
-  inform(version() + '・同意するまで外部エディターには接続しません。');
+  const version = () => 'Revision ' + diagram.head;
+  inform(version() + ' - Will not connect to the external editor until you consent.');
   let opening = false;
   async function launch(draft?: DrawioDraft) {
     if (opening) return;
     opening = true;
     start.disabled = true;
     try {
-      inform('原本と編集権限を確認しています…');
+      inform('Checking original file and edit permissions...');
       const { revision } = await authorized(diagram);
       const file = draft ? new Blob([draft.xml]) : await (await loadOriginal(id, revision, signal)).blob();
       const parsed = await importDiagram(new File([file], 'original.drawio'), signal);
-      if (!draft && revision.sha256 !== parsed.sha256) throw new Error('原本の内容が保存時と一致しません。');
+      if (!draft && revision.sha256 !== parsed.sha256) throw new Error('The original file content does not match the saved version.');
       const xml = new TextDecoder('utf-8', { fatal: true }).decode(parsed.source);
       let previous = await priorDrawioMapping(id, revision, signal);
       await authorized(diagram);
       const access = { enabledByAdmin: true, consented: true };
       const url = editorUrl(access);
-      if (!url) throw new Error('外部編集が許可されていません。');
+      if (!url) throw new Error('External editing is not allowed.');
       const frame = document.createElement('iframe');
-      frame.title = 'draw.io 外部エディター';
+      frame.title = 'draw.io external editor';
       frame.referrerPolicy = 'no-referrer';
       frame.sandbox.add('allow-scripts', 'allow-same-origin');
       frame.src = url;
       consent.hidden = true;
       main.append(frame);
-      inform('draw.io を開いています…');
+      inform('Opening draw.io...');
       const key = drafts.createKey();
       let restored = draft;
       let store = Promise.resolve();
@@ -99,7 +99,7 @@ async function mount() {
             if (row) await drafts.write(row);
             else await drafts.remove(key);
           })
-          .catch(() => inform('端末の退避データを更新できません。閉じる前にXMLを取得してください。'));
+          .catch(() => inform('Could not update local backup data. Download the XML before closing.'));
       }
       let loaded = false;
       const attempt = new AbortController();
@@ -115,7 +115,7 @@ async function mount() {
         if (loaded || signal.aborted) return;
         protocol?.dispose();
         resetLaunch();
-        failed(new Error('外部エディターに接続できません。'));
+        failed(new Error('Could not connect to the external editor.'));
       }, 30_000);
       const protocol = createEditorProtocol(
         access,
@@ -128,7 +128,7 @@ async function mount() {
             if (!frame.isConnected || signal.aborted) return false;
             loaded = true;
             clearTimeout(timeout);
-            inform(version() + (draft ? '・端末から復元しました。保存して新しい版を作成してください。' : '・外部編集中'));
+            inform(version() + (draft ? ' - Restored from local device. Save to create a new revision.' : ' - Editing externally'));
             return true;
           },
           busy(value) {
@@ -137,7 +137,7 @@ async function mount() {
             if (value) frame.blur();
           },
           async prepare(value) {
-            inform('XMLを検証中…');
+            inform('Validating XML...');
             const imported = await importDiagram(new File([value], 'editor.drawio'), signal);
             await authorized(diagram);
             const update = drawioVersion(diagram, imported, 'manual', signal, previous);
@@ -146,7 +146,7 @@ async function mount() {
             return {
               pageIds,
               async preview(index, bytes) {
-                inform('プレビューを保存中… ' + (index + 1) + '/' + pageIds.length);
+                inform('Saving preview... ' + (index + 1) + '/' + pageIds.length);
                 await update.addPreview(index, await drawioPreview(new Blob([bytes], { type: 'image/png' })));
               },
               async commit(attemptSignal) {
@@ -163,7 +163,7 @@ async function mount() {
           },
           backupLocally(value) {
             persist(value);
-            inform('未保存の変更があります。draw.ioの「保存」で新しい版を作成します。');
+            inform('You have unsaved changes. Use Save in draw.io to create a new revision.');
           },
           saved(latest) {
             persist(latest);
@@ -174,10 +174,10 @@ async function mount() {
                 .then(async () => {
                   await drafts.removeRestored(original);
                 })
-                .catch(() => inform('復元前の退避データを整理できませんでした。'));
-            inform(version() + 'を保存しました。' + (latest ? 'その後の変更は未保存です。' : ''));
+                .catch(() => inform('Could not clean up backup data from before recovery.'));
+            inform('Saved ' + version() + '.' + (latest ? ' Subsequent changes are unsaved.' : ''));
           },
-          confirmDiscard: () => window.confirm('未保存の変更を破棄して図に戻りますか？'),
+          confirmDiscard: () => window.confirm('Discard unsaved changes and return to the diagram?'),
           close() {
             persist();
             life.abort();
@@ -192,7 +192,7 @@ async function mount() {
       );
       if (!protocol) {
         resetLaunch();
-        throw new Error('外部エディターを開けません。');
+        throw new Error('Could not open external editor.');
       }
       download.hidden = false;
       download.onclick = () => downloadXml(protocol.xml());
@@ -211,7 +211,7 @@ async function mount() {
         'offline',
         () => {
           protocol.disconnect();
-          inform('接続が切れました。再接続後に保存を押すか、XMLを取得してください。');
+          inform('Connection lost. Save after reconnecting, or download the XML.');
         },
         { signal: attempt.signal }
       );
@@ -255,7 +255,7 @@ async function mount() {
     for (const draft of await drafts.list()) {
       const row = document.createElement('div');
       const caption = document.createElement('p');
-      caption.textContent = '端末に退避したXML（版' + draft.base + 'から編集、' + new Date(draft.changed).toLocaleString('ja-JP') + '）';
+      caption.textContent = 'Local backup XML (edited from revision ' + draft.base + ', ' + new Date(draft.changed).toLocaleString('en-US') + ')';
       row.append(caption);
       const button = (text: string, action: () => void) => {
         const control = document.createElement('button');
@@ -265,18 +265,18 @@ async function mount() {
         row.append(control);
       };
       if (draft.epoch === diagram.epoch && draft.base === diagram.head)
-        button('同意してこのXMLを復元', () => {
+        button('Consent and restore this XML', () => {
           void launch(draft);
         });
-      else caption.append(' 最新版とは異なるため、XMLを取得し、別の図として保存してください。');
-      button('XMLを取得', () => downloadXml(draft.xml));
-      button('退避データを削除', () => {
-        if (window.confirm('この端末に退避したXMLを削除しますか？'))
+      else caption.append(' It differs from the latest revision, so download the XML and save it as a separate diagram.');
+      button('Download XML', () => downloadXml(draft.xml));
+      button('Delete backup', () => {
+        if (window.confirm('Delete the XML backed up on this device?'))
           void drafts
             .removeRestored(draft)
             .then((removed) => {
               if (removed) row.remove();
-              else inform('退避データが別のタブで変更されました。ページを開き直して確認してください。');
+              else inform('The backup was modified in another tab. Reopen this page to check.');
             })
             .catch(failed);
       });
@@ -284,10 +284,10 @@ async function mount() {
     }
   } catch (error) {
     if (!(error instanceof Error)) throw error;
-    inform('端末の退避データを開けません。編集する場合は閉じる前にXMLを取得してください。');
+    inform('Could not open local backup data. Download the XML before closing if you edit.');
   }
 }
 
 void mount().catch((error: unknown) => {
-  document.querySelector<HTMLElement>('#status')!.textContent = error instanceof Error ? error.message : '編集権限を確認できません。';
+  document.querySelector<HTMLElement>('#status')!.textContent = error instanceof Error ? error.message : 'Unable to verify edit permissions.';
 });

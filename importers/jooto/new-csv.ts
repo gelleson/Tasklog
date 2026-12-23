@@ -57,7 +57,7 @@ function readTable(file: { name: string; text: string }): { kind: JootoCsvKind; 
   const header = rows.at(0) ?? [];
   const kind = detectHeader(header);
   if (kind === null || kind === 'old')
-    throw new Error(`${file.name}: Jooto の新エクスポート CSV（リスト名・タスク名の列がある形）ではありません`);
+    throw new Error(`${file.name}: Not a Jooto new export CSV (requires "リスト名" and "タスク名" columns)`);
   const index = new Map(header.map((cell, i) => [headerName(cell), i]));
   const columnIndices = [...index.values()];
   const tableRows: Row[] = [];
@@ -65,7 +65,7 @@ function readTable(file: { name: string; text: string }): { kind: JootoCsvKind; 
     const row = rows[i];
     if (!columnIndices.some((at) => (row[at] ?? '').trim() !== '')) continue;
     tableRows.push({
-      where: `${file.name} ${i + 1} 行目`,
+      where: `${file.name} line ${i + 1}`,
       cell: (column: string) => {
         const at = index.get(column);
         return at === undefined ? '' : (row[at] ?? '');
@@ -84,8 +84,8 @@ const isTemplateNote = (status: string): boolean => !STATUS_WORDS.includes(statu
 function dateTime(board: CsvBoard, { where, cell }: Row, dateColumn: string, timeColumn: string): JDate {
   const date = parseSlashDate(cell(dateColumn));
   const time = parseClock(cell(timeColumn));
-  if (date === undefined) board.warnings.push(`${where}: ${dateColumn}「${cell(dateColumn)}」を日付として読めないため空にしました`);
-  if (time === undefined) board.warnings.push(`${where}: ${timeColumn}「${cell(timeColumn)}」を時刻として読めないため空にしました`);
+  if (date === undefined) board.warnings.push(`${where}: Could not parse ${dateColumn} "${cell(dateColumn)}" as a date; left blank`);
+  if (time === undefined) board.warnings.push(`${where}: Could not parse ${timeColumn} "${cell(timeColumn)}" as a time; left blank`);
   return date ? { date, time: time ?? null } : null;
 }
 
@@ -100,14 +100,14 @@ function taskOf(board: CsvBoard, row: Row, name: string): JTask {
   const { where, cell } = row;
   const listName = cell('リスト名').trim();
   const title = cell('タスク名').trim();
-  if (!title) throw new Error(`${where}: タスク名が空です`);
+  if (!title) throw new Error(`${where}: タスク名 (task name) is empty`);
   const key = board.taskKey(name, (n) => `${name}#${n}`);
   if (key !== name)
-    board.warnings.push(`${where}: リスト「${listName}」に同じ名前のタスク「${title}」が複数あるため、別のタスクとして取り込みます`);
+    board.warnings.push(`${where}: Multiple tasks named "${title}" exist in list "${listName}"; importing as a separate task`);
   const statusText = cell('ステータス').trim();
   const status = statusText ? statusFromName(statusText) : null;
   if (statusText && status === null)
-    board.warnings.push(`${where}: ステータス「${statusText}」は未着手・進行中・完了・保留・中止のどれでもありません`);
+    board.warnings.push(`${where}: Status "${statusText}" is not one of 未着手, 進行中, 完了, 保留, or 中止`);
   return board.addTask({
     key,
     number: board.tasks.length + 1,
@@ -172,7 +172,7 @@ export function readNewCsv(source: NewCsvSource): JootoSnapshot {
   const taskTables = tables.filter((table) => table.kind !== 'new_comments');
   const commentTables = tables.filter((table) => table.kind === 'new_comments');
   if (taskTables.length !== 1 || commentTables.length > 1)
-    throw new Error('新エクスポート CSV は、タスクの CSV（形式①か③）を 1 つと、必要ならコメントの CSV（形式②）を 1 つ指定してください');
+    throw new Error('For a new export CSV, specify one task CSV (format 1 or 3) and optionally one comment CSV (format 2)');
 
   const board = new CsvBoard();
   const firstByName = new Map<string, JTask>();
@@ -200,11 +200,12 @@ export function readNewCsv(source: NewCsvSource): JootoSnapshot {
     }
     const date = parseSlashDate(cell('コメント投稿日'));
     const time = parseClock(cell('コメント投稿時間'));
-    if (date === undefined || time === undefined) board.warnings.push(`${where}: コメントの投稿日時を読めないため、取り込み時刻にします`);
+    if (date === undefined || time === undefined)
+      board.warnings.push(`${where}: Could not parse comment timestamp; using import time instead`);
     const created = date && time !== undefined ? utcSql(zonedInstant(date, time ?? '00:00', source.timeZone)) : null;
     board.addComment(task, cell('コメント投稿者').trim(), cell('コメント投稿内容').trim(), created);
   }
-  if (unmatched > 0) board.warnings.push(`コメント ${unmatched} 件は、同じリスト名・タスク名のタスクが無いため取り込みません`);
-  board.warnings.push('新エクスポート CSV の読み取りは、Jooto のヘルプの列定義に合わせたもので、実物では確かめていません');
+  if (unmatched > 0) board.warnings.push(`Skipped ${unmatched} comment(s) because no task matched the list name and task name`);
+  board.warnings.push('New export CSV parsing is based on the column definitions in Jooto help docs and has not been verified against real exports');
   return board.snapshot('new_csv', source.boardName, source.fingerprint);
 }

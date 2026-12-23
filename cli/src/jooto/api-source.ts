@@ -73,7 +73,7 @@ type BoardRow = v.InferOutput<typeof board>;
 function instant(raw: string): Date {
   const date = new Date(raw);
   if (!isCalendarDate(raw.slice(0, 10)) || !/(?:Z|[+-]\d\d:\d\d)$/i.test(raw) || !Number.isFinite(date.getTime()))
-    throw new UsageError('Jooto API の日時を読み取れません');
+    throw new UsageError('Could not parse timestamp from Jooto API');
   return date;
 }
 
@@ -85,12 +85,12 @@ const asDate = (value: string | null | undefined, zone: string): JDate => {
 function hours(value: string | null | undefined): number | null {
   if (!value?.trim()) return null;
   const numeric = Number(value);
-  if (!Number.isFinite(numeric)) throw new UsageError('Jooto API の予定または実績を数値として読み取れません');
+  if (!Number.isFinite(numeric)) throw new UsageError('Could not parse effort or actual hours from Jooto API as a number');
   return numeric;
 }
 
 const userKey = (n: number | string) => `u${n}`;
-const badLink = () => new UsageError('Jooto API のプロジェクト・タスク・コメント・添付の対応を確認できません');
+const badLink = () => new UsageError('Could not verify references between Jooto API projects, tasks, comments, and attachments');
 
 async function checklists(api: JootoApi, taskId: number, zone: string): Promise<JChecklist[]> {
   const results: JChecklist[] = [];
@@ -210,7 +210,7 @@ async function readBoard(
     target.attachments.push({
       key: `a${locator}`,
       locator,
-      file_name: f.name || `添付 ${locator}`,
+      file_name: f.name || `attachment-${locator}`,
       size,
       content_type: f.content_type ?? null,
       uploaded_at: utcSql(instant(f.uploaded_at)),
@@ -252,14 +252,14 @@ export async function openApiSource(api: JootoApi, options: ApiOptions): Promise
     label: 'Jooto API v1',
     meta,
     boards: heads.map((h) => ({ key: `b${h.id}`, title: h.title, archived: h.archived })),
-    notes: ['API から移していないもの: アクティビティ（履歴）、フォロー、タスクの手動の並び順'],
+    notes: ['Omitted from API import: activity history, followers, and manual task ordering'],
     async loadSelected(keys) {
       const users = new Map<number, JUser>();
       // A retry after an edit to a title or a comment must still find the original import.
       // The record is scoped by organization, then by board ID and destination key.
       const organization = options.trackProgress ? await api.organizationId() : undefined;
       if (options.trackProgress && organization === undefined)
-        meta.warnings.push('Jooto の組織 ID を取得できないため、元のデータが変わると添付の再開ができません');
+        meta.warnings.push('Could not retrieve Jooto organization ID; resuming attachments will not work if source data changes');
       const hash = createHash('sha256').update('jooto-api-v1');
       for (const head of heads) {
         const key = `b${head.id}`;

@@ -16,11 +16,11 @@ export const DELETE = defineHandler(async (c) => {
   if (denied) return denied;
   const notSession = await sessionOnlyError(c.req.raw, c.env.DB, user.id);
   if (notSession) return notSession;
-  if (Number(id) === user.id) return error('自分の2段階認証は、個人設定から変更してください。', 400, 'USE_ACCOUNT_SETTINGS');
+  if (Number(id) === user.id) return error('Please manage your own Two-Factor Authentication (2FA) in account settings.', 400, 'USE_ACCOUNT_SETTINGS');
   const account = await loadMfaAccount(c.env.DB, Number(id));
-  if (!account) return error('ユーザーが見つかりません', 404, 'NOT_FOUND');
-  if (mfaState(account) === 'off') return error('このユーザーは2段階認証を設定していません。', 409, 'MFA_NOT_SET');
+  if (!account) return error('User not found', 404, 'NOT_FOUND');
+  if (mfaState(account) === 'off') return error('This user does not have Two-Factor Authentication (2FA) enabled.', 409, 'MFA_NOT_SET');
   await clearMfa(c.env.DB, account.id);
-  await recordAuditLog(c.env.DB, { user, action: '2段階認証をリセット', category: 'security', target: account.email, request: c.req.raw });
+  await recordAuditLog(c.env.DB, { user, action: 'Reset Two-Factor Authentication (2FA)', category: 'security', target: account.email, request: c.req.raw });
   return json({ ok: true });
 });

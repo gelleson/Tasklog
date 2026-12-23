@@ -25,11 +25,11 @@ const Installer = v.pipe(
 
 export const UPDATER_TAG = 'tasklog-updater';
 export const UPDATE_HELP = [
-  '登録済みの Tasklog に更新専用 Worker を接続します。Tasklog 本体は配備しません。',
-  '使い方: tasklog update [--name <Worker 名>] [--yes]',
-  '稼働中の版と同じ公式 CLI を使ってください。配備先、許可する管理者、専用トークンを順に確認します。',
-  '非対話実行では CLOUDFLARE_ACCOUNT_ID、TASKLOG_ORIGIN、TASKLOG_UPDATE_OPERATOR（管理者のユーザー ID またはメールアドレス）を設定してください。',
-  'TASKLOG_UPDATE_TOKEN がないときは、配備用 API トークンに発行権限があれば本体専用トークンを作成します。',
+  'Connect a dedicated updater Worker to an existing Tasklog deployment. Does not deploy Tasklog itself.',
+  'Usage: tasklog update [--name <Worker name>] [--yes]',
+  'Use the official CLI matching the running version. Verifies the target deployment, allowed administrator, and update token.',
+  'For non-interactive runs, set CLOUDFLARE_ACCOUNT_ID, TASKLOG_ORIGIN, and TASKLOG_UPDATE_OPERATOR (admin user ID or email).',
+  'If TASKLOG_UPDATE_TOKEN is unset and your deploy API token can issue tokens, a scoped token will be created automatically.',
 ].join('\n');
 
 export function updaterAvailable(server: string) {
@@ -59,7 +59,7 @@ export function withMaintenance<T>(sql: Installation['sql'], work: () => T): T {
   let acquired: boolean | undefined;
   try {
     acquired = sql(lock(owner)).length === 1;
-    if (!acquired) throw new UsageError('更新、無効化または手動配備が進行中です。update_jobs と update_maintenance を確認してください');
+    if (!acquired) throw new UsageError('An update, disable operation, or manual deployment is already in progress. Check update_jobs and update_maintenance');
     return work();
   } finally {
     // A lost response can leave a committed INSERT. Only the owner generated here may be released.
@@ -69,7 +69,7 @@ export function withMaintenance<T>(sql: Installation['sql'], work: () => T): T {
 
 function releaseMaintenance(sql: Installation['sql'], owner: string, acquired = false) {
   const recovery = new UsageError(
-    `ロックの解放を確認できません。配備と更新が停止していることを確認し、D1 の update_maintenance で owner が ${owner} の行だけを削除してください。`
+    `Could not confirm lock release. Verify deployments and updates are stopped, then delete only the row in D1 update_maintenance where owner is ${owner}.`
   );
   let released;
   try {
@@ -82,49 +82,49 @@ function releaseMaintenance(sql: Installation['sql'], owner: string, acquired = 
 
 export function requireAdmin(sql: Installation['sql'], operator: string | undefined) {
   if (!operator || !(/^[\w.-]+$/.test(operator) || /^[^\s@\0]+@[^\s@\0]+$/.test(operator)))
-    throw new UsageError('TASKLOG_UPDATE_OPERATOR に管理者のユーザー ID またはメールアドレスを指定してください');
+    throw new UsageError('Specify an administrator user ID or email in TASKLOG_UPDATE_OPERATOR');
   const actor = sql(administrator(operator)).at(0)?.id;
-  if (typeof actor !== 'number' || !Number.isSafeInteger(actor)) throw new UsageError('有効なスペース管理者を指定してください');
+  if (typeof actor !== 'number' || !Number.isSafeInteger(actor)) throw new UsageError('Specify a valid space administrator');
   return actor;
 }
 
 export async function setupUpdates(install: Installation) {
   const { server, name, dir, io, versionId, databaseId, bucketName, jurisdiction, sql } = install;
-  if (!updaterAvailable(server)) throw new UsageError('署名付き更新に対応した公式 npm 配布版が必要です');
-  if (name.length > 55) throw new UsageError('更新専用 Worker を作るには本体の名前を55文字以内にしてください');
+  if (!updaterAvailable(server)) throw new UsageError('Requires the official npm release with signed update support');
+  if (name.length > 55) throw new UsageError('Worker name must be 55 characters or fewer to create an updater Worker');
   const parsed = v.safeParse(Installer, readFileSync(path.join(server, '../updater.json'), 'utf8'));
-  if (!parsed.success) throw new UsageError('更新用の配布情報を確認できません');
+  if (!parsed.success) throw new UsageError('Could not verify updater distribution metadata');
   const installer = parsed.output;
   async function input(key: string, label: string, hidden = false) {
     const value = io.env[key] || (install.interactive ? (await io.ask(label + ' ', hidden)).trim() : '');
-    if (!value) throw new UsageError(key + ' を設定してください');
+    if (!value) throw new UsageError('Please set ' + key);
     return value;
   }
-  const origin = io.env.TASKLOG_ORIGIN || install.url || (await input('TASKLOG_ORIGIN', 'Tasklog の公開 URL（https://...）'));
+  const origin = io.env.TASKLOG_ORIGIN || install.url || (await input('TASKLOG_ORIGIN', 'Public Tasklog URL (https://...)'));
   if (!origin.startsWith('https://') || new URL(origin).origin !== origin)
-    throw new UsageError('末尾に / のない HTTPS オリジンを指定してください');
-  const account = await input('CLOUDFLARE_ACCOUNT_ID', 'Cloudflare のアカウント ID');
+    throw new UsageError('Specify an HTTPS origin without a trailing slash');
+  const account = await input('CLOUDFLARE_ACCOUNT_ID', 'Cloudflare account ID');
   const operator = await input(
     'TASKLOG_UPDATE_OPERATOR',
-    '管理者を登録してから、更新を許可する管理者のユーザー ID またはメールアドレスを入力してください。'
+    'After registering an administrator, enter the admin user ID or email allowed to trigger updates.'
   );
   const actor = requireAdmin(sql, operator);
-  if (sql(pendingJob).length) throw new UsageError('前の更新の結果を確認してください');
+  if (sql(pendingJob).length) throw new UsageError('Check the result of the previous update before continuing');
   const health = await fetch(origin + '/api/health', { redirect: 'error', signal: AbortSignal.timeout(15000) });
-  if (!health.ok) throw new UsageError('稼働状態を確認できません');
+  if (!health.ok) throw new UsageError('Could not verify health status');
   if (health.headers.get(DEPLOYMENT_HEADER) !== (await deploymentHash(versionId)))
-    throw new UsageError('公開 URL と Worker の配信先が一致しません');
+    throw new UsageError('Public URL does not match the target Worker deployment');
   const expected = v.object({
     build: v.object({ distribution: v.literal('official'), version: v.literal(VERSION), buildId: v.literal(installer.buildId) }),
   });
-  if (!v.is(expected, await health.json())) throw new UsageError('本体と同じビルドの公式 CLI を使ってください');
+  if (!v.is(expected, await health.json())) throw new UsageError('Use the official CLI matching the running build');
   const issued = io.env.TASKLOG_UPDATE_TOKEN ? null : await issueUpdateToken(io, account, name);
   if (!issued && install.interactive && !io.env.TASKLOG_UPDATE_TOKEN)
-    io.out('Cloudflare で更新専用トークンを作成してください。手順 https://developers.cloudflare.com/workers/authorization/workers/');
+    io.out('Create an update-only token in Cloudflare. Guide: https://developers.cloudflare.com/workers/authorization/workers/');
   const token =
     issued?.value ??
-    (await input('TASKLOG_UPDATE_TOKEN', `Cloudflare で「${name}」だけに Editor を付与した更新専用 API トークン（非表示）`, true));
-  if (token === io.env.CLOUDFLARE_API_TOKEN) throw new UsageError('配備用と異なる専用トークンを作成してください');
+    (await input('TASKLOG_UPDATE_TOKEN', `Update-only API token with Editor granted only on "${name}" in Cloudflare (hidden)`, true));
+  if (token === io.env.CLOUDFLARE_API_TOKEN) throw new UsageError('Create a dedicated token separate from the deploy token');
   const target: Target = {
     name,
     origin,
@@ -163,16 +163,16 @@ export async function setupUpdates(install: Installation) {
       // Wrangler can publish the Worker before failing to register its Cron trigger.
       state.started = true;
       deploy(token);
-      if (issued) io.out('更新専用トークン「' + issued.label + '」を作成し、更新専用 Worker に設定しました。');
+      if (issued) io.out('Created update-only token "' + issued.label + '" and configured it on the updater Worker.');
       if (sql(register(target.runnerId, versionId, installer.buildId, actor)).length !== 1)
-        throw new UsageError('更新担当者の登録を確認できませんでした。管理者の権限と実行中の更新を確認してください');
-      io.out(`更新専用 Worker「${updater}」を設定しました。次の定期実行で更新を確認します。`);
+        throw new UsageError('Could not confirm updater registration. Check administrator permissions and running updates');
+      io.out(`Configured updater Worker "${updater}". It will check for updates on the next scheduled run.`);
     });
   } catch (err) {
     if (!state.started) await issued?.revoke();
     else if (issued)
       io.err(
-        `配備状況と Cron を確認し、${updateCommand(name)} で再設定してください。専用トークン「${issued.label}」は未使用と確認できた場合だけ失効させてください。`
+        `Check deployment status and Cron, then reconfigure with ${updateCommand(name)}. Revoke token "${issued.label}" only after confirming it is unused.`
       );
     throw err;
   }

@@ -29,7 +29,7 @@ export const MAX_RECURRING_PER_TICK = 50;
 const MAX_RECURRING_PER_PROJECT_TICK = 10;
 export const MAX_RECURRING_RULES_PER_PROJECT = 100;
 
-const JA_WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'] as const;
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const dtfCache = new Map<string, Intl.DateTimeFormat>();
 
 export interface LocalDateTime {
@@ -270,7 +270,7 @@ export function renderRecurringTemplate(template: string, runAt: Date, timeZone:
     year: String(loc.year),
     month: pad2(loc.month),
     day: pad2(loc.day),
-    weekday: JA_WEEKDAYS[loc.weekday],
+    weekday: WEEKDAYS[loc.weekday],
   };
   return template.replace(/\{\{\s*(date|year|month|day|weekday)\s*\}\}/g, (_, key: string) => tokens[key]);
 }
@@ -291,37 +291,37 @@ const optionalId = (message: string) => v.pipe(numberOr(null), v.nullable(intBet
 
 /** A rule as a request may set it, in two parts. The first field that fails, in this order, gives the error message. */
 const RuleBasics = v.object({
-  name: v.pipe(trimmed, v.minLength(1, 'ルール名を入力してください'), v.maxLength(120, 'ルール名は120文字以内で入力してください')),
+  name: v.pipe(trimmed, v.minLength(1, 'Enter a rule name'), v.maxLength(120, 'Rule name must be 120 characters or fewer')),
   summary_template: v.pipe(
     trimmed,
-    v.minLength(1, '件名テンプレートを入力してください'),
-    v.maxLength(255, '件名テンプレートは255文字以内で入力してください')
+    v.minLength(1, 'Enter a summary template'),
+    v.maxLength(255, 'Summary template must be 255 characters or fewer')
   ),
   description_template: v.pipe(
-    v.union([v.string(), v.number(), v.boolean(), v.null(), v.undefined()], '詳細テンプレートは文字列で指定してください'),
+    v.union([v.string(), v.number(), v.boolean(), v.null(), v.undefined()], 'Description template must be a string'),
     v.transform((raw) => asText(raw)),
-    v.maxLength(20000, '詳細テンプレートは20000文字以内で入力してください')
+    v.maxLength(20000, 'Description template must be 20000 characters or fewer')
   ),
-  frequency: v.pipe(trimmed, v.picklist(RECURRING_FREQUENCIES, '繰り返し頻度は daily / weekly / monthly のいずれかを指定してください')),
-  interval_value: v.pipe(numberOr(NaN), intBetween(1, 52, '間隔は1から52の整数で指定してください')),
+  frequency: v.pipe(trimmed, v.picklist(RECURRING_FREQUENCIES, 'Frequency must be daily, weekly, or monthly')),
+  interval_value: v.pipe(numberOr(NaN), intBetween(1, 52, 'Interval must be an integer between 1 and 52')),
 });
 const RuleDetails = v.object({
-  day_of_week: v.nullable(v.pipe(numberOr(1), intBetween(0, 6, '曜日は0（日曜）から6（土曜）の整数で指定してください'))),
-  day_of_month: v.nullable(v.pipe(numberOr(1), intBetween(1, 31, '実行日は1から31の整数で指定してください'))),
-  run_hour: v.pipe(numberOr(NaN), intBetween(0, 23, '実行時刻は0から23の整数で指定してください')),
+  day_of_week: v.nullable(v.pipe(numberOr(1), intBetween(0, 6, 'Day of week must be an integer from 0 (Sunday) to 6 (Saturday)'))),
+  day_of_month: v.nullable(v.pipe(numberOr(1), intBetween(1, 31, 'Day of month must be an integer between 1 and 31'))),
+  run_hour: v.pipe(numberOr(NaN), intBetween(0, 23, 'Run hour must be an integer between 0 and 23')),
   timezone: v.pipe(
     v.unknown(),
     v.transform((raw) =>
       raw === undefined || raw === null || raw === '' ? DEFAULT_RECURRING_TIMEZONE : typeof raw === 'string' ? raw.trim() : ''
     ),
-    v.check(isValidTimeZone, '有効なタイムゾーン（例: Asia/Tokyo）を指定してください')
+    v.check(isValidTimeZone, 'Specify a valid time zone (e.g., Asia/Tokyo)')
   ),
-  due_offset_days: v.pipe(numberOr(null), v.nullable(intBetween(0, 365, '期限日オフセットは0から365の整数で指定してください'))),
-  priority_id: v.pipe(numberOr(NaN), v.picklist([2, 3, 4], '優先度は 2（高）/ 3（中）/ 4（低）のいずれかを指定してください')),
-  issue_type_id: optionalId('種別IDが正しくありません'),
-  assignee_id: optionalId('担当者IDが正しくありません'),
-  category_id: optionalId('カテゴリーIDが正しくありません'),
-  milestone_id: optionalId('マイルストーンIDが正しくありません'),
+  due_offset_days: v.pipe(numberOr(null), v.nullable(intBetween(0, 365, 'Due date offset must be an integer between 0 and 365'))),
+  priority_id: v.pipe(numberOr(NaN), v.picklist([2, 3, 4], 'Priority must be 2 (High), 3 (Normal), or 4 (Low)')),
+  issue_type_id: optionalId('Invalid issue type ID'),
+  assignee_id: optionalId('Invalid assignee ID'),
+  category_id: optionalId('Invalid category ID'),
+  milestone_id: optionalId('Invalid milestone ID'),
   active: v.pipe(
     v.unknown(),
     v.transform((raw) => (raw ? 1 : 0))
@@ -379,16 +379,16 @@ export async function checkRecurringReferences(
 ): Promise<string | null> {
   const checks: { stmt: D1PreparedStatement; message: string }[] = [];
   const owned: [keyof Pick<ValidatedRecurringInput, 'issue_type_id' | 'category_id' | 'milestone_id'>, string, string][] = [
-    ['issue_type_id', 'issue_types', '種別'],
-    ['category_id', 'categories', 'カテゴリー'],
-    ['milestone_id', 'milestones', 'マイルストーン'],
+    ['issue_type_id', 'issue_types', 'Issue type'],
+    ['category_id', 'categories', 'Category'],
+    ['milestone_id', 'milestones', 'Milestone'],
   ];
   for (const [field, table, label] of owned) {
     const id = input[field];
     if (id !== null && id !== existing?.[field]) {
       checks.push({
         stmt: db.prepare(`SELECT 1 FROM ${table} WHERE id = ? AND project_id = ?`).bind(id, projectId),
-        message: `${label}にはこのプロジェクトのものを指定してください`,
+        message: `${label} must belong to this project`,
       });
     }
   }
@@ -400,7 +400,7 @@ export async function checkRecurringReferences(
              OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = ? AND pm.user_id = u.id))`
         )
         .bind(input.assignee_id, projectId),
-      message: '担当者にはこのプロジェクトのメンバーを指定してください',
+      message: 'Assignee must be a member of this project',
     });
   }
   if (checks.length === 0) return null;
@@ -483,7 +483,7 @@ async function createIssueFromRule(
   const change = {
     projectId: project.id,
     event: 'issue.created',
-    actor: options.actor ?? { name: '繰り返しタスク' },
+    actor: options.actor ?? { name: 'Recurring issue' },
     payload: { issue_key: issueKey, summary, description: description.slice(0, 500) },
   };
   const insert = orm(db)
@@ -552,7 +552,7 @@ async function createIssueFromRule(
 
   const origin = options.origin ?? options.env?.APP_URL ?? '';
   // Scheduled runs originate from the system rather than the rule author, so self-assigned rules still notify the assignee.
-  const sender = options.actor ? options.actor : { id: null, name: '繰り返しタスク' };
+  const sender = options.actor ? options.actor : { id: null, name: 'Recurring issue' };
 
   if (notifyIds.length > 0) {
     await notifyUsersAndEmail(runEnv, options.ctx, {

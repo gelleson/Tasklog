@@ -32,7 +32,7 @@ export const GET = defineHandler(async (c) => {
 
   const tab = parseNotificationTab(new URL(c.req.raw.url).searchParams.get('tab'));
   if (!tab) {
-    return error('tab は active, snoozed, mentions のいずれかを指定してください', 400, 'INVALID_QUERY');
+    return error('tab must be one of active, snoozed, or mentions', 400, 'INVALID_QUERY');
   }
 
   const { sql: scope, params } = visibleNotifications(user);

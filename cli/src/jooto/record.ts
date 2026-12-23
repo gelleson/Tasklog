@@ -94,13 +94,13 @@ function acquire(file: string, temporary: string, depth: number): void {
     const pid = Number(LOCK_OWNER.exec(text)?.[1] ?? Number.NaN);
     if (!Number.isSafeInteger(pid) || running(pid))
       throw new UsageError(
-        `同じ入力を同じ Tasklog へ取り込む別の実行が動いています（${Number.isSafeInteger(pid) ? `プロセス ${pid}` : 'ロックの持ち主を読めません'}）。終わってからもう一度実行してください。動いていない場合は ${file} を消してください`
+        `Another run is currently importing the same input to the same Tasklog (${Number.isSafeInteger(pid) ? `PID ${pid}` : 'unreadable lock owner'}). Wait for it to finish, or delete ${file} if it is no longer running`
       );
     // Serialize reclamation of this particular owner. If another process took over
     // between our first read and the claim, its new lock must remain in place.
     const claim = `${file}.reap-${sha256(text).slice(0, 24)}`;
     // A previous reclaimer can also have stopped. Reclaim that owner under its own claim.
-    if (depth >= 3) throw new UsageError(`古いロックの回収が繰り返し中断されています。実行状況を確認してください: ${file}`);
+    if (depth >= 3) throw new UsageError(`Repeatedly interrupted while reclaiming a stale lock. Check running processes: ${file}`);
     acquire(claim, temporary, depth + 1);
     try {
       if (readFileSync(file, 'utf8') === text) rmSync(file);
@@ -110,7 +110,7 @@ function acquire(file: string, temporary: string, depth: number): void {
       rmSync(claim, { force: true });
     }
   }
-  throw new UsageError(`取り込みの記録をロックできません: ${file}`);
+  throw new UsageError(`Cannot lock import record: ${file}`);
 }
 
 /** The record of one input sent to one server. Every change is written to disk at once. */
@@ -160,7 +160,7 @@ export class ImportRecord {
       if (!v.is(recordFile, data)) throw new Error('unknown shape');
       return new ImportRecord(file, data);
     } catch {
-      throw new UsageError(`取り込みの記録ファイルを読み込めません: ${file}（消すと、新しい取り込みとして扱います）`);
+      throw new UsageError(`Cannot read import record file: ${file} (delete it to start a fresh import)`);
     }
   }
 
@@ -185,7 +185,7 @@ export class ImportRecord {
 
   beginUpload(entry: string, sourceKey: string): void {
     const current = this.get(entry);
-    if (!current) throw new UsageError('添付先の取り込み記録がありません');
+    if (!current) throw new UsageError('No import record found for attachment target');
     const pending = (current.uploading ??= []);
     if (!pending.includes(sourceKey)) {
       pending.push(sourceKey);

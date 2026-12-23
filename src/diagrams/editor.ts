@@ -264,7 +264,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
     if (readOnly || signal.aborted) return false;
     if (!isScene(next.scene)) {
       render();
-      panel.notify('変更を反映できません。図のサイズや要素の参照を確認してください。');
+      panel.notify('Could not apply changes. Check diagram size and element references.');
       return false;
     }
     if (!opts.history) local.record(snapshot());
@@ -308,7 +308,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
       if (canvas.index.locked.has(id) || canvas.index.hidden.has(id)) return;
       if (
         (current.text ?? '') !== originalText &&
-        !window.confirm('編集中に別の人が文字を変更しました。自分が入力した文字で上書きしますか？')
+        !window.confirm('Someone else changed this text while you were editing. Overwrite with your text?')
       )
         return;
       commitPage(editPage(canvas.index.page, [{ ...current, text: value }]));
@@ -316,7 +316,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
     overlay();
   }
   function report(cause: unknown) {
-    if (!signal.aborted) panel.notify(cause instanceof Error ? cause.message : '図を処理できませんでした。');
+    if (!signal.aborted) panel.notify(cause instanceof Error ? cause.message : 'Could not process diagram.');
   }
   async function insertImage(file: File, point: Point) {
     const id = canvas.index.page.id;
@@ -328,7 +328,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
       h = image.height * ratio;
     image.close();
     if (signal.aborted || current !== epoch || !scene.pages.some((page) => page.id === id)) return;
-    panel.notify('画像を保存しています');
+    panel.notify('Saving image...');
     const assetId = await opts.saveImage(file);
     const page = scene.pages.find((page) => page.id === id);
     if (!page || current !== epoch) return;
@@ -369,7 +369,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
       return;
     const next = arrangeSelection(index, ids, plan);
     if (next === index.page) {
-      panel.notify('配置の変更はありません。グループ内のロック・非表示も確認してください。');
+      panel.notify('No layout changes were made. Check for locked or hidden items inside groups.');
       return;
     }
     if (commitPage(next)) {
@@ -400,16 +400,16 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
         canvas.zoom(viewportCenter(), 1 / canvas.view.zoom);
         break;
       case 'templates': {
-        if (!flush()) return panel.notify('文字の変換を確定してからテンプレートを選んでください。');
+        if (!flush()) return panel.notify('Finish text input before choosing a template.');
         const empty = !page.elements.length;
         openTemplateLibrary(host, {
           signal,
-          useLabel: empty ? 'このページに追加' : '新しいページに追加',
+          useLabel: empty ? 'Add to this page' : 'Add as new page',
           onUse(template) {
             if (readOnly || signal.aborted) return;
             const current = canvas.index.page;
             if (current.id !== page.id || (empty && current.elements.length)) {
-              panel.notify('編集中のページが変わりました。テンプレートを選び直してください。');
+              panel.notify('The active page changed. Please select the template again.');
               return;
             }
             const next = template.pages[0];
@@ -436,13 +436,13 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
       }
       case 'icon':
       case 'changeIcon': {
-        if (!flush()) return panel.notify('文字の変換を確定してからアイコンを選んでください。');
+        if (!flush()) return panel.notify('Finish text input before choosing an icon.');
         const replace = name === 'changeIcon';
         const pageId = page.id;
         openIconPicker(signal, replace, (icon, text, color) => {
           if (readOnly || signal.aborted) return;
           const current = canvas.index;
-          if (current.page.id !== pageId) return panel.notify('ページが変わりました。アイコンを選び直してください。');
+          if (current.page.id !== pageId) return panel.notify('The page changed. Please select the icon again.');
           if (replace) {
             const target = item && current.byId.get(item.id);
             if (
@@ -452,7 +452,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
               current.locked.has(target.id) ||
               current.hidden.has(target.id)
             )
-              return panel.notify('図形が変わりました。対象を選び直してください。');
+              return panel.notify('The shape changed. Please reselect the target.');
             commitPage(editPage(current.page, [{ ...target, icon }]));
           } else {
             const box = iconPlacement(current, canvas.toWorld(viewportCenter()), text);
@@ -489,14 +489,14 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
       case 'addPage':
       case 'duplicatePage': {
         const next =
-          name === 'addPage' ? { id: createId('p'), name: 'ページ ' + (scene.pages.length + 1), elements: [] } : duplicatePage(page);
+          name === 'addPage' ? { id: createId('p'), name: 'Page ' + (scene.pages.length + 1), elements: [] } : duplicatePage(page);
         const pages = scene.pages.slice();
         pages.splice(pages.indexOf(page) + 1, 0, next);
         commit({ scene: { ...scene, pages }, pageId: next.id, selected: [] });
         break;
       }
       case 'deletePage': {
-        if (scene.pages.length <= 1 || !window.confirm('「' + page.name + '」を削除しますか？')) return;
+        if (scene.pages.length <= 1 || !window.confirm('Delete "' + page.name + '"?')) return;
         const pages = scene.pages.filter((p) => p.id !== page.id);
         commit({ scene: { ...scene, pages }, pageId: pages[Math.max(0, scene.pages.indexOf(page) - 1)].id, selected: [] });
         break;
@@ -529,7 +529,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
       case 'ungroup': {
         const next = name === 'group' ? makeGroup(index, selected) : item && splitGroup(index, item);
         if (next) commitPage(next.page, next.selected);
-        else panel.notify('同じ階層にある要素を選んでください。');
+        else panel.notify('Select elements on the same level.');
         break;
       }
       case 'copy':
@@ -646,7 +646,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
     if (!text) return;
     try {
       const items: Shape[] =
-        text.includes('\t') && window.confirm('表の各セルを付箋として貼り付けますか？')
+        text.includes('\t') && window.confirm('Paste each table cell as a sticky note?')
           ? noteGrid(text, position)
           : [{ ...createShape('text', [position[0] - 120, position[1] - 36, 240, 72]), text }];
       if (items.length) commitPage(editPage(canvas.index.page, items), topLevel(items));
@@ -713,7 +713,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
     getSelection: () => ({ pageId: canvas.index.page.id, ids: readOnly ? [] : selected.slice() }),
     getPreview(pageId, source = scene, maxPixels) {
       const page = source.pages.find((p) => p.id === pageId);
-      if (!page) return Promise.reject(new Error('ページが見つかりません。'));
+      if (!page) return Promise.reject(new Error('Page not found.'));
       return canvas.getPreview(page, maxPixels);
     },
     flush,
@@ -721,7 +721,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
       const pageId = anchor.kind === 'whole' ? scene.pages[0].id : anchor.pageId;
       const page = scene.pages.find((p) => p.id === pageId);
       if (!page || (anchor.kind === 'element' && !page.elements.some((s) => s.id === anchor.elementId))) {
-        panel.notify('この版では参照先が見つかりません。');
+        panel.notify('Target not found in this revision.');
         return;
       }
       if (!goToPage(pageId)) return;
@@ -767,7 +767,7 @@ export function mountDiagramEditor(host: HTMLElement, initial: Scene, opts: Edit
     updatePresence(p) {
       const id = String(p.actor);
       clearTimeout(remote.get(id)?.timer);
-      const cursor = { id, name: '共同編集中 ' + id, pageId: p.pageId, point: p.point, selectedIds: p.selectedIds };
+      const cursor = { id, name: 'Collaborator ' + id, pageId: p.pageId, point: p.point, selectedIds: p.selectedIds };
       const timer = window.setTimeout(() => {
         remote.delete(id);
         updatePeers();

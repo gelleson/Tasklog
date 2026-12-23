@@ -38,7 +38,7 @@ async function requireWiki(c: CloudContext): Promise<WikiGuard> {
   try {
     wikiParam = decodeURIComponent(rawParam(c, 'wiki'));
   } catch {
-    return { denied: error('Wikiページが見つかりません', 404), user: null, project: null, role: null, wiki: null };
+    return { denied: error('Wiki page not found', 404), user: null, project: null, role: null, wiki: null };
   }
   // A page is named first; a number that names no page is taken as a page id.
   // Connector tools take stable IDs, even if a different page has a numeric name.
@@ -53,7 +53,7 @@ async function requireWiki(c: CloudContext): Promise<WikiGuard> {
           .first<WikiRow>()
       : null);
   if (!wiki || (wiki.is_internal === 1 && hidesInternal(guard.user, guard.role))) {
-    return { denied: error('Wikiページが見つかりません', 404), user: null, project: null, role: null, wiki: null };
+    return { denied: error('Wiki page not found', 404), user: null, project: null, role: null, wiki: null };
   }
   return { ...guard, wiki };
 }
@@ -143,7 +143,7 @@ export const PATCH = defineHandler(async (c) => {
   const body = await parseBody(request);
   const nextIsInternal = body.is_internal !== undefined ? (parseBoolFlag(body.is_internal) ? 1 : 0) : wiki.is_internal;
   if (nextIsInternal === 1 && hidesInternal(user, role)) {
-    return error('ゲストユーザーは社内限定Wikiを設定できません', 403, 'FORBIDDEN');
+    return error('Guest users cannot set a wiki page as internal', 403, 'FORBIDDEN');
   }
   const hasExpectedVersion = body.expected_version !== undefined && body.expected_version !== null && body.expected_version !== '';
   const expectedVersion = hasExpectedVersion ? Number(body.expected_version) : null;
@@ -163,7 +163,7 @@ export const PATCH = defineHandler(async (c) => {
       .from(wikis)
       .where(and(eq(wikis.project_id, project.id), eq(wikis.name, nextName), ne(wikis.id, wiki.id)))
       .get();
-    if (dup) return error('同じ名前のWikiページが既にあります', 409);
+    if (dup) return error('A wiki page with that name already exists', 409);
   }
   const nextContent = body.content !== undefined ? String(body.content) : wiki.content;
   const nextTags: string[] =
@@ -256,7 +256,7 @@ export const DELETE = defineHandler(async (c) => {
     connectorWriteWhere(user, wiki.project_id)
   );
   if (!(await deleteWithFiles(env, 'wiki_id', wiki.id, target)))
-    return error('Wikiページが変更されました。再度確認してください。', 409, 'CONFLICT');
+    return error('Wiki page has been modified. Please check again.', 409, 'CONFLICT');
   await deleteSearchIndex(env.DB, 'wiki', wiki.id);
   return json({ ok: true });
 });

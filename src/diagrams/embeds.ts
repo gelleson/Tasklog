@@ -34,44 +34,44 @@ function detached(note: HTMLElement, link: DiagramReference, item: ResolveRespon
     note.remove();
     return;
   }
-  note.textContent = '対象は移動または削除済み';
+  note.textContent = 'Target was moved or deleted';
   if (!link.anchor_id) return;
   const rev = item.state === 'ok' ? item.rev : item.last_seen_rev;
   if (rev) {
     const a = document.createElement('a');
     a.href = '/diagrams/' + encodeURIComponent(link.id) + '?' + new URLSearchParams({ anchor: link.anchor_id, rev: String(rev) });
-    a.textContent = '最後に表示された版（' + rev + '）を開く';
-    note.append(' ・ ', a);
+    a.textContent = 'Open last seen revision (' + rev + ')';
+    note.append(' - ', a);
     return;
   }
   const earlier = item.more_history_rev;
   if (!earlier) return;
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = 'さらに前の版を探す';
+  button.textContent = 'Search earlier revisions';
   button.onclick = () => {
     button.disabled = true;
     void resolve([{ id: link.id, anchor_id: link.anchor_id, rev: earlier }])
       .then((items) => {
         if (!note.isConnected) return;
         const older = items?.at(0);
-        if (!older) throw new Error('履歴を取得できません');
+        if (!older) throw new Error('Could not fetch history');
         detached(note, link, older);
       })
       .catch((err: unknown) => {
-        console.error('図の履歴を取得できません', err);
-        button.textContent = '履歴を再取得';
+        console.error('Could not fetch diagram history', err);
+        button.textContent = 'Retry history';
         button.disabled = false;
       });
   };
-  note.append(' ・ ', button);
+  note.append(' - ', button);
 }
 
 type Group = { key: string; link: DiagramReference; elements: Set<HTMLElement>; result?: ResolveResponse['items'][number] };
 
 function unavailable(element: HTMLElement) {
   const note = element.ownerDocument.createElement('small');
-  note.textContent = '図を表示できません。リンクから確認してください。';
+  note.textContent = 'Could not display diagram. Please check via the link.';
   element.append(note);
 }
 
@@ -91,7 +91,7 @@ function paint(element: HTMLElement, link: DiagramReference, item: ResolveRespon
     return unavailable(element);
   if (item.preview_pending) {
     const note = document.createElement('small');
-    note.textContent = older ? '最新版の画像を準備中。表示は版' + older + 'です。' : '表示用画像を準備中です。';
+    note.textContent = older ? 'Preparing image for latest revision. Showing revision ' + older + '.' : 'Preparing preview image.';
     element.append(note);
   }
   const prefix = '/api/diagrams/' + encodeURIComponent(link.id) + '/revisions/' + (older ?? item.rev) + '/blobs/';
@@ -102,7 +102,7 @@ function paint(element: HTMLElement, link: DiagramReference, item: ResolveRespon
   // Identical private URLs let the browser share an image request across anchors.
   // The original link opens the larger preview; do not prefetch it via srcset.
   const img = document.createElement('img');
-  img.alt = item.title ?? '図';
+  img.alt = item.title ?? 'Diagram';
   img.decoding = 'async';
   img.loading = 'lazy';
   img.style.maxWidth = '100%';
@@ -118,7 +118,7 @@ function paint(element: HTMLElement, link: DiagramReference, item: ResolveRespon
   a.append(img);
   if (item.head !== undefined && item.rev < item.head) {
     const note = document.createElement('small');
-    note.textContent = '版' + item.rev + '・最新版あり';
+    note.textContent = 'Revision ' + item.rev + ' - newer revision available';
     element.append(note);
   }
 }
@@ -198,12 +198,12 @@ function watcher(doc: Document) {
           item = (await resolve([requests[i]], controller.signal))?.[0] ?? item;
         } catch (err) {
           if (cancelled()) return;
-          console.error('図の表示用画像を作成できません', err);
+          console.error('Could not create diagram preview image', err);
         }
         publish(i, item);
       }
     } catch (e) {
-      if (!controller.signal.aborted) console.error('図を読み込めません', e);
+      if (!controller.signal.aborted) console.error('Could not load diagram', e);
     } finally {
       batches.delete(controller);
       for (const group of batch) {

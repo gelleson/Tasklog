@@ -6,7 +6,7 @@ import type { IssueRow } from '#server/types.ts';
 
 type CalendarIssue = Pick<IssueRow, 'issue_key' | 'summary' | 'start_date' | 'due_date' | 'due_time'> & { project_name: string };
 
-// iCalendar (.ics) export for "カレンダー取込"
+// iCalendar (.ics) export for "Calendar Import"
 export const GET = defineHandler(async (c) => {
   const { denied, user } = requireAuth(c.get('currentUser'));
   if (denied) return denied;
@@ -31,7 +31,7 @@ export const GET = defineHandler(async (c) => {
     'VERSION:2.0',
     'PRODID:-//Tasklog//Calendar//JA',
     'CALSCALE:GREGORIAN',
-    'X-WR-CALNAME:Tasklog 自分の課題',
+    'X-WR-CALNAME:Tasklog My Issues',
   ];
   for (const r of results) {
     const dt = (r.due_date || '').replace(/-/g, '');
@@ -42,7 +42,7 @@ export const GET = defineHandler(async (c) => {
       `DTSTART;VALUE=DATE:${dt}`,
       `DTEND;VALUE=DATE:${dt}`,
       // Keep all-day VEVENT because issue times carry no time zone.
-      `SUMMARY:[${r.issue_key}] ${(r.summary || '').replace(/[\r\n]+/g, ' ')}${r.due_time ? `（期限 ${r.due_time}）` : ''}`,
+      `SUMMARY:[${r.issue_key}] ${(r.summary || '').replace(/[\r\n]+/g, ' ')}${r.due_time ? ` (Due ${r.due_time})` : ''}`,
       `DESCRIPTION:Project: ${(r.project_name || '').replace(/[\r\n]+/g, ' ')}`,
       'END:VEVENT'
     );

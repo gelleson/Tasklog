@@ -105,7 +105,7 @@ export async function pruneExpiredRateLimits(db: D1Database, nowMs = Date.now())
 /** Builds a standardized 429 JSON response with Retry-After header. */
 export function rateLimitError(retryAfterSec: number, message?: string): Response {
   const wait = Math.max(1, retryAfterSec);
-  const text = message ?? `短時間にリクエストが集中しました。${wait}秒ほど待ってから再試行してください。`;
+  const text = message ?? `Too many requests. Please wait ${wait} seconds and try again.`;
   return error(text, 429, 'RATE_LIMITED', { 'Retry-After': String(wait) });
 }
 

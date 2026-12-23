@@ -164,7 +164,7 @@ dialog.comment-inbox {
   transform: rotate(-10deg);
 }
 .inbox-card[data-swipe='unread']::before {
-  content: '未読';
+  content: 'Unread';
   margin-left: auto;
   transform: rotate(10deg);
   color: #95530b;
@@ -522,7 +522,7 @@ dialog.global-inbox[open] {
   touch-action: pinch-zoom;
 }
 .inbox-card[data-swipe='pin']::before {
-  content: '↑ ピン留め';
+  content: '↑ Pin';
   transform: none;
   margin-inline: auto;
   color: #95530b;
@@ -626,7 +626,7 @@ dialog.global-inbox[open] {
   color: var(--text-secondary);
 }
 .inbox-controls:not([hidden]):has([data-pin]:enabled) + .inbox-result:empty::before {
-  content: '上にスワイプで既読にしてピン留め';
+  content: 'Swipe up to mark read and pin';
 }
 .inbox-show-work {
   color: var(--link);

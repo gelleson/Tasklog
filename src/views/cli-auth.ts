@@ -12,21 +12,21 @@ interface CliAuthRequest {
 }
 
 const LIFETIMES: readonly [string, string][] = [
-  ['30', '30日'],
-  ['90', '90日'],
-  ['365', '1年'],
-  ['', '無期限'],
+  ['30', '30 days'],
+  ['90', '90 days'],
+  ['365', '1 year'],
+  ['', 'Never expires'],
 ];
-const RESTART = 'ターミナルで <code>tasklog auth login</code> をやり直してください。';
+const RESTART = 'Please run <code>tasklog auth login</code> again in your terminal.';
 const ACCOUNT_CHANGED =
-  '別のタブでログインし直したため、表示中のアカウントが変わりました。まだ許可も拒否もしていません。このアカウントでよいか確かめて、もう一度選んでください。';
+  'The displayed account changed because you signed in again in another tab. Nothing has been approved or denied yet. Please verify this is the right account and choose again.';
 
 const errorInfo = (err: unknown): { status?: number; code?: string; message: string } => {
   const e = typeof err === 'object' && err !== null ? (err as Partial<ApiError>) : {};
   return {
     status: typeof e.status === 'number' ? e.status : undefined,
     code: e.code,
-    message: err instanceof Error && err.message ? err.message : '通信エラーが発生しました',
+    message: err instanceof Error && err.message ? err.message : 'A network error occurred',
   };
 };
 
@@ -45,12 +45,12 @@ const drawMessage = (container: HTMLElement, heading: string, message: string) =
 function drawCodeForm(container: HTMLElement): void {
   drawCard(
     container,
-    `<h2 class="auth-heading">CLI のログイン</h2>
-     <p class="text-sm" style="margin:0 0 14px;">ターミナルに表示された確認コードを入力してください。</p>
+    `<h2 class="auth-heading">CLI Sign-In</h2>
+     <p class="text-sm" style="margin:0 0 14px;">Enter the verification code shown in your terminal.</p>
      <form id="cli-auth-code-form">
-       <div class="form-group"><label class="form-label" for="cli-auth-code">確認コード</label>
+       <div class="form-group"><label class="form-label" for="cli-auth-code">Verification Code</label>
        <input class="form-control cli-auth-code-input" id="cli-auth-code" name="code" required autocomplete="off" placeholder="XXXX-XXXX" maxlength="16" /></div>
-       <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">次へ</button>
+       <button type="submit" class="btn btn-primary" style="width:100%;height:38px;font-size:14px;">Next</button>
      </form>`
   );
   const form = container.querySelector<HTMLFormElement>('#cli-auth-code-form')!;
@@ -61,7 +61,7 @@ function drawCodeForm(container: HTMLElement): void {
     e.preventDefault();
     const code = readCode(input.value);
     if (!code) {
-      input.setCustomValidity('確認コードは英字 8 文字です（例: WDJB-MJHT）');
+      input.setCustomValidity('Verification code must be 8 letters (e.g. WDJB-MJHT)');
       input.reportValidity();
       return;
     }
@@ -75,24 +75,24 @@ function drawApproval(container: HTMLElement, code: string, request: CliAuthRequ
     .filter(Boolean)
     .map(esc)
     .join(' / ');
-  const fact = (label: string, val: string) => `<dt>${esc(label)}</dt><dd>${val || '<span class="text-muted">不明</span>'}</dd>`;
+  const fact = (label: string, val: string) => `<dt>${esc(label)}</dt><dd>${val || '<span class="text-muted">Unknown</span>'}</dd>`;
   drawCard(
     container,
-    `<h2 class="auth-heading">CLI のログインを許可しますか？</h2>
+    `<h2 class="auth-heading">Allow CLI sign-in?</h2>
      ${notice ? `<div class="auth-notice" role="alert">${esc(notice)}</div>` : ''}
-     <p class="text-sm" style="margin:0 0 12px;">許可すると、<strong>${esc(state.user?.name)}（${esc(shownUserId)}）</strong>として Tasklog を操作できる API キーを、この CLI に発行します。</p>
-     <div class="cli-auth-code" aria-label="確認コード">${esc(code)}</div>
-     <div class="auth-notice" role="note">ターミナルに表示されたコードと同じであることを確認してください。自分で <code>tasklog auth login</code> を実行していない場合は、拒否してください。</div>
+     <p class="text-sm" style="margin:0 0 12px;">If you approve, an API key that can access Tasklog as <strong>${esc(state.user?.name)} (${esc(shownUserId)})</strong> will be issued to this CLI.</p>
+     <div class="cli-auth-code" aria-label="Verification code">${esc(code)}</div>
+     <div class="auth-notice" role="note">Make sure this matches the code shown in your terminal. If you did not run <code>tasklog auth login</code>, deny this request.</div>
      <dl class="cli-auth-facts">
-       ${fact('要求元の IP アドレス', esc(request.requester_ip))}
-       ${fact('おおよその場所', esc(request.requester_location))}
-       ${fact('端末（CLI の申告）', client)}
-       ${fact('要求の作成時刻', esc(formatDateTime(request.created_at)))}
+       ${fact('Request IP Address', esc(request.requester_ip))}
+       ${fact('Approximate Location', esc(request.requester_location))}
+       ${fact('Device (reported by CLI)', client)}
+       ${fact('Request Created At', esc(formatDateTime(request.created_at)))}
      </dl>
      <form id="cli-auth-decision">
-       <div class="form-group"><label class="form-label" for="cli-auth-lifetime">API キーの有効期限</label>
+       <div class="form-group"><label class="form-label" for="cli-auth-lifetime">API Key Expiration</label>
        <select class="form-control" id="cli-auth-lifetime" name="lifetime">${LIFETIMES.map(([v, l]) => `<option value="${v}" ${v === '90' ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-       <div class="cli-auth-actions"><button type="button" class="btn" id="cli-auth-deny">拒否</button><button type="submit" class="btn btn-primary" id="cli-auth-approve">この CLI を許可</button></div>
+       <div class="cli-auth-actions"><button type="button" class="btn" id="cli-auth-deny">Deny</button><button type="submit" class="btn btn-primary" id="cli-auth-approve">Authorize this CLI</button></div>
      </form>`
   );
 
@@ -125,18 +125,18 @@ function drawApproval(container: HTMLElement, code: string, request: CliAuthRequ
           state.user = me.user;
           drawApproval(container, code, request, isCurrent, ACCOUNT_CHANGED);
         } catch (meErr) {
-          if (isCurrent()) drawMessage(container, '読み込めませんでした', esc(errorInfo(meErr).message));
+          if (isCurrent()) drawMessage(container, 'Failed to load', esc(errorInfo(meErr).message));
         }
         return;
       }
-      drawMessage(container, '処理できませんでした', `${esc(info.message)}。${RESTART}`);
+      drawMessage(container, 'Could not complete request', `${esc(info.message)}. ${RESTART}`);
       return;
     }
     if (!isCurrent()) return;
     drawMessage(
       container,
-      action === 'approve' ? '許可しました' : '拒否しました',
-      action === 'approve' ? 'ターミナルに戻ってください。このタブは閉じて構いません。' : 'この CLI にはログインさせません。'
+      action === 'approve' ? 'Authorized' : 'Denied',
+      action === 'approve' ? 'Please return to your terminal. You can close this tab.' : 'This CLI will not be signed in.'
     );
   }
   form.onsubmit = (e: SubmitEvent) => {
@@ -150,7 +150,7 @@ function drawApproval(container: HTMLElement, code: string, request: CliAuthRequ
 export async function renderCliAuth(container: HTMLElement, isCurrent: () => boolean = () => true): Promise<void> {
   const code = readCode(new URLSearchParams(location.search).get('code') ?? '');
   if (!code) return drawCodeForm(container);
-  drawMessage(container, 'CLI のログイン', '読み込み中です...');
+  drawMessage(container, 'CLI Sign-In', 'Loading...');
   let request: CliAuthRequest;
   try {
     const data: { request: CliAuthRequest } = await api(`/api/cli-auth/requests/${encodeURIComponent(code)}`);
@@ -160,13 +160,13 @@ export async function renderCliAuth(container: HTMLElement, isCurrent: () => boo
     const { status, message } = errorInfo(err);
     return drawMessage(
       container,
-      status === 404 ? '確認コードが見つかりません' : '読み込めませんでした',
-      status === 404 ? `この確認コードは無効か、期限が切れています。${RESTART}` : esc(message)
+      status === 404 ? 'Verification code not found' : 'Failed to load',
+      status === 404 ? `This verification code is invalid or has expired. ${RESTART}` : esc(message)
     );
   }
   if (!isCurrent()) return;
   if (request.status !== 'pending') {
-    return drawMessage(container, 'このログイン要求は処理済みです', `既に許可または拒否されています。${RESTART}`);
+    return drawMessage(container, 'This sign-in request has already been handled', `It has already been approved or denied. ${RESTART}`);
   }
   drawApproval(container, code, request, isCurrent);
 }

@@ -11,27 +11,27 @@ import './ai-dialog.css';
 
 const formats = {
   flow: [
-    '業務フロー',
-    '経費申請',
-    '経費を申請し、上司が確認します。承認なら経理が支払い、差し戻しなら申請者が修正して再申請します。',
+    'Workflow',
+    'Expense request',
+    'An employee submits an expense request and a manager reviews it. If approved, accounting pays it; if returned, the requester revises and resubmits.',
     'flow',
   ],
   mindmap: [
-    'マインドマップ',
-    '新サービス',
-    '新しい家計簿アプリの企画を、利用者、主な機能、集客方法の3つの観点から広げてください。',
+    'Mind map',
+    'New service',
+    'Expand a new budgeting app concept across three areas: users, core features, and acquisition channels.',
     'mind',
   ],
   organization: [
-    '組織図',
-    '開発チーム',
-    '開発部長の下にプロダクトチームと基盤チームを置きます。プロダクトは企画・デザイン・開発、基盤は運用・品質管理を担当します。',
+    'Org chart',
+    'Dev team',
+    'Place a Product team and a Platform team under the VP of Engineering. Product covers planning, design, and dev; Platform covers ops and QA.',
     'organization',
   ],
   architecture: [
-    'システム構成図',
-    '予約システム',
-    '利用者のブラウザから予約APIを呼び出し、空き状況をデータベースで確認します。予約が確定したらメール配信サービスで通知します。',
+    'System architecture',
+    'Booking system',
+    'A user browser calls the Booking API, which checks availability in the database. Once confirmed, a notification is sent via an email delivery service.',
     'system',
   ],
 } as const;
@@ -44,51 +44,51 @@ interface Options {
 
 export function openDiagramGenerator(signal: AbortSignal, options: Options) {
   const ai = document.body.dataset.ai === 'on';
-  const title = ai ? 'AIで作図' : 'テキストから作図';
+  const title = ai ? 'Generate with AI' : 'Create from text';
   openDiagramPanel(title, signal, (panel, close, dialog) => {
     dialog.classList.add('diagram-generator');
-    const describe = ai ? 'どんな図を作りますか？' : '手順を順番に入力してください';
-    const example = ai ? formats.flow[2] : '問い合わせを受け付ける → 内容を確認する → 回答する → 完了';
+    const describe = ai ? 'What diagram do you want to create?' : 'Enter steps in order';
+    const example = ai ? formats.flow[2] : 'Receive inquiry -> Review details -> Reply -> Done';
     panel.innerHTML = `<form>
       <fieldset>
         <label for="diagram-prompt">${describe}</label>
-        <textarea id="diagram-prompt" class="form-control" name="prompt" maxlength="${diagramPromptLimit}" placeholder="例　${example}" required></textarea>
+        <textarea id="diagram-prompt" class="form-control" name="prompt" maxlength="${diagramPromptLimit}" placeholder="e.g. ${example}" required></textarea>
         <div class="generator-count"><small></small></div>
-        <div class="generator-examples"><span>入力例</span>
-          ${(ai ? diagramKinds : (['flow'] as const)).map((kind) => `<button type="button" data-example="${kind}">${ai ? formats[kind][1] : '問い合わせ対応'}</button>`).join('')}
+        <div class="generator-examples"><span>Examples</span>
+          ${(ai ? diagramKinds : (['flow'] as const)).map((kind) => `<button type="button" data-example="${kind}">${ai ? formats[kind][1] : 'Inquiry handling'}</button>`).join('')}
           ${ai ? '<button type="button" data-example="ecs">AWS ECS</button>' : ''}
         </div>
         ${
           ai
-            ? `<label for="diagram-kind">図の種類</label>
+            ? `<label for="diagram-kind">Diagram type</label>
         <select class="form-control" id="diagram-kind" name="kind">
-          <option value="auto">おまかせ</option>
+          <option value="auto">Auto</option>
           ${diagramKinds.map((kind) => `<option value="${kind}">${formats[kind][0]}</option>`).join('')}
         </select>`
-            : '<p>矢印（→）か改行で2〜24個の手順に区切ると、順番につなぎます。</p>'
+            : '<p>Separate 2 to 24 steps with arrows (->) or line breaks to connect them in order.</p>'
         }
-        <button type="submit" class="btn btn-primary" disabled>${icon(ai ? 'sparkle' : 'diagram')}<span>図案を生成</span></button>
-        <p class="generator-privacy">${ai ? '入力文と図の種類だけを、スペースで設定したAIに送ります。' : 'この図案はブラウザ内で作ります。文章からのAI作図には、' + (isSpaceAdmin() ? '<a href="/org?section=ai" data-nav="/org?section=ai">AIアシスタントの設定</a>' : '管理者によるAIアシスタントの設定') + 'が必要です。'}</p>
+        <button type="submit" class="btn btn-primary" disabled>${icon(ai ? 'sparkle' : 'diagram')}<span>Generate draft</span></button>
+        <p class="generator-privacy">${ai ? 'Only your prompt and diagram type are sent to the AI configured for this space.' : 'This draft is generated inside your browser. AI diagram generation from text requires ' + (isSpaceAdmin() ? '<a href="/org?section=ai" data-nav="/org?section=ai">AI assistant settings</a>' : 'an administrator to configure the AI assistant') + '.'}</p>
       </fieldset>
       <p role="alert" hidden></p>
     </form>
-    <section class="generator-preview" aria-label="図のプレビュー">
+    <section class="generator-preview" aria-label="Diagram preview">
       <header><strong></strong><span></span>
-        <button type="button" data-connections aria-pressed="false" hidden>文字で確認</button>
-        <button type="button" data-zoom aria-pressed="false">${icon('search', 14)}拡大</button>
+        <button type="button" data-connections aria-pressed="false" hidden>View as text</button>
+        <button type="button" data-zoom aria-pressed="false">${icon('search', 14)}Zoom in</button>
       </header>
       <div class="generator-canvas">
-        <div class="generator-viewport" tabindex="0" aria-label="図案の表示領域"><canvas width="1320" height="960" role="img"></canvas></div>
-        <ol class="generator-connections" aria-label="図形のつながり" hidden></ol>
-        <div class="generator-loading" hidden><div class="diagram-spinner" aria-hidden="true"></div><strong>図案を生成しています</strong></div>
+        <div class="generator-viewport" tabindex="0" aria-label="Draft viewport"><canvas width="1320" height="960" role="img"></canvas></div>
+        <ol class="generator-connections" aria-label="Shape connections" hidden></ol>
+        <div class="generator-loading" hidden><div class="diagram-spinner" aria-hidden="true"></div><strong>Generating draft</strong></div>
       </div>
       <div class="generator-options">
-        <p role="status" aria-live="polite">図案を確認してから作成できます。</p>
-        <label hidden><input type="checkbox" checked> アイコンを表示</label>
+        <p role="status" aria-live="polite">Review the draft before creating the diagram.</p>
+        <label hidden><input type="checkbox" checked> Show icons</label>
       </div>
       <footer>
-        <label>保存先<span data-destination>${esc(options.destination)}</span></label>
-        <button type="button" class="btn btn-primary" data-use disabled>作成して編集${icon('arrowRight')}</button>
+        <label>Save to<span data-destination>${esc(options.destination)}</span></label>
+        <button type="button" class="btn btn-primary" data-use disabled>Create &amp; edit${icon('arrowRight')}</button>
       </footer>
     </section>`;
     const form = panel.querySelector('form')!;
@@ -127,7 +127,7 @@ export function openDiagramGenerator(signal: AbortSignal, options: Options) {
     }
     function magnify(enabled: boolean) {
       zoom.setAttribute('aria-pressed', String(enabled));
-      zoom.innerHTML = enabled ? '全体表示' : icon('search', 14) + '拡大';
+      zoom.innerHTML = enabled ? 'Fit view' : icon('search', 14) + 'Zoom in';
       redraw();
       const wide = viewport.scrollWidth - viewport.clientWidth;
       const tall = viewport.scrollHeight - viewport.clientHeight;
@@ -138,7 +138,7 @@ export function openDiagramGenerator(signal: AbortSignal, options: Options) {
     function showConnections(open: boolean) {
       viewport.hidden = zoom.hidden = open;
       connections.hidden = !open;
-      toggle.textContent = open ? '図に戻る' : '文字で確認';
+      toggle.textContent = open ? 'Back to diagram' : 'View as text';
       toggle.setAttribute('aria-pressed', String(open));
     }
     toggle.onclick = () => {
@@ -180,8 +180,8 @@ export function openDiagramGenerator(signal: AbortSignal, options: Options) {
       const page = scene.pages[0];
       const labels = page.elements.flatMap((n) => (n.kind !== 'connector' && 'text' in n && n.text ? [n.text] : []));
       preview.querySelector('header strong')!.textContent = page.name;
-      preview.querySelector('header span')!.textContent = sample ? '見本' : labels.length + '個の図形';
-      canvas.setAttribute('aria-label', (sample ? '見本　' : '') + page.name + '　' + labels.join('、'));
+      preview.querySelector('header span')!.textContent = sample ? 'Sample' : labels.length + ' shapes';
+      canvas.setAttribute('aria-label', (sample ? 'Sample ' : '') + page.name + ' ' + labels.join(', '));
       showing = page;
       magnify(false);
     }
@@ -192,13 +192,13 @@ export function openDiagramGenerator(signal: AbortSignal, options: Options) {
     }
     function update() {
       const { prompt, kind } = current();
-      count.textContent = input.value.length.toLocaleString('ja-JP') + ' / 2,000';
+      count.textContent = input.value.length.toLocaleString('en-US') + ' / 2,000';
       submit.disabled = !prompt;
       const matches = result?.source.prompt === prompt && result.source.kind === kind;
       use.disabled = controls.disabled || !matches;
       if (result && error.hidden)
-        status.textContent = matches ? '作成後も図形や線、文字を編集できます。' : '入力が変わりました。もう一度生成してください。';
-      submit.querySelector('span')!.textContent = controls.disabled ? '生成中…' : matches && ai ? 'もう一度生成' : '図案を生成';
+        status.textContent = matches ? 'You can still edit shapes, lines, and text after creation.' : 'Input changed. Please generate again.';
+      submit.querySelector('span')!.textContent = controls.disabled ? 'Generating...' : matches && ai ? 'Generate again' : 'Generate draft';
     }
     function changed() {
       error.hidden = true;
@@ -208,7 +208,7 @@ export function openDiagramGenerator(signal: AbortSignal, options: Options) {
       button.onclick = () => {
         const ecs = button.dataset.example === 'ecs';
         const kind = ecs ? 'architecture' : (button.dataset.example as DiagramPlan['kind']);
-        input.value = ecs ? 'AWS の ECS の標準の構成' : ai ? formats[kind][2] : example;
+        input.value = ecs ? 'Standard AWS ECS architecture' : ai ? formats[kind][2] : example;
         if (select) select.value = kind;
         if (!result) sample();
         changed();
@@ -237,7 +237,7 @@ export function openDiagramGenerator(signal: AbortSignal, options: Options) {
       loading.hidden = false;
       preview.setAttribute('aria-busy', 'true');
       update();
-      status.textContent = '図案を生成しています…';
+      status.textContent = 'Generating draft...';
       try {
         const { sceneFromPlan, planFromSteps } = await import('./ai-scene.ts');
         if (!active()) return;
@@ -262,8 +262,8 @@ export function openDiagramGenerator(signal: AbortSignal, options: Options) {
       } catch (err) {
         if (!active()) return;
         error.hidden = false;
-        error.textContent = err instanceof Error ? err.message : '図案を生成できませんでした。もう一度お試しください。';
-        status.textContent = result ? '直前の図案を表示しています。' : '見本を表示しています。';
+        error.textContent = err instanceof Error ? err.message : 'Failed to generate draft. Please try again.';
+        status.textContent = result ? 'Showing previous draft.' : 'Showing sample.';
       } finally {
         loading.hidden = true;
         preview.setAttribute('aria-busy', 'false');

@@ -53,7 +53,7 @@ export interface UserLinks {
   reservedStagedIds: number[];
   guards: BatchStatement[];
 }
-const abortedMsg = 'インポート実行者またはリンクされたユーザーが取り込み中に削除または変更されたためインポートを中止しました';
+const abortedMsg = 'Import aborted because the importing user or a linked user was deleted or changed during import';
 function sameBundlePerson(a: BundleUser, b: BundleUser): boolean {
   return a.name === b.name && a.email === b.email && a.role === b.role;
 }
@@ -139,7 +139,7 @@ export function parseBundleUsers(raw: unknown, rawAuthors?: unknown, rawSpaceAdm
     };
     const effRole = effectiveProjectRole(entry.project_role);
     if (source === 'users' && u.space_admin === true && effRole !== 'none') {
-      throw new Error(`users の ${entry.name} で project_role と space_admin が矛盾しています`);
+      throw new Error(`Conflicting project_role and space_admin for user ${entry.name}`);
     }
     const prev = seenByRef.get(ref);
     if (prev) {
@@ -148,7 +148,7 @@ export function parseBundleUsers(raw: unknown, rawAuthors?: unknown, rawSpaceAdm
         Boolean(prev.space_admin) !== Boolean(entry.space_admin) ||
         effectiveProjectRole(prev.project_role) !== effRole
       ) {
-        throw new Error(`users の ref が矛盾しています: ${ref}`);
+        throw new Error(`Conflicting user ref: ${ref}`);
       }
       continue;
     }
@@ -169,11 +169,11 @@ function normalizeChoiceMap(raw: Record<string, unknown>): Map<string, unknown> 
 }
 
 function parseOverrideRefs(raw: unknown): Set<string> {
-  if (!Array.isArray(raw)) throw new Error('override_user_links の指定が不正です');
+  if (!Array.isArray(raw)) throw new Error('Invalid override_user_links value');
   const refs = new Set<string>();
   for (const entry of raw) {
     if (typeof entry !== 'string' || !entry.trim()) {
-      throw new Error('override_user_links の指定が不正です');
+      throw new Error('Invalid override_user_links value');
     }
     refs.add(entry.trim());
   }
@@ -194,7 +194,7 @@ export async function linkBundleUsers(
   const resolvedExpectedChoices = normalizeChoiceMap(expectedChoices);
   for (const v of resolvedExpectedChoices.values()) {
     if (typeof v !== 'number' || !Number.isSafeInteger(v) || v <= 0) {
-      throw new Error('expected_user_links の指定が不正です');
+      throw new Error('Invalid expected_user_links value');
     }
   }
 
@@ -264,7 +264,7 @@ export async function linkBundleUsers(
     const prev = seenRefs.get(u.ref);
     if (prev) {
       if (!sameBundlePerson(prev, u)) {
-        throw new Error(`users の ref が別のユーザーと重複しています: ${u.ref}`);
+        throw new Error(`Duplicate user ref for different users: ${u.ref}`);
       }
       continue;
     }
@@ -279,7 +279,7 @@ export async function linkBundleUsers(
         existingIds.add(choice);
         targetByRef.set(u.ref, { key: `id:${choice}`, isAdmin: existingAdminIds.has(choice) });
       } else if (overrideRefs.has(u.ref)) {
-        throw new Error('リンク先に指定されたユーザーが見つからないためインポートを中止しました');
+        throw new Error('Import aborted because a specified link target user was not found');
       }
       continue;
     }
@@ -287,7 +287,7 @@ export async function linkBundleUsers(
     // Sign-in reads one field as an email address or a user ID, so an address with no `@` could shadow a user ID.
     const existing = existingByEmail.get(u.email);
     if (typeof expectedChoice === 'number' && existing !== expectedChoice) {
-      throw new Error('表示されたメールアドレスの一致先が変更されたためインポートを中止しました');
+      throw new Error('Import aborted because the matched user for a displayed email address changed');
     }
     if (existing !== undefined) {
       byRef.set(u.ref, existing);
@@ -311,7 +311,7 @@ export async function linkBundleUsers(
         toInvite.push(invite);
         pendingByEmail.set(u.email, invite);
       } else if (invite.role !== u.role) {
-        throw new Error(`users のメール ${u.email} に異なるロールが指定されています`);
+        throw new Error(`Conflicting roles specified for user email ${u.email}`);
       }
       pending.set(u.ref, invite.userId);
     }
@@ -328,7 +328,7 @@ export async function linkBundleUsers(
       if (role === 'none' && !u.space_admin) {
         plainNoneTargets.add(target.key);
         if (claimByTarget.get(target.key) === 'space_admin') {
-          throw new Error(`ユーザー ${u.name} に異なるプロジェクト権限が指定されています`);
+          throw new Error(`Conflicting project roles specified for user ${u.name}`);
         }
         continue;
       }
@@ -338,11 +338,11 @@ export async function linkBundleUsers(
       }
       const claim = role !== 'none' ? role : 'space_admin';
       if (claim === 'space_admin' && plainNoneTargets.has(target.key)) {
-        throw new Error(`ユーザー ${u.name} に異なるプロジェクト権限が指定されています`);
+        throw new Error(`Conflicting project roles specified for user ${u.name}`);
       }
       const prev = claimByTarget.get(target.key);
       if (prev && prev !== claim) {
-        throw new Error(`ユーザー ${u.name} に異なるプロジェクト権限が指定されています`);
+        throw new Error(`Conflicting project roles specified for user ${u.name}`);
       }
       claimByTarget.set(target.key, claim);
     }
@@ -438,7 +438,7 @@ export async function linkBundleUsers(
       await cleanupInvitedUsers(db, stagedIds);
     } catch (cleanupErr) {
       console.error('Failed to roll back invited users:', stagedIds, cleanupErr);
-      throw new Error(`${(err as Error).message} (招待ユーザーの後始末に失敗: ${(cleanupErr as Error).message})`);
+      throw new Error(`${(err as Error).message} (failed to clean up invited users: ${(cleanupErr as Error).message})`);
     }
     throw err;
   }
@@ -525,11 +525,11 @@ export function validateBundleCategories(bundle: RequestBody): void {
   for (const item of Array.isArray(bundle.issues) ? bundle.issues : []) {
     if (!item || item.category_refs === undefined) continue;
     if (!Array.isArray(item.category_refs)) {
-      throw new Error('category_refs は配列で指定してください');
+      throw new Error('category_refs must be an array');
     }
     for (const rawRef of item.category_refs) {
       if ((typeof rawRef !== 'string' && typeof rawRef !== 'number') || !declaredRefs.has(String(rawRef))) {
-        throw new Error(`不明なカテゴリー参照が含まれています: ${String(rawRef)}`);
+        throw new Error(`Unknown category reference: ${String(rawRef)}`);
       }
     }
   }
@@ -537,13 +537,13 @@ export function validateBundleCategories(bundle: RequestBody): void {
 
 /** Validates bundle list shapes before creating a project or inviting users. */
 export function bundleListsError(bundle: unknown): string | null {
-  if (!isRecord(bundle)) return 'プロジェクトの内容がありません';
+  if (!isRecord(bundle)) return 'Project bundle content is missing';
   const requestId = bundle.import_request_id;
   if (
     requestId !== undefined &&
     (typeof requestId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))
   ) {
-    return 'import_request_id は UUID v4 で指定してください';
+    return 'import_request_id must be a UUID v4';
   }
   for (const key of [
     'users',
@@ -557,13 +557,13 @@ export function bundleListsError(bundle: unknown): string | null {
     'wikis',
   ] as const) {
     const items = bundle[key];
-    if (items !== undefined && !Array.isArray(items)) return `${key} は配列で指定してください`;
+    if (items !== undefined && !Array.isArray(items)) return `${key} must be an array`;
   }
   for (const key of ['issueTypes', 'statuses'] as const) {
     const items = bundle[key];
     if (!Array.isArray(items)) continue;
     if (items.some((it) => !isRecord(it) || it.name === undefined || it.name === null || !isScalar(it.name))) {
-      return `${key} の項目には name が必要です`;
+      return `Each item in ${key} must have a name`;
     }
   }
   for (const key of ['categories', 'milestones'] as const) {
@@ -571,36 +571,36 @@ export function bundleListsError(bundle: unknown): string | null {
     if (!Array.isArray(items)) continue;
     const fields = key === 'milestones' ? ['name', 'description', 'start_date', 'release_due_date'] : ['name'];
     for (const it of items) {
-      if (it === null || it === undefined) return `${key} に空の項目があります`;
+      if (it === null || it === undefined) return `${key} contains an empty item`;
       if (!hasName(it)) continue;
-      if (fields.some((f) => it[f] !== undefined && !isScalar(it[f]))) return `${key} の項目に使えない値があります`;
+      if (fields.some((f) => it[f] !== undefined && !isScalar(it[f]))) return `${key} contains an invalid value`;
     }
   }
   validateBundleCategories(bundle);
   if (Array.isArray(bundle.customFields)) {
     for (const f of bundle.customFields) {
       if (!isRecord(f) || f.options === undefined) continue;
-      if (!Array.isArray(f.options) || !f.options.every(isScalar)) return 'options は値の配列で指定してください';
+      if (!Array.isArray(f.options) || !f.options.every(isScalar)) return 'options must be an array of scalar values';
     }
   }
   if (Array.isArray(bundle.issues)) {
     for (const it of bundle.issues) {
-      if (!isRecord(it)) return 'issues の項目にはオブジェクトが必要です';
+      if (!isRecord(it)) return 'Each item in issues must be an object';
       parseImportedChecklists(it.checklists);
       if (['summary', 'description', 'created_at'].some((key) => it[key] !== undefined && !isScalar(it[key])))
-        return 'issues の項目に使えない値があります';
+        return 'issues contains an invalid value';
       if (Array.isArray(it.comments)) {
         for (const cm of it.comments) {
           if (!isRecord(cm)) continue;
           if (['content', 'created_at'].some((key) => cm[key] !== undefined && !isScalar(cm[key])))
-            return 'comments の項目に使えない値があります';
-          if (cm.change_log !== undefined && !Array.isArray(cm.change_log)) return 'change_log は配列で指定してください';
+            return 'comments contains an invalid value';
+          if (cm.change_log !== undefined && !Array.isArray(cm.change_log)) return 'change_log must be an array';
           if (
             Array.isArray(cm.change_log) &&
             cm.change_log.length &&
             (!cm.change_log.some(isRecord) || cm.change_log.some((ch) => ch === null || Array.isArray(ch)))
           ) {
-            return 'change_log の項目に使えない値があります';
+            return 'change_log contains an invalid value';
           }
         }
       }
@@ -608,10 +608,10 @@ export function bundleListsError(bundle: unknown): string | null {
   }
   if (Array.isArray(bundle.wikis)) {
     for (const w of bundle.wikis) {
-      if (isRecord(w) && w.tags !== undefined && !Array.isArray(w.tags)) return 'tags は配列で指定してください';
+      if (isRecord(w) && w.tags !== undefined && !Array.isArray(w.tags)) return 'tags must be an array';
       if (!hasName(w)) continue;
       if ((w.created_at !== undefined && !isScalar(w.created_at)) || (w.updated_at !== undefined && !isScalar(w.updated_at))) {
-        return 'wikis の項目に使えない値があります';
+        return 'wikis contains an invalid value';
       }
     }
   }
@@ -810,7 +810,7 @@ export async function deleteImportedProjects(db: D1Database, projectIds: readonl
     console.error('Failed to roll back imported projects:', projectIds, cleanupErr);
     const causeMsg = cause instanceof Error ? cause.message : String(cause);
     const cleanupMsg = cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr);
-    throw new Error(`${causeMsg} (プロジェクトの後始末に失敗: ${cleanupMsg})`);
+    throw new Error(`${causeMsg} (failed to clean up projects: ${cleanupMsg})`);
   }
 }
 
@@ -865,7 +865,7 @@ export async function finalizeProjectImports(
   ];
   const bytes = (items: BatchStatement[]) => 2 + items.reduce((sum, s) => sum + s.bytes, 0);
   if (publish.length > MAX_BATCH_STATEMENTS || bytes(publish) > MAX_BATCH_PAYLOAD_BYTES) {
-    throw new Error('一度に公開できるプロジェクト数の上限を超えています');
+    throw new Error('Exceeded the maximum number of projects that can be published at once');
   }
   const combined = [...memberStmts, ...publish];
   const split = combined.length > MAX_BATCH_STATEMENTS || bytes(combined) > MAX_BATCH_PAYLOAD_BYTES;
@@ -938,7 +938,7 @@ export async function stageProjectImports(
       break;
     } catch (err) {
       if (!(err instanceof Error) || !/UNIQUE constraint failed: projects\.project_key\b/i.test(err.message)) throw err;
-      if (attempt >= 2) throw new Error('競合が解消されなかったためインポートを中止しました');
+      if (attempt >= 2) throw new Error('Import aborted because conflicts could not be resolved');
       // Each completed D1 batch has already recorded its ids. Replan only the unwritten suffix.
       taken = await takenKeys();
       nextSuffix.clear();
@@ -1187,7 +1187,7 @@ function* populateImportedProject(
       keyId,
       issueKey,
       lookupName(typeMap, item.issue_type_name, defaultTypeId),
-      String(item.summary || '(件名なし)'),
+      String(item.summary || '(No summary)'),
       String(item.description || ''),
       (item.status_ref != null && statusRefs.get(String(item.status_ref))) || lookupName(statusMap, item.status_name, defaultStatusId),
       Number(item.priority_id) || 3,
@@ -1247,7 +1247,7 @@ function* populateImportedProject(
   const commentRows: unknown[][] = [];
   issueItems.forEach((item, idx) => {
     const newIssueId = idByIssueKey.get(issueKeys[idx].issueKey);
-    if (newIssueId === undefined) throw new Error('課題の作成結果を取得できませんでした');
+    if (newIssueId === undefined) throw new Error('Could not retrieve the created issue result');
     for (const id of issueCategoryIds[idx].slice(1)) categoryRows.push([newIssueId, id]);
     if (item.issue_key) oldKeyToNewId.set(String(item.issue_key), newIssueId);
     oldKeyToNewId.set(issueKeys[idx].issueKey, newIssueId);
@@ -1388,7 +1388,7 @@ function* populateImportedProject(
       bindSql(
         db,
         "INSERT OR IGNORE INTO wikis (project_id, name, content, tags_json, version, created_by, updated_by) VALUES (?, 'Home', ?, '[]', 1, ?, ?)",
-        [projectId, `# ${projName}\n\nインポートされたプロジェクトです。${receiptLine}`, userId, userId]
+        [projectId, `# ${projName}\n\nImported project.${receiptLine}`, userId, userId]
       )
     );
   }
@@ -1411,11 +1411,11 @@ export async function importTasklogBundles(
   overrideChoices: unknown = []
 ): Promise<ImportBundleResult> {
   if (typeof expectedChoices !== 'object' || expectedChoices === null || Array.isArray(expectedChoices)) {
-    throw new Error('expected_user_links の指定が不正です');
+    throw new Error('Invalid expected_user_links value');
   }
   const expectedChoicesRecord = expectedChoices as Record<string, unknown>;
 
-  if (bundles.length > MAX_IMPORT_PROJECTS) throw new Error('一度にインポートできるプロジェクト数の上限を超えています');
+  if (bundles.length > MAX_IMPORT_PROJECTS) throw new Error('Exceeded the maximum number of projects that can be imported at once');
   for (const bundle of bundles) {
     const problem = bundleListsError(bundle);
     if (problem) throw new Error(problem);

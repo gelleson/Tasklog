@@ -18,7 +18,7 @@ export const POST = defineHandler(async (c) => {
     !versionNumber(version) ||
     (!change && ['pinned', 'completed', 'if_work_version'].some((k) => k in body))
   )
-    return error('通知と自分の仕事の状態を確認してください', 400, 'INVALID_NOTIFICATION');
+    return error('Please check the notification and your work status', 400, 'INVALID_NOTIFICATION');
 
   const db = c.env.DB;
   const scope = visibleNotifications(user);
@@ -51,6 +51,6 @@ export const POST = defineHandler(async (c) => {
     db.prepare('SELECT read_version FROM notifications WHERE id=? AND user_id=? AND inbox_action=?').bind(id, user.id, claim),
     ...(work ? [work] : []),
   ]);
-  if (!saved.meta.changes) return error('通知または自分の仕事が変更されています。最新の状態を確認してください。', 409, 'CONFLICT');
+  if (!saved.meta.changes) return error('The notification or your work item has changed. Please check the latest state.', 409, 'CONFLICT');
   return json({ ok: true, read_version: receipt.results[0].read_version, work_version: change ? change.version + 1 : undefined });
 });

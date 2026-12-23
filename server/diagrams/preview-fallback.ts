@@ -11,7 +11,7 @@ export async function previousRoomPreview(db: D1Database, storage: R2Bucket, cur
       .bind(current.diagram_id, current.rev)
       .first<Revision>();
   } catch (err) {
-    console.error('図の旧版プレビューを検索できません', err instanceof Error ? err.name : 'Error');
+    console.error('Failed to search previous diagram preview', err instanceof Error ? err.name : 'Error');
     return;
   }
   if (!previous) return;
@@ -28,6 +28,6 @@ export async function previousRoomPreview(db: D1Database, storage: R2Bucket, cur
     };
   } catch (err) {
     // An unavailable old image must not hide the available current source.
-    console.error('図の旧版プレビューを読み込めません', err instanceof Error ? err.name : 'Error');
+    console.error('Failed to load previous diagram preview', err instanceof Error ? err.name : 'Error');
   }
 }

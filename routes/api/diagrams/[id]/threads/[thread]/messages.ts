@@ -15,7 +15,7 @@ export const POST = defineHandler(async (c) => {
   const key = reviewKey(request);
   const body: unknown = await request.json().catch(() => null);
   const text = body && typeof body === 'object' && 'body' in body && reviewText(body.body);
-  if (!key || !text) return error('返信を確認してください', 422);
+  if (!key || !text) return error('Please check your reply', 422);
   const mid = 'm_' + user.id + '_' + key;
   const db = env.DB;
   const result = await db
@@ -31,5 +31,5 @@ export const POST = defineHandler(async (c) => {
     .prepare('SELECT 1 FROM diagram_messages WHERE id=? AND thread_id=? AND author_id=? AND body=?')
     .bind(mid, thread, user.id, text)
     .first();
-  return row ? json({ message_id: mid }) : error('指摘が解決済み、存在しないか、操作IDが再利用されました', 409);
+  return row ? json({ message_id: mid }) : error('Thread is resolved or does not exist, or the idempotency key was reused', 409);
 });

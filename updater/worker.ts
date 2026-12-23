@@ -25,7 +25,7 @@ async function fetchLive(origin: string, route: string, versionId: string) {
     headers: { 'Cache-Control': 'no-cache', [DEPLOYMENT_HEADER]: '1' },
     signal: AbortSignal.timeout(10000),
   });
-  if (response.headers.get(DEPLOYMENT_HEADER) !== (await deploymentHash(versionId))) throw new Error('公開 URL の配信先が一致しません');
+  if (response.headers.get(DEPLOYMENT_HEADER) !== (await deploymentHash(versionId))) throw new Error('Public URL deployment does not match');
   return response;
 }
 async function liveBuild(origin: string, versionId: string) {
@@ -61,12 +61,12 @@ async function verify(
       if (await healthy(origin, version, release)) return true;
       confirmedFailures++;
     } catch (err) {
-      console.warn(`稼働確認を再試行します（${err instanceof Error ? err.name : '通信エラー'}）`);
+      console.warn(`Retrying health check (${err instanceof Error ? err.name : 'network error'})`);
       // Unreachable is inconclusive: a timeout alone never authorizes rollback.
       continue;
     }
   }
-  if (confirmedFailures !== 3) throw new Error('稼働状況が不明です');
+  if (confirmedFailures !== 3) throw new Error('Health status is unknown');
   return false;
 }
 
@@ -115,7 +115,7 @@ async function claim(run: Run, job: Job) {
 async function pendingMigrations({ db }: Run, required: string[], names: string[]) {
   const applied = (await db.select().from(migrations)).map((row) => row.name);
   if (!required.every((name) => applied.includes(name)) || !applied.every((name) => names.includes(name)))
-    throw new Error('移行履歴が一致しません');
+    throw new Error('Migration history does not match');
   return names.filter((name) => !applied.includes(name));
 }
 
@@ -215,17 +215,17 @@ export async function tick(
       .set({ status, reason: detail, updated_at: now })
       .where(and(eq(jobs.id, job!.id), eq(jobs.run_id, runId), inArray(jobs.status, ['checking', 'switching', 'verifying'])))
       .returning({ id: jobs.id });
-    if (!saved.length) throw new Error('実行記録を保存できません');
+    if (!saved.length) throw new Error('Could not save execution record');
   };
   try {
     const live = await liveBuild(origin, source.worker_version);
-    if (!live || source.build_id !== live.buildId) throw new Error('稼働版が一致しません');
+    if (!live || source.build_id !== live.buildId) throw new Error('Running version does not match');
     const before = live.version === installer.version ? installer : await manifest(installer, live.version);
-    if (before.buildId !== live.buildId || before.model !== installer.model) throw new Error('公式ビルドと一致しません');
+    if (before.buildId !== live.buildId || before.model !== installer.model) throw new Error('Does not match the official build');
     const { names } = before;
     const release = await findUpdate(installer, live.version, names, job?.target_version);
     if (!release || release === 'manual') {
-      if (job) throw new Error('手動更新が必要です');
+      if (job) throw new Error('Manual update is required');
       await record(target, source, release);
       return;
     }
@@ -236,10 +236,10 @@ export async function tick(
         job.source_worker !== source.worker_version ||
         job.source_build !== source.build_id)
     )
-      throw new Error('更新候補が一致しません');
+      throw new Error('Update candidate does not match');
     await worker.check(source.worker_version);
     await pendingMigrations(target, names, release.names);
-    if (!(await healthy(origin, source.worker_version, before))) throw new Error('配備先の動作を確認できません');
+    if (!(await healthy(origin, source.worker_version, before))) throw new Error('Could not verify deployment health');
     const bundle = await downloadBundle(release);
     if (!job) {
       await record(target, source, null, release);
@@ -255,7 +255,7 @@ export async function tick(
       .set({ status: 'switching', target_worker: uploaded, updated_at: now })
       .where(and(eq(jobs.id, job.id), eq(jobs.run_id, runId), eq(jobs.status, 'checking'), eligible(target, job)))
       .returning({ id: jobs.id });
-    if (!ready.length) throw new Error('切り替えできません');
+    if (!ready.length) throw new Error('Could not switch over');
     switching = true;
     reason = 'migrate';
     for (const name of pending)
@@ -274,7 +274,7 @@ export async function tick(
     await pendingMigrations(target, release.names, release.names);
     await worker.check(uploaded);
     await worker.switchTo(source.worker_version);
-    if (!(await verify(sleep, worker, origin, source.worker_version, before))) throw new Error('復旧を確認できません');
+    if (!(await verify(sleep, worker, origin, source.worker_version, before))) throw new Error('Could not verify recovery');
     await finish('restored', reason);
     return;
   } catch (err) {

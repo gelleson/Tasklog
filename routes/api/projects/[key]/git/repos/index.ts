@@ -49,18 +49,18 @@ export const POST = defineHandler(async (c) => {
       .replace(/\.git$/, '')
       .split('/');
   }
-  if (!owner || !repo) return error('GitHubの owner と repo（例: your-org/your-repo）を入力してください', 400);
+  if (!owner || !repo) return error('Please enter the GitHub owner and repo (e.g., your-org/your-repo)', 400);
   // GitHub names hold only these characters. A name of dots alone is a path segment that would move the request to another address.
   const githubName = (name: string) => /^[A-Za-z0-9._-]+$/.test(name) && !/^\.+$/.test(name);
   if (!githubName(owner) || !githubName(repo)) {
-    return error('owner と repo には、英数字と「.」「_」「-」だけを使えます', 400);
+    return error('owner and repo may only contain alphanumeric characters, dots (.), underscores (_), and hyphens (-)', 400);
   }
 
   const webhookSecret = String(body.webhook_secret || '').trim();
   // A link with no secret of its own receives whatever the deployment-wide secret signs for the repository it names,
   // and a project admin can name a repository that belongs to another project.
   if (!webhookSecret && !(user.role === 'admin' && c.env.GITHUB_WEBHOOK_SECRET)) {
-    return error('Webhook Secret を入力してください（省略できるのは、GITHUB_WEBHOOK_SECRET を設定した環境のスペース管理者だけです）', 400);
+    return error('Please enter a Webhook Secret (it can only be omitted by a Space Admin when GITHUB_WEBHOOK_SECRET is configured)', 400);
   }
 
   const db = orm(c.env.DB);
@@ -98,8 +98,8 @@ export const POST = defineHandler(async (c) => {
     .returning({ ...repoColumns, created_at: githubRepos.created_at });
   if (!created.length) {
     const present = await db.select({ id: projects.id }).from(projects).where(eq(projects.id, project.id)).get();
-    if (!present) return error('プロジェクトが見つかりません', 404);
-    return error('このリポジトリは既にプロジェクトに連携されています', 409, 'CONFLICT');
+    if (!present) return error('Project not found', 404);
+    return error('This repository is already connected to this Project', 409, 'CONFLICT');
   }
   return json({ repo: created[0] }, 201);
 });

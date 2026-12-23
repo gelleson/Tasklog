@@ -80,18 +80,18 @@ export interface ProjectImport {
   warnings: string[];
 }
 
-export const ISSUE_TYPE = 'タスク';
-export const ARCHIVE_STATUS = 'アーカイブ';
-export const FIELD_STATUS = 'Jooto ステータス';
-export const FIELD_ORIGINAL_LIST = '元のリスト';
-export const ATTACHMENT_ONLY_COMMENT = '（添付ファイルのみのコメント）';
+export const ISSUE_TYPE = 'Task';
+export const ARCHIVE_STATUS = 'Archived';
+export const FIELD_STATUS = 'Jooto Status';
+export const FIELD_ORIGINAL_LIST = 'Original List';
+export const ATTACHMENT_ONLY_COMMENT = '(Attachment-only comment)';
 /** The largest issue number Tasklog takes from an import. */
 export const MAX_KEY_ID = 999_999_999;
 const SOURCE_LABELS: Readonly<Record<JSourceKind, string>> = {
-  org_zip: 'Jooto（組織情報のエクスポート）',
+  org_zip: 'Jooto (organization export)',
   api: 'Jooto API v1',
-  old_csv: 'Jooto（旧エクスポート CSV）',
-  new_csv: 'Jooto（新エクスポート CSV）',
+  old_csv: 'Jooto (old export CSV)',
+  new_csv: 'Jooto (new export CSV)',
 };
 const ARCHIVE_COLOR = '#9E9E9E';
 const STATUS_ORDER: readonly JStatus[] = ['to_do', 'in_progress', 'done', 'cancel', 'pending'];
@@ -256,7 +256,7 @@ function projectOf(snapshot: Pick<JootoSnapshot, 'users'>, board: JBoard, option
     ...categoriesOf(board),
     customFields,
     warnings: board.tasks.flatMap((task) =>
-      statuses.listByKey.has(task.list_key) ? [] : [`タスク「${task.title}」のリストが見つからないため、先頭の状態に入れます`]
+      statuses.listByKey.has(task.list_key) ? [] : [`List for task "${task.title}" was not found; placing it in the first status`]
     ),
     attachments,
     counts: emptyCounts(),
@@ -276,7 +276,7 @@ function checklistsOf(project: Project, task: JTask): BundleChecklist[] {
     items: checklist.items.map((item) => {
       const others = item.assignee_keys.slice(1).map((key) => project.nameOf(key) ?? key);
       return {
-        content: `${item.content}${others.length > 0 ? `（ほかの担当: ${others.join('、')}）` : ''}`,
+        content: `${item.content}${others.length > 0 ? ` (other assignees: ${others.join(', ')})` : ''}`,
         checked: item.checked ? 1 : 0,
         assignee_ref: project.ref(item.assignee_keys.at(0) ?? null),
         start_date: sqlDate(item.start),
@@ -295,12 +295,12 @@ function commentOf(project: Project, comment: JComment, files: readonly string[]
   const name = comment.author_name || (comment.author_key === null ? '' : (project.nameOf(comment.author_key) ?? ''));
   const keepsAuthor = authorRef !== null && authors?.isAdmin === true && authors.linked.has(authorRef);
   // The files go to the issue, as the upload API knows no comments; the comment keeps their names.
-  const fileLines = files.map((file) => `添付: ${file}`).join('\n');
+  const fileLines = files.map((file) => `Attachment: ${file}`).join('\n');
   const text = comment.body || ATTACHMENT_ONLY_COMMENT;
   const body = fileLines ? `${text}\n\n${fileLines}` : text;
   project.commentClock += 1000;
   return {
-    content: keepsAuthor || !name ? body : `**${name}**（Jooto での投稿者）\n\n${body}`,
+    content: keepsAuthor || !name ? body : `**${name}** (Jooto author)\n\n${body}`,
     author_ref: keepsAuthor ? authorRef : null,
     author: keepsAuthor ? name : '',
     created_at: comment.created_at ?? utcSql(new Date(project.commentClock)),
@@ -325,11 +325,11 @@ function keyIdOf(project: Project, task: JTask): number {
   let keyId = task.number;
   if (keyId === null) {
     keyId = ++project.maxNumber;
-    project.warnings.push(`タスク「${task.title}」にタスク番号が無いため、${keyId} 番として取り込みます`);
+    project.warnings.push(`Task "${task.title}" has no task number; importing as #${keyId}`);
   }
   if (!Number.isInteger(keyId) || keyId < 1 || keyId > MAX_KEY_ID)
     throw new MappingError(
-      `${project.board.title}: タスク「${task.title}」のタスク番号 ${keyId} は取り込めません（1〜${MAX_KEY_ID.toLocaleString('en-US')} の整数のみ）`
+      `${project.board.title}: Task "${task.title}" number ${keyId} cannot be imported (must be an integer from 1 to ${MAX_KEY_ID.toLocaleString('en-US')})`
     );
   return keyId;
 }
@@ -457,14 +457,14 @@ export function homeWiki(
   const lines = [
     `# ${project.bundle.project.name}`,
     '',
-    `${label} から移行したプロジェクトです。`,
+    `Project migrated from ${label}.`,
     '',
-    `- 取り込んだ日: ${today}`,
-    `- 取り込み元: ${label}`,
-    `- 課題: ${project.counts.issues} 件`,
-    `- コメント: ${project.counts.comments} 件`,
-    `- 添付ファイル: ${attachments} 件（課題の添付として送るもの）`,
-    ...(notes.length > 0 ? ['', '## 取り込まなかったもの', '', ...notes.map((note) => `- ${note}`)] : []),
+    `- Imported on: ${today}`,
+    `- Source: ${label}`,
+    `- Issues: ${project.counts.issues}`,
+    `- Comments: ${project.counts.comments}`,
+    `- Attachments: ${attachments} (to be uploaded as issue attachments)`,
+    ...(notes.length > 0 ? ['', '## Not imported', '', ...notes.map((note) => `- ${note}`)] : []),
   ];
   return { name: 'Home', content: lines.join('\n') };
 }

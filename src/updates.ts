@@ -10,33 +10,33 @@ function addExpandButton(row: HTMLElement) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'update-expand';
-  button.setAttribute('aria-label', '更新候補を表示');
-  button.title = '更新候補を表示';
+  button.setAttribute('aria-label', 'Show available update');
+  button.title = 'Show available update';
   button.textContent = '↑';
   button.onclick = () => document.getElementById('sidebar-collapse-btn')?.click();
   row.append(button);
 }
 const labels = {
-  queued: '受付中',
-  checking: '準備中',
-  switching: '反映中',
-  verifying: '動作確認中',
-  unknown: '確認中',
-  done: '更新済み',
-  failed: '更新失敗',
-  restored: '元の版に復旧',
+  queued: 'Queued',
+  checking: 'Preparing',
+  switching: 'Applying',
+  verifying: 'Verifying',
+  unknown: 'Checking',
+  done: 'Updated',
+  failed: 'Update failed',
+  restored: 'Rolled back',
 };
 const reasons: Record<string, string> = {
-  install: '登録済みの環境と稼働版が一致しません。',
-  expired: '確認期限が切れています。次の確認をお待ちください。',
-  manual: 'この版は手動で更新してください。',
-  check: '配布物または配備先を確認できませんでした。',
-  timeout: '更新処理が時間内に完了しませんでした。配信先と履歴を照合してください。',
-  offline: '更新専用 Worker の稼働を確認できません。',
-  permission: '申請期限または実行権限を確認できませんでした。',
-  migrate: 'データベースの移行を完了できませんでした。D1 の適用状況と配信先を確認してください。',
-  verify: '更新後の動作を確認できませんでした。',
-  blocked: 'この候補は再実行できません。履歴を確認してください。',
+  install: 'The registered environment does not match the running version.',
+  expired: 'The check window has expired. Please wait for the next check.',
+  manual: 'Please update to this version manually.',
+  check: 'Could not verify the release artifact or deployment target.',
+  timeout: 'The update did not finish in time. Please verify the deployment target and history.',
+  offline: 'Could not confirm that the dedicated updater Worker is running.',
+  permission: 'Could not verify the request window or execution permissions.',
+  migrate: 'Could not complete the database migration. Please check D1 status and the deployment target.',
+  verify: 'Post-update verification failed.',
+  blocked: 'This candidate cannot be retried. Please check the update history.',
 };
 interface Snapshot {
   build: typeof BUILD;
@@ -46,19 +46,19 @@ interface Snapshot {
   reason: string | null;
 }
 function versionText(build: typeof BUILD | null) {
-  return build ? `v${build.version} · ${build.buildId} (${build.distribution})` : '不明';
+  return build ? `v${build.version} · ${build.buildId} (${build.distribution})` : 'Unknown';
 }
 export function versionMenu() {
   return `<div class="dropdown-divider"></div>
-    <button type="button" class="dropdown-item version-copy" title="バージョン情報をコピー">
-      Tasklog v${esc(BUILD.version)} · ${esc(BUILD.buildId.slice(0, 7))} <span>コピー</span>
+    <button type="button" class="dropdown-item version-copy" title="Copy version info">
+      Tasklog v${esc(BUILD.version)} · ${esc(BUILD.buildId.slice(0, 7))} <span>Copy</span>
     </button>
-    ${state.canUpdate ? `<a class="dropdown-item" href="${settings}" data-nav="${settings}">バージョンと更新</a>` : ''}`;
+    ${state.canUpdate ? `<a class="dropdown-item" href="${settings}" data-nav="${settings}">Version and Updates</a>` : ''}`;
 }
 
 export function bindVersionMenu(menu: HTMLElement) {
   menu.querySelector<HTMLButtonElement>('.version-copy')!.onclick = () => {
-    void copyText(`Tasklog\n画面 ${versionText(BUILD)}\nサーバー ${versionText(state.serverBuild)}`, 'バージョン情報をコピーしました');
+    void copyText(`Tasklog\nClient ${versionText(BUILD)}\nServer ${versionText(state.serverBuild)}`, 'Version info copied');
   };
   void api('/api/health')
     .then(({ build }) => {
@@ -69,28 +69,28 @@ export function bindVersionMenu(menu: HTMLElement) {
       if (build.buildId !== BUILD.buildId && menu.isConnected) {
         const hint = document.createElement('div');
         hint.className = 'version-hint';
-        hint.textContent = `サーバーは v${build.version} です。入力を保存してから再読み込みしてください。`;
+        hint.textContent = `The server is running v${build.version}. Save your work and reload the page.`;
         menu.querySelector('.version-copy')?.after(hint);
       }
     })
     .catch(() => {
-      menu.querySelector('.version-copy')?.setAttribute('title', '最新のサーバー版を確認できませんでした。前回の確認結果をコピーします');
+      menu.querySelector('.version-copy')?.setAttribute('title', 'Could not check the latest server version. Copying the last known version info.');
     });
 }
 
 function details({ history, candidate, checkedAt, reason, build }: Snapshot) {
-  const when = (seconds: number) => new Date(seconds * 1000).toLocaleString('ja-JP');
+  const when = (seconds: number) => new Date(seconds * 1000).toLocaleString('en-US');
   const notes = candidate
-    ? `<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/natsumeaurlia/Tasklog/releases/tag/v${esc(candidate.version)}">v${esc(candidate.version)} の変更点</a></p>`
+    ? `<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/natsumeaurlia/Tasklog/releases/tag/v${esc(candidate.version)}">Release notes for v${esc(candidate.version)}</a></p>`
     : '';
   return `<section class="card update-details">
-    <h2>バージョンと更新</h2>
-    <p>稼働中　${esc(versionText(build))}</p>
-    <p>最終確認　${checkedAt ? when(checkedAt) : '未確認'}</p>
-    <p>更新はこの環境の全プロジェクトに適用されます。開始後は画面を閉じても処理が続きます。</p>
-    ${notes}${reason ? `<p>${esc(reasons[reason] ?? '確認できませんでした。')}</p>` : ''}
+    <h2>Version and Updates</h2>
+    <p>Running: ${esc(versionText(build))}</p>
+    <p>Last checked: ${checkedAt ? when(checkedAt) : 'Never'}</p>
+    <p>Updates apply to all projects in this environment. You can close this page and the update will continue in the background.</p>
+    ${notes}${reason ? `<p>${esc(reasons[reason] ?? 'Could not check.')}</p>` : ''}
     <div data-action aria-live="polite"></div>
-    <h3>更新履歴</h3>${history.map((job) => `<p>${when(job.created_at)}　v${esc(job.target_version)}　${esc(labels[job.status])} ${esc(reasons[job.reason ?? ''] ?? '')}</p>`).join('') || '履歴はありません'}
+    <h3>Update History</h3>${history.map((job) => `<p>${when(job.created_at)} v${esc(job.target_version)} ${esc(labels[job.status])} ${esc(reasons[job.reason ?? ''] ?? '')}</p>`).join('') || 'No history yet'}
   </section>`;
 }
 
@@ -101,7 +101,7 @@ export function showUpdates(root: HTMLElement, full = false) {
   function paintVersion() {
     const version = esc('v' + (state.serverBuild?.version ?? BUILD.version));
     root.innerHTML = state.canUpdate
-      ? `<a href="${settings}" data-nav="${settings}" title="バージョンと更新">${version}</a>`
+      ? `<a href="${settings}" data-nav="${settings}" title="Version and Updates">${version}</a>`
       : `<span>${version}</span>`;
   }
   if (!full) paintVersion();
@@ -113,7 +113,7 @@ export function showUpdates(root: HTMLElement, full = false) {
       setTimeout(refresh, Math.min(polls * 5000, 30000));
       return;
     }
-    row.innerHTML = (unknown ? labels.unknown + ' ' : '') + '<button type="button" class="update-patch">再取得</button>';
+    row.innerHTML = (unknown ? labels.unknown + ' ' : '') + '<button type="button" class="update-patch">Retry check</button>';
     row.querySelector('button')!.onclick = () => {
       polls = 0;
       void refresh();
@@ -151,21 +151,21 @@ export function showUpdates(root: HTMLElement, full = false) {
       }
     }
     const target = esc(candidate.version);
-    const label = `Tasklog 全体を v${target} に更新`;
+    const label = `Update all of Tasklog to v${target}`;
     row.innerHTML =
-      `<button type="button" class="${full ? 'btn btn-primary' : 'update-patch'}" title="${label}" aria-label="${label}">↑ v${target} に更新</button>` +
-      (full ? '' : '<button type="button" class="update-dismiss" title="あとで" aria-label="あとで">×</button>');
+      `<button type="button" class="${full ? 'btn btn-primary' : 'update-patch'}" title="${label}" aria-label="${label}">↑ Update to v${target}</button>` +
+      (full ? '' : '<button type="button" class="update-dismiss" title="Later" aria-label="Later">×</button>');
     if (!full) addExpandButton(row);
     const close = row.querySelector<HTMLButtonElement>('.update-dismiss');
     if (close) close.onclick = () => row.remove();
     row.querySelector('button')!.onclick = async () => {
-      row.textContent = '受付中';
+      row.textContent = 'Queued';
       try {
         const receipt = await api(endpoint + '/apply', { method: 'POST', body: { candidateId: candidate.id } });
         watching = receipt.jobId;
         await refresh();
       } catch (err) {
-        row.textContent = err instanceof Error && 'status' in err ? err.message : '設定で状況を確認してください';
+        row.textContent = err instanceof Error && 'status' in err ? err.message : 'Check status in settings';
         schedule(row);
       }
     };
@@ -187,9 +187,9 @@ export function showUpdates(root: HTMLElement, full = false) {
         schedule(row, job.status === 'unknown');
       } else if (job && watching === job.id) row.textContent = labels[job.status];
       else if (data.candidate) await offer(row, data.candidate);
-      else if (full && !data.reason) row.textContent = '適用できる更新はありません';
+      else if (full && !data.reason) row.textContent = 'No updates available';
     } catch (err) {
-      if (full || watching) root.textContent = err instanceof Error && 'status' in err ? err.message : '更新状況を確認できませんでした';
+      if (full || watching) root.textContent = err instanceof Error && 'status' in err ? err.message : 'Could not check update status';
       if (watching) schedule(root);
     }
   }

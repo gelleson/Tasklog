@@ -6,10 +6,10 @@ export function sharedCropImages(ids: unknown, issueToken?: string): string {
   const prefix = issueToken === undefined ? 'project' : encodeURIComponent(issueToken);
   const images = valid.map(
     (id, index) =>
-      `<img data-shared-crop src="/api/share/${prefix}/diagram-crops/${id}" alt="共有された図の範囲 ${index + 1}"
+      `<img data-shared-crop src="/api/share/${prefix}/diagram-crops/${id}" alt="Shared diagram crop ${index + 1}"
        loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;max-width:100%;height:auto;margin:8px auto">`
   );
-  return `<section class="card card-body" aria-label="共有された図"><strong>共有された図</strong>${images.join('')}</section>`;
+  return `<section class="card card-body" aria-label="Shared diagrams"><strong>Shared diagrams</strong>${images.join('')}</section>`;
 }
 
 /** A rate-limited image can be retried without discarding a comment draft
@@ -21,8 +21,8 @@ export function bindSharedCropRetries(host: HTMLElement) {
     const retry = host.ownerDocument.createElement('button');
     retry.type = 'button';
     retry.className = 'btn btn-sm';
-    retry.textContent = '画像を再読み込み';
-    retry.setAttribute('aria-label', image.alt + 'を再読み込み');
+    retry.textContent = 'Reload image';
+    retry.setAttribute('aria-label', 'Reload ' + image.alt);
     const failed = () => {
       if (!retry.isConnected) image.after(retry);
     };

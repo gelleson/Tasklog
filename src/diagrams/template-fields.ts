@@ -14,7 +14,7 @@ export function mountTemplateFields(root: HTMLElement, page: Page) {
   const inputs = fields.map(({ key, element, original }, i) => {
     const label = document.createElement('label');
     const caption = document.createElement('span');
-    caption.textContent = i + 1 + '　' + original.replaceAll('\n', ' ');
+    caption.textContent = i + 1 + ' ' + original.replaceAll('\n', ' ');
     const input = document.createElement('textarea');
     input.className = 'form-control';
     input.name = key;

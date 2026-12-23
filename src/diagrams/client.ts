@@ -115,9 +115,9 @@ export async function saveRoomTitle(
   const path = diagramsPath(diagram.id);
   const { diagram: current }: DiagramDetail = await api(path, { signal });
   if (current.epoch !== diagram.epoch || current.write_mode !== 'room')
-    throw new Error('編集モードが変更されました。再読み込みしてください。');
+    throw new Error('The edit mode has changed. Please reload.');
   if (current.title === title) return;
-  if (current.title !== previous) throw new Error('別の人が図の名前を変更しました。再読み込みして確認してください。');
+  if (current.title !== previous) throw new Error('Someone else renamed this diagram. Please reload to check.');
   await api(path, {
     method: 'PATCH',
     headers: { 'Idempotency-Key': crypto.randomUUID() },
@@ -128,9 +128,9 @@ export async function saveRoomTitle(
 
 export async function loadOriginal(id: string, version: DiagramRevision, signal?: AbortSignal): Promise<Response> {
   const path = version.source_blob ? blobPath(id, version.rev, version.source_blob) : version.source_url;
-  if (!path || !path.startsWith(diagramsPath(id) + '/revisions/')) throw new Error('原本の場所を確認できません');
+  if (!path || !path.startsWith(diagramsPath(id) + '/revisions/')) throw new Error('Could not locate original file');
   const res = await fetch(path, { credentials: 'same-origin', signal });
-  if (!res.ok) throw new Error('保存版の原本を読み込めません（' + res.status + '）');
+  if (!res.ok) throw new Error('Could not load original file for saved revision (' + res.status + ')');
   return res;
 }
 
@@ -153,9 +153,9 @@ export async function uploadDiagramBlob(id: string, purpose: SnapshotPart | 'ass
     },
     body: file,
   });
-  if (!res.ok) throw new Error('図のデータを保存できません（' + res.status + '）');
+  if (!res.ok) throw new Error('Could not save diagram data (' + res.status + ')');
   const data: { blob_id?: string } = await res.json();
-  if (typeof data.blob_id !== 'string') throw new Error('図の保存先が返りませんでした');
+  if (typeof data.blob_id !== 'string') throw new Error('No storage ID was returned for the diagram');
   return data.blob_id;
 }
 
@@ -174,7 +174,7 @@ export function revisionUpload(id: string) {
     async finish() {
       if (bytes <= MAX_BUNDLE_BYTES) return new Map(Array.from(parts, ([key, part]) => [key, part.file]));
       for (const [key, { purpose, file }] of parts) {
-        if ((await uploadDiagramBlob(id, purpose, file)) !== key) throw new Error('図の保存先が一致しません。');
+        if ((await uploadDiagramBlob(id, purpose, file)) !== key) throw new Error('Diagram storage ID mismatch.');
       }
       return undefined;
     },
@@ -204,7 +204,7 @@ export async function uploadDiagramPreviews(
       return { preview_blob, thumbnail_blob };
     }
   } catch (err) {
-    console.warn('図の縮小画像を準備できないため通常のプレビューを使用します', err);
+    console.warn('Could not prepare diagram thumbnail; using full preview instead', err);
   }
   return { preview_blob };
 }
@@ -307,7 +307,7 @@ export async function cloneDiagram(
     });
     if ('diagram' in result) return result;
     if (!Number.isSafeInteger(result.copied) || result.copied <= last || result.copied >= result.total)
-      throw new Error('複製を続行できません。もう一度お試しください。');
+      throw new Error('Could not continue copying. Please try again.');
     last = result.copied;
     progress?.(last, result.total);
   }

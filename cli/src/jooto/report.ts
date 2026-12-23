@@ -15,10 +15,10 @@ import type { Importer, UserDecision } from './users.ts';
 type Actions = readonly (ProjectAction | null)[];
 
 export const SKIP_TEXT = {
-  too_large: '25MB を超えるため送らなかった添付',
-  missing: 'エクスポートにファイルが無い添付',
-  not_asked: '--no-attachments で送らなかった添付',
-  not_in_file: '-o で書き出した JSON に入らない添付（移すには直接取り込む）',
+  too_large: 'Attachment skipped (exceeds 25MB)',
+  missing: 'Attachment missing from export',
+  not_asked: 'Attachment skipped (--no-attachments)',
+  not_in_file: 'Attachment omitted from JSON written by -o (import directly to migrate)',
 } as const;
 
 export type SkipReason = keyof typeof SKIP_TEXT;
@@ -44,10 +44,10 @@ const formatBytes = (bytes: number): string =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
 
 function describeCounts(counts: ImportCounts): string {
-  return `課題 ${counts.issues}、コメント ${counts.comments}、チェックリスト ${counts.checklists}（アイテム ${counts.items}）、添付 ${counts.attachments} 個（${formatBytes(counts.attachmentBytes)}）`;
+  return `${counts.issues} issues, ${counts.comments} comments, ${counts.checklists} checklists (${counts.items} items), ${counts.attachments} attachments (${formatBytes(counts.attachmentBytes)})`;
 }
 
-const REASONS: Readonly<Record<ClosedReason, string>> = { option: '指定', auto_status: '自動ステータス', name: 'リスト名', default: '' };
+const REASONS: Readonly<Record<ClosedReason, string>> = { option: 'option', auto_status: 'auto status', name: 'list name', default: '' };
 
 /** One project for the `--json` output. */
 function summaryOf(prepared: Prepared) {
@@ -74,47 +74,47 @@ function projectLines(prepared: Prepared, label: string, options: Options): stri
   const { project } = prepared;
   const lines = [
     '',
-    `${label} ${project.name} → ${prepared.key}${project.archived ? '［アーカイブ済み］' : ''}`,
-    '  リスト → 状態:',
+    `${label} ${project.name} -> ${prepared.key}${project.archived ? ' [archived]' : ''}`,
+    '  Lists -> Statuses:',
     ...renderTable(
       project.lists.map((list) => ({
         name: list.name,
-        to: list.archived ? '状態「アーカイブ」（ボードに出さない）' : list.status_name,
-        closed: list.archived ? '' : list.closed ? `完了扱い${REASONS[list.reason] ? `（${REASONS[list.reason]}）` : ''}` : '未完了',
-        tasks: `${list.tasks} 件`,
+        to: list.archived ? 'Status "Archived" (hidden on board)' : list.status_name,
+        closed: list.archived ? '' : list.closed ? `closed${REASONS[list.reason] ? ` (${REASONS[list.reason]})` : ''}` : 'open',
+        tasks: `${list.tasks} task(s)`,
       })),
       ['name', 'to', 'closed', 'tasks']
     )
       .split('\n')
       .slice(1)
       .map((line) => `    ${line}`),
-    `  件数: ${describeCounts(project.counts)}`,
-    `  JSON の大きさ: ${formatBytes(prepared.bytes)}${prepared.bytes > options.limits.body ? '（上限 48MB を超えるため送れません）' : ''}`,
+    `  Counts: ${describeCounts(project.counts)}`,
+    `  JSON size: ${formatBytes(prepared.bytes)}${prepared.bytes > options.limits.body ? ' (exceeds 48MB limit; cannot be sent)' : ''}`,
   ];
   const { closed_status_in_open_list: closedInOpen, open_status_in_closed_list: openInClosed } = project.mismatches;
   if (closedInOpen + openInClosed > 0)
     lines.push(
-      `  ステータスとリストの食い違い: 完了・中止なのに未完了のリスト ${closedInOpen} 件、未完了なのに完了扱いのリスト ${openInClosed} 件`
+      `  Status/list mismatch: ${closedInOpen} done/cancelled task(s) in open lists, ${openInClosed} open task(s) in closed lists`
     );
   if (project.excluded_viewers.length > 0)
     lines.push(
-      `  招待しない閲覧者: ${project.excluded_viewers.length} 人（${project.excluded_viewers.join('、')}）。含めるなら --include-viewers`
+      `  Excluded viewers: ${project.excluded_viewers.length} (${project.excluded_viewers.join(', ')}). Pass --include-viewers to include`
     );
   for (const { reason, files } of skippedByReason(prepared.skipped))
-    lines.push(`  ${SKIP_TEXT[reason]}: ${files.length} 個（${files.join('、')}）`);
+    lines.push(`  ${SKIP_TEXT[reason]}: ${files.length} (${files.join(', ')})`);
   return lines;
 }
 
 /** What `--inspect` shows as it is, said at the end of its output and wherever it is asked for. */
 const VERBATIM_NOTE = [
-  'データベースの値（タスクの内容・氏名・メールアドレスなど）は含めていません。',
-  'ただし「入力」のファイル名、「最上位」のファイル名とフォルダ名、README の本文はそのまま表示しています。共有する前に、氏名やメールアドレスが含まれていないか確かめてください。',
+  'Database values (task contents, names, email addresses, etc.) are not included.',
+  'However, the input filename, top-level filenames/folder names, and README text are shown verbatim. Check them for personal names or email addresses before sharing.',
 ];
 
 export function inspectLines(report: InspectReport): string[] {
   const lines = [
-    `入力: ${report.input}（ファイル ${report.entries} 個、合計 ${formatBytes(report.total_bytes)}）`,
-    `最上位: ${report.top_level.join('、')}`,
+    `Input: ${report.input} (${report.entries} file(s), ${formatBytes(report.total_bytes)} total)`,
+    `Top-level: ${report.top_level.join(', ')}`,
   ];
   if (report.readme !== null)
     lines.push(
@@ -124,36 +124,36 @@ export function inspectLines(report: InspectReport): string[] {
         .split(/\r?\n/)
         .map((line) => `  | ${line}`)
     );
-  lines.push('', `テーブル（${report.tables.length} 個）:`);
+  lines.push('', `Tables (${report.tables.length}):`);
   for (const table of report.tables) {
     const columns = table.columns.map((column) => (column.type ? `${column.name} ${column.type}` : column.name));
-    lines.push(`  ${table.name}（${table.rows} 行）`, `    列: ${columns.join(', ')}`);
-    for (const [column, shapes] of Object.entries(table.shapes)) lines.push(`    ${column} の値の形: ${shapes.join(' / ')}`);
+    lines.push(`  ${table.name} (${table.rows} rows)`, `    Columns: ${columns.join(', ')}`);
+    for (const [column, shapes] of Object.entries(table.shapes)) lines.push(`    Value shapes for ${column}: ${shapes.join(' / ')}`);
   }
-  lines.push('', `合うプロファイル: ${report.profile ?? 'なし（このままでは取り込めません）'}`);
+  lines.push('', `Matching profile: ${report.profile ?? 'none (cannot import as-is)'}`);
   for (const [id, missing] of Object.entries(report.missing)) {
-    lines.push(`  ${id} に足りないもの:`);
-    if (missing.tables.length > 0) lines.push(`    テーブル: ${missing.tables.join(', ')}`);
-    for (const [table, columns] of Object.entries(missing.columns)) lines.push(`    ${table} の列: ${columns.join(', ')}`);
+    lines.push(`  Missing for ${id}:`);
+    if (missing.tables.length > 0) lines.push(`    Tables: ${missing.tables.join(', ')}`);
+    for (const [table, columns] of Object.entries(missing.columns)) lines.push(`    Columns of ${table}: ${columns.join(', ')}`);
   }
   lines.push('', ...VERBATIM_NOTE);
   return lines;
 }
 
-const ACTION_TEXT = { new: '新しいプロジェクトとして作る', skip: '取り込み済み（飛ばす）', resume: '添付ファイルの続きから送る' } as const;
+const ACTION_TEXT = { new: 'create as new project', skip: 'already imported (skip)', resume: 'resume uploading attachments' } as const;
 
-const actionText = (action: ProjectAction): string => (action.action === 'stop' ? `止まる: ${action.reason}` : ACTION_TEXT[action.action]);
+const actionText = (action: ProjectAction): string => (action.action === 'stop' ? `stop: ${action.reason}` : ACTION_TEXT[action.action]);
 
 function userLines(decisions: readonly UserDecision[], importer: Importer): string[] {
   const lines = [
-    'ユーザーの結び付け:',
+    'User matching:',
     ...renderTable(decisionRows(decisions), ['name', 'result', 'by'])
       .split('\n')
       .map((line) => `  ${line}`),
-    '  結果は有効なユーザーで判定しています。招待中・停止中のアカウントに同じメールアドレスがあると、そのアカウントに結び付きます。',
+    '  Results are checked against active users. Matching emails on invited or suspended accounts will link to those accounts.',
   ];
   if (!importer.isAdmin)
-    lines.push('  スペース管理者でないため、課題の登録者とコメントの投稿者はあなたになり、招待中のアカウントは作られません。');
+    lines.push('  Because you are not a space administrator, issue creators and comment authors will be set to you, and no invited accounts will be created.');
   return lines;
 }
 
@@ -161,20 +161,20 @@ export function userSummary(decisions: readonly UserDecision[], importer: Import
   const count = (result: UserDecision['result']) => decisions.filter((d) => d.result === result).length;
   const unlinked = decisions.filter((d) => d.result === 'none').map((d) => d.name);
   const lines = [
-    `ユーザーの結び付け: 既存のユーザー ${count('existing')} 人 / 招待 ${count('invite')} 人 / 結び付けなし ${count('none')} 人${count('unconfirmed') > 0 ? ` / 確かめられない ID ${count('unconfirmed')} 人` : ''}`,
+    `User matching: ${count('existing')} existing / ${count('invite')} invited / ${count('none')} unlinked${count('unconfirmed') > 0 ? ` / ${count('unconfirmed')} unconfirmed ID(s)` : ''}`,
   ];
-  if (unlinked.length > 0) lines.push(`  結び付かない人: ${unlinked.join('、')}（--user-map で変えられます。確認は --dry-run）`);
+  if (unlinked.length > 0) lines.push(`  Unlinked: ${unlinked.join(', ')} (configure with --user-map; preview with --dry-run)`);
   if (!importer.isAdmin)
-    lines.push('  スペース管理者でないため、課題の登録者とコメントの投稿者はあなたになり、招待中のアカウントは作られません');
+    lines.push('  Because you are not a space administrator, issue creators and comment authors will be set to you, and no invited accounts will be created');
   return lines;
 }
 
 function outcomeLine(outcome: ProjectOutcome): string | null {
   const { project, counts, users, attachments } = outcome;
   if (outcome.state === 'skipped') return null;
-  const files = `添付 ${attachments.sent} 件${attachments.found > 0 ? `（送信済みだった ${attachments.found} 件を除く）` : ''}`;
-  if (outcome.state === 'resumed') return `続きを送りました: ${project.project_key} (${outcome.name}) [${files}]`;
-  return `取り込みました: ${project.project_key} (${outcome.name}) [課題 ${counts?.issues ?? 0}件 / コメント ${counts?.comments ?? 0}件 / 紐付け ${users?.linked ?? 0}名 / 招待 ${users?.invited ?? 0}名 / ${files}]`;
+  const files = `${attachments.sent} attachment(s)${attachments.found > 0 ? ` (excluding ${attachments.found} already uploaded)` : ''}`;
+  if (outcome.state === 'resumed') return `Resumed: ${project.project_key} (${outcome.name}) [${files}]`;
+  return `Imported: ${project.project_key} (${outcome.name}) [${counts?.issues ?? 0} issues / ${counts?.comments ?? 0} comments / ${users?.linked ?? 0} linked / ${users?.invited ?? 0} invited / ${files}]`;
 }
 
 /** The decisions about the people of one project. */
@@ -211,16 +211,16 @@ export function jsonReport(plan: Plan, actions: Actions, problems: readonly stri
 function dryRunLines(plan: Plan, actions: Actions, problems: readonly string[]): string[] {
   const { options, prepared, server } = plan;
   return [
-    `確認しました（書き込みなし / ${plan.source.label}、時刻帯 ${options.timeZone}）`,
+    `Dry run complete (no writes / ${plan.source.label}, time zone ${options.timeZone})`,
     ...prepared.flatMap((p, i) => {
       const action = actions[i];
       return [...projectLines(p, `[${i + 1}/${prepared.length}]`, options), ...(action ? [`  Tasklog: ${actionText(action)}`] : [])];
     }),
     ...(server ? ['', ...userLines(shownDecisions(plan), server.importer)] : []),
-    ...(problems.length > 0 ? ['', '直接取り込むと、次の理由で何も送らずに止まります:', ...problems.map((p) => `  - ${p}`)] : []),
+    ...(problems.length > 0 ? ['', 'Direct import would stop without sending anything for the following reasons:', ...problems.map((p) => `  - ${p}`)] : []),
     '',
-    `合計: ${describeCounts(plan.total)}`,
-    `書き込み行数の見積もり: 約 ${estimateRows(plan.total).toLocaleString('en-US')} 行`,
+    `Total: ${describeCounts(plan.total)}`,
+    `Estimated rows written: approx. ${estimateRows(plan.total).toLocaleString('en-US')}`,
   ];
 }
 
@@ -234,12 +234,12 @@ export function printResult(plan: Plan, actions: Actions, problems: readonly str
   if (options.mode === 'dry-run') dryRunLines(plan, actions, problems).forEach((line) => io.out(line));
   if (options.out !== undefined)
     io.out(
-      `保存しました: ${options.out}（${plan.prepared.length} プロジェクト / 課題 ${total.issues} 件 / コメント ${total.comments} 件）`
+      `Saved: ${options.out} (${plan.prepared.length} project(s) / ${total.issues} issues / ${total.comments} comments)`
     );
   for (const outcome of imported ?? []) {
     const line = outcomeLine(outcome);
     if (line) io.out(line);
   }
-  for (const note of plan.notes) io.err(`補足: ${note}`);
-  if (!imported) for (const warning of plan.warnings) io.err(`警告: ${warning}`);
+  for (const note of plan.notes) io.err(`Note: ${note}`);
+  if (!imported) for (const warning of plan.warnings) io.err(`Warning: ${warning}`);
 }

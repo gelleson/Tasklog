@@ -56,10 +56,10 @@ import { mountIssueChecklists } from './issue-checklists.ts';
 
 function shareApprovalBadgeHtml(share: ApiData | null): string {
   if (!share) return '';
-  if (!share.enabled) return '<span class="share-approval-chip is-paused">停止中</span>';
-  if (share.approval_status === 'approved') return '<span class="share-approval-chip is-approved">承認済み</span>';
-  if (share.approval_status === 'changes_requested') return '<span class="share-approval-chip is-changes">修正依頼</span>';
-  return '<span class="share-approval-chip is-pending">共有中</span>';
+  if (!share.enabled) return '<span class="share-approval-chip is-paused">Paused</span>';
+  if (share.approval_status === 'approved') return '<span class="share-approval-chip is-approved">Approved</span>';
+  if (share.approval_status === 'changes_requested') return '<span class="share-approval-chip is-changes">Changes Requested</span>';
+  return '<span class="share-approval-chip is-pending">Shared</span>';
 }
 
 function shareStatusBoxHtml(share: ApiData): string {
@@ -67,14 +67,14 @@ function shareStatusBoxHtml(share: ApiData): string {
     share.approval_status === 'approved' ? 'is-approved' : share.approval_status === 'changes_requested' ? 'is-changes' : '';
   const approvalText =
     share.approval_status === 'approved'
-      ? `承認済み (${esc(share.approved_by_name || '')} / ${esc(formatDateTime(share.approved_at))})`
+      ? `Approved (${esc(share.approved_by_name || '')} / ${esc(formatDateTime(share.approved_at))})`
       : share.approval_status === 'changes_requested'
-        ? `修正依頼 (${esc(share.approved_by_name || '')} / ${esc(formatDateTime(share.approved_at))})`
-        : '確認待ち';
+        ? `Changes Requested (${esc(share.approved_by_name || '')} / ${esc(formatDateTime(share.approved_at))})`
+        : 'Pending Review';
   return `
     <div class="share-status-box ${statusClass}">
       <div class="flex items-center justify-between gap-2">
-        <strong style="font-size:13px;">クライアント承認ステータス</strong>
+        <strong style="font-size:13px;">Client Approval Status</strong>
         ${shareApprovalBadgeHtml(share)}
       </div>
       <div class="text-xs">${approvalText}</div>
@@ -267,18 +267,18 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
               .map(
                 (c: ApiData) => `
               <tr>
-                <td style="width:82px;"><span class="pill pill-type" style="--pill:${safeColor(c.issue_type_color, '#1C7ED6')}">${esc(c.issue_type_name || 'タスク')}</span></td>
+                <td style="width:82px;"><span class="pill pill-type" style="--pill:${safeColor(c.issue_type_color, '#1C7ED6')}">${esc(c.issue_type_name || 'Task')}</span></td>
                 <td style="width:118px;"><a href="/view/${esc(c.issue_key)}" data-nav="/view/${esc(c.issue_key)}" style="font-weight:700;">${esc(c.issue_key)}</a></td>
                 <td><a href="/view/${esc(c.issue_key)}" data-nav="/view/${esc(c.issue_key)}" style="color:#222;">${esc(c.summary)}</a></td>
                 <td style="width:140px;">${renderAvatarStackHtml(c, { maxVisible: 2, showName: true })}</td>
-                <td style="width:94px;text-align:center;"><span class="pill pill-status" style="min-width:74px;--pill:${safeColor(c.status_color, '#E5484D')}">${esc(c.status_name || '未対応')}</span></td>
+                <td style="width:94px;text-align:center;"><span class="pill pill-status" style="min-width:74px;--pill:${safeColor(c.status_color, '#E5484D')}">${esc(c.status_name || 'Open')}</span></td>
               </tr>
             `
               )
               .join('')}
           </tbody>
         </table>`
-      : '<div class="text-sm text-muted" style="padding:12px 16px;">子課題はまだありません</div>';
+      : '<div class="text-sm text-muted" style="padding:12px 16px;">No subtasks yet</div>';
 
     const imageAtts = data.attachments.filter(
       (a: ApiData) => (a.content_type || '').startsWith('image/') || /\.(png|jpe?g|gif|webp|svg)$/i.test(a.filename || '')
@@ -294,7 +294,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
                   <img src="/api/attachments/${a.id}/download" alt="${esc(a.filename)}" data-lightbox-src="/api/attachments/${a.id}/download" data-lightbox-title="${esc(a.filename)}" loading="lazy" />
                   <div class="attachment-thumb-meta">
                     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(a.filename)}">${esc(a.filename)}</span>
-                    <button type="button" class="icon-btn" style="width:20px;height:20px;" data-needs="member" data-del-att="${a.id}" title="削除">${ICONS.close}</button>
+                    <button type="button" class="icon-btn" style="width:20px;height:20px;" data-needs="member" data-del-att="${a.id}" title="Delete">${ICONS.close}</button>
                   </div>
                 </div>
               `
@@ -312,31 +312,31 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
                     <a href="/api/attachments/${a.id}/download" target="_blank" rel="noopener" style="font-weight:600;">${esc(a.filename)}</a>
                     <span class="text-xs text-muted">(${Math.max(1, Math.round((a.size_bytes || 0) / 1024))} KB)</span>
                   </div>
-                  <button type="button" class="btn btn-xs" data-needs="member" data-del-att="${a.id}">削除</button>
+                  <button type="button" class="btn btn-xs" data-needs="member" data-del-att="${a.id}">Delete</button>
                 </div>
               `
                 )
                 .join('')
             : ''
         }`
-      : '<span class="text-xs text-muted">なし</span>';
+      : '<span class="text-xs text-muted">None</span>';
 
     const relationsHtml = (data.relations || []).length
       ? `<div class="card mb-3">
-          <div class="card-header"><span>関連課題 (${data.relations.length})</span></div>
+          <div class="card-header"><span>Related Issues (${data.relations.length})</span></div>
           <div>
             ${data.relations
               .map(
                 (r: ApiData) => `
               <div class="flex justify-between items-center" style="padding:8px 16px;border-bottom:1px solid #ececec;">
                 <div class="flex items-center gap-2">
-                  <span class="pill pill-type" style="--pill:${safeColor(r.issue_type_color, '#1C7ED6')}">${esc(r.issue_type_name || 'タスク')}</span>
+                  <span class="pill pill-type" style="--pill:${safeColor(r.issue_type_color, '#1C7ED6')}">${esc(r.issue_type_name || 'Task')}</span>
                   <a href="/view/${esc(r.issue_key)}" data-nav="/view/${esc(r.issue_key)}" style="font-weight:700;">${esc(r.issue_key)}</a>
                   <a href="/view/${esc(r.issue_key)}" data-nav="/view/${esc(r.issue_key)}" style="color:#222;">${esc(r.summary)}</a>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="pill pill-status" style="min-width:74px;--pill:${safeColor(r.status_color, '#E5484D')}">${esc(r.status_name || '')}</span>
-                  <button type="button" class="btn btn-xs" data-needs="member" data-del-rel="${r.relation_id}">解除</button>
+                  <button type="button" class="btn btn-xs" data-needs="member" data-del-rel="${r.relation_id}">Remove</button>
                 </div>
               </div>
             `
@@ -348,7 +348,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
 
     const ghRows = data.githubEvents.length
       ? `<div class="card mb-3">
-          <div class="card-header"><span>GitHub 連携コミット / プルリクエスト (${data.githubEvents.length})</span></div>
+          <div class="card-header"><span>GitHub Commits / Pull Requests (${data.githubEvents.length})</span></div>
           <div>
             ${data.githubEvents
               .map((ev: ApiData) => {
@@ -363,7 +363,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
                   <strong>${esc(ev.title)}</strong>
                   <span class="text-xs text-muted">by ${esc(ev.author)}</span>
                 </div>
-                ${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-pill" style="height:26px;font-size:11px;">GitHubで開く ${ICONS.externalLink}</a>` : ''}
+                ${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-pill" style="height:26px;font-size:11px;">Open on GitHub ${ICONS.externalLink}</a>` : ''}
               </div>
             `;
               })
@@ -377,7 +377,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           .map((c: ApiData) => {
             const isInternal = Boolean(c.is_internal);
             const isClient = Boolean(c.guest_author_name);
-            const authorLabel = c.guest_author_name || c.user_name || 'GitHub連携';
+            const authorLabel = c.guest_author_name || c.user_name || 'GitHub Integration';
             const authorColor = isClient ? '#0f766e' : c.user_color || '#4655C4';
             return `
           <div class="comment-item ${isInternal ? 'comment-item-internal' : ''}" data-comment-id="${c.id}">
@@ -386,9 +386,9 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
                 ${avatarHtml(authorLabel, authorColor, 'avatar-lg')}
                 <div>
                   <div class="flex items-center gap-2" style="flex-wrap:wrap;">
-                    <span style="font-weight:700;font-size:13px;color:#222;">${c.via_connector ? 'AI連携 · ' : ''}${esc(authorLabel)}</span>
-                    ${isInternal ? `<span class="internal-note-badge">${ICONS.lock} 社内メモ (社内限定)</span>` : ''}
-                    ${isClient ? '<span class="client-author-badge">外部クライアント</span>' : ''}
+                    <span style="font-weight:700;font-size:13px;color:#222;">${c.via_connector ? 'AI Integration · ' : ''}${esc(authorLabel)}</span>
+                    ${isInternal ? `<span class="internal-note-badge">${ICONS.lock} Internal Note (Internal Only)</span>` : ''}
+                    ${isClient ? '<span class="client-author-badge">External Client</span>' : ''}
                   </div>
                   <div class="text-xs text-muted">${esc(formatDateTime(c.created_at))}</div>
                 </div>
@@ -397,19 +397,19 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
                 <button type="button" class="star-btn ${c.star_count > 0 ? 'starred' : ''}" data-star-type="comment" data-needs="member" data-star-id="${c.id}">
                   ${c.star_count > 0 ? ICONS.starFilled : ICONS.star} <span>${c.star_count || 0}</span>
                 </button>
-                <button type="button" class="btn-circle" style="width:26px;height:26px;" data-needs="member" data-cm-quote="${esc(c.content || '')}" title="このコメントを引用">${ICONS.quote}</button>
+                <button type="button" class="btn-circle" style="width:26px;height:26px;" data-needs="member" data-cm-quote="${esc(c.content || '')}" title="Quote this comment">${ICONS.quote}</button>
                 ${
                   !isGuest &&
                   !isShareLink() &&
                   !isInternal &&
                   c.content &&
                   (c.created_by === state.user?.id || canManageProject(state.projectMeta?.project))
-                    ? `<button type="button" class="btn-circle" style="width:26px;height:26px;" data-needs="member" data-cm-internal="${c.id}" title="社内メモに変更" aria-label="社内メモに変更">${ICONS.lock}</button>`
+                    ? `<button type="button" class="btn-circle" style="width:26px;height:26px;" data-needs="member" data-cm-internal="${c.id}" title="Convert to internal note" aria-label="Convert to internal note">${ICONS.lock}</button>`
                     : ''
                 }
                 ${
                   c.created_by === state.user?.id || canManageProject(state.projectMeta?.project)
-                    ? `<button type="button" class="btn-circle" style="width:26px;height:26px;color:#888;" data-needs="member" data-cm-del="${c.id}" title="コメントを削除">${ICONS.close}</button>`
+                    ? `<button type="button" class="btn-circle" style="width:26px;height:26px;color:#888;" data-needs="member" data-cm-del="${c.id}" title="Delete comment">${ICONS.close}</button>`
                     : ''
                 }
               </div>
@@ -430,7 +430,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         `;
           })
           .join('')
-      : '<div class="empty-state">コメントはまだありません</div>';
+      : '<div class="empty-state">No comments yet</div>';
 
     // The select must offer the current holder and any holder a restored draft picked,
     // even when they are not project members; otherwise the value falls back to unset.
@@ -439,7 +439,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
       if (holderId != null && holderId !== '' && !commentBallOptions.some((m: ApiData) => Number(m.id) === Number(holderId))) {
         commentBallOptions.push({
           id: holderId,
-          name: Number(holderId) === Number(i.ball_holder_id) ? i.ball_holder_name || 'メンバー外' : 'メンバー外',
+          name: Number(holderId) === Number(i.ball_holder_id) ? i.ball_holder_name || 'Non-member' : 'Non-member',
         });
       }
     }
@@ -448,22 +448,22 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
       <div class="issue-detail-container">
         ${
           data.parent
-            ? `<div class="text-sm mb-2">親課題: <a href="/view/${esc(data.parent.issue_key)}" data-nav="/view/${esc(data.parent.issue_key)}"><strong>${esc(data.parent.issue_key)}</strong> ${esc(data.parent.summary)}</a></div>`
+            ? `<div class="text-sm mb-2">Parent Issue: <a href="/view/${esc(data.parent.issue_key)}" data-nav="/view/${esc(data.parent.issue_key)}"><strong>${esc(data.parent.issue_key)}</strong> ${esc(data.parent.summary)}</a></div>`
             : ''
         }
 
         <!-- Row 1: Type pill + Key + Copy | Start/Due + Clickable Status Pill -->
         <div class="issue-top-meta">
           <div class="flex items-center gap-2">
-            <span class="pill pill-type" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name || 'タスク')}</span>
+            <span class="pill pill-type" style="--pill:${safeColor(i.issue_type_color, '#1C7ED6')}">${esc(i.issue_type_name || 'Task')}</span>
             <strong style="font-size:14px;color:#333;">${esc(i.issue_key)}</strong>
-            <button type="button" class="btn-circle" id="copy-issue-key" title="課題キーと件名をコピー">${ICONS.copy}</button>
+            <button type="button" class="btn-circle" id="copy-issue-key" title="Copy issue key and summary">${ICONS.copy}</button>
           </div>
           <div class="flex items-center gap-3" style="position:relative;">
-            <span class="text-xs text-muted">開始日 <strong style="color:#333;">${esc(formatDateWithTime(i.start_date, i.start_time) || '-')}</strong></span>
-            <span class="text-xs ${overdue ? 'due-overdue' : 'text-muted'}">期限日 <strong>${esc(formatDateWithTime(i.due_date, i.due_time) || '-')}</strong>${overdue ? flameIconHtml() : ''}</span>
-            <button type="button" class="pill pill-status-lg" id="inline-status-btn" style="border:none;cursor:${isShareLink() ? 'default' : 'pointer'};--pill:${safeColor(i.status_color, '#E5484D')}" ${isShareLink() ? 'disabled' : 'title="クリックして状態を変更"'}>
-              ${esc(i.status_name || '未対応')}
+            <span class="text-xs text-muted">Start Date <strong style="color:#333;">${esc(formatDateWithTime(i.start_date, i.start_time) || '-')}</strong></span>
+            <span class="text-xs ${overdue ? 'due-overdue' : 'text-muted'}">Due Date <strong>${esc(formatDateWithTime(i.due_date, i.due_time) || '-')}</strong>${overdue ? flameIconHtml() : ''}</span>
+            <button type="button" class="pill pill-status-lg" id="inline-status-btn" style="border:none;cursor:${isShareLink() ? 'default' : 'pointer'};--pill:${safeColor(i.status_color, '#E5484D')}" ${isShareLink() ? 'disabled' : 'title="Click to change status"'}>
+              ${esc(i.status_name || 'Open')}
             </button>
           </div>
         </div>
@@ -475,22 +475,22 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
             <span>${esc(i.summary)}</span>
           </h1>
           <div class="flex items-center gap-2" style="position:relative;">
-            <button type="button" class="btn-pill ai-pill" id="ai-summarize-issue-btn" data-needs="member">${ICONS.sparkle} AI要約</button>
+            <button type="button" class="btn-pill ai-pill" id="ai-summarize-issue-btn" data-needs="member">${ICONS.sparkle} AI Summary</button>
             ${
               !isGuest
                 ? `<button type="button" class="btn-pill share-trigger-btn ${shareInfo?.active ? 'active' : ''}" id="share-issue-btn" data-needs="member">
-                    ${ICONS.link} 外部共有${shareApprovalBadgeHtml(shareInfo)}
+                    ${ICONS.link} External Share${shareApprovalBadgeHtml(shareInfo)}
                   </button>`
                 : ''
             }
             <button type="button" class="btn-pill ${i.is_watching ? 'active' : ''}" id="watch-issue-btn" data-needs="member">
-              ${ICONS.eye} ${i.is_watching ? 'ウォッチ中' : 'ウォッチ'}
+              ${ICONS.eye} ${i.is_watching ? 'Watching' : 'Watch'}
             </button>
-            <button type="button" class="btn-pill ${i.is_muted ? 'notif-muted-pill' : ''}" id="mute-issue-btn" data-needs="member" title="通常の更新通知を停止します（@メンションのみ届きます）">
-              ${i.is_muted ? ICONS.bellOff : ICONS.bell} ${i.is_muted ? 'ミュート解除' : '通知ミュート'}
+            <button type="button" class="btn-pill ${i.is_muted ? 'notif-muted-pill' : ''}" id="mute-issue-btn" data-needs="member" title="Mute regular update notifications (@mentions still notify you)">
+              ${i.is_muted ? ICONS.bellOff : ICONS.bell} ${i.is_muted ? 'Unmute' : 'Mute'}
             </button>
-            <a href="/projects/${esc(i.project_key)}/edit/${esc(i.issue_key)}" data-nav="/projects/${esc(i.project_key)}/edit/${esc(i.issue_key)}" class="btn-pill" data-needs="member">${ICONS.edit} 編集</a>
-            <button type="button" class="btn-circle" id="issue-more-btn" data-needs="member" title="その他の操作">${ICONS.dots}</button>
+            <a href="/projects/${esc(i.project_key)}/edit/${esc(i.issue_key)}" data-nav="/projects/${esc(i.project_key)}/edit/${esc(i.issue_key)}" class="btn-pill" data-needs="member">${ICONS.edit} Edit</a>
+            <button type="button" class="btn-circle" id="issue-more-btn" data-needs="member" title="More actions">${ICONS.dots}</button>
           </div>
         </div>
 
@@ -499,11 +499,11 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         <!-- Explicit Ball Holder Bar -->
         <div class="ball-holder-bar ${i.ball_holder_id && Number(i.ball_holder_id) === Number(state.user?.id) ? 'is-mine' : ''}">
           <div class="ball-holder-bar-main">
-            <span class="ball-holder-bar-label">${ICONS.send} 現在のボール持ち</span>
+            <span class="ball-holder-bar-label">${ICONS.send} Current Ball Holder</span>
             ${renderBallPillHtml(i)}
           </div>
           <div class="ball-pass-wrap">
-            <button type="button" class="ball-pass-btn" id="pass-ball-btn" data-needs="member">${ICONS.arrowRight} ボールを渡す</button>
+            <button type="button" class="ball-pass-btn" id="pass-ball-btn" data-needs="member">${ICONS.arrowRight} Pass Ball</button>
           </div>
         </div>
 
@@ -514,14 +514,14 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
               ${avatarHtml(i.creator_name || 'User', i.creator_color || '#4655C4', 'avatar-lg')}
               <div>
                 <div style="font-weight:700;font-size:14px;color:#222;">${esc(i.creator_name || '')}</div>
-                <div class="text-xs text-muted">登録日 ${esc(formatDateTime(i.created_at))}</div>
+                <div class="text-xs text-muted">Created ${esc(formatDateTime(i.created_at))}</div>
               </div>
             </div>
             <div class="flex items-center gap-2">
               <button type="button" class="btn-pill" id="inline-edit-desc-btn" data-needs="member" style="height:28px;">
-                ${ICONS.edit} ${descEditMode ? '編集中' : '詳細を編集'}${!descEditMode && restoredDescDraft ? ' (下書きあり)' : ''}
+                ${ICONS.edit} ${descEditMode ? 'Editing' : 'Edit Description'}${!descEditMode && restoredDescDraft ? ' (Draft)' : ''}
               </button>
-              <button type="button" class="btn-pill" id="quote-desc-btn" data-needs="member" style="height:28px;">${ICONS.quote} 引用</button>
+              <button type="button" class="btn-pill" id="quote-desc-btn" data-needs="member" style="height:28px;">${ICONS.quote} Quote</button>
               <button type="button" class="star-btn ${i.star_count > 0 ? 'starred' : ''}" data-star-type="issue" data-needs="member" data-star-id="${i.id}" style="height:28px;">
                 ${i.star_count > 0 ? ICONS.starFilled : ICONS.star} <span>${i.star_count || 0}</span>
               </button>
@@ -533,37 +533,37 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
               ? `<form id="inline-desc-form" class="inline-desc-editor">
                   ${restoredDescDraft ? draftBannerHtml({ savedAt: restoredDescDraft.savedAt, serverChanged: descServerChanged, discardBtnId: 'inline-desc-discard-btn' }) : ''}
                   <div class="md-editor-box" id="inline-desc-md-editor">
-                    <textarea name="description" id="inline-desc-ta" style="min-height:190px;" placeholder="課題の詳細（Markdown記法 / 画像の貼り付け・ドラッグ＆ドロップ対応）">${esc(descInitial)}</textarea>
+                    <textarea name="description" id="inline-desc-ta" style="min-height:190px;" placeholder="Issue description (Markdown supported, paste or drag & drop images)">${esc(descInitial)}</textarea>
                     <div id="inline-desc-preview" class="md-body" style="display:none;padding:12px;min-height:190px;background:#fafafa;"></div>
                     ${renderMarkdownToolbarHtml('inline-desc')}
                   </div>
                   <div class="inline-desc-actions">
                     ${draftStatusHtml('inline-desc-draft-status')}
                     <div class="flex gap-2">
-                      <button type="button" class="btn btn-sm" id="inline-desc-cancel">キャンセル</button>
-                      <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                      <button type="button" class="btn btn-sm" id="inline-desc-cancel">Cancel</button>
+                      <button type="submit" class="btn btn-primary btn-sm">Save</button>
                     </div>
                   </div>
                 </form>`
-              : `<div class="md-body" style="min-height:44px;">${renderMarkdown(i.description || '（詳細はまだ入力されていません）', { diagrams: true })}</div>`
+              : `<div class="md-body" style="min-height:44px;">${renderMarkdown(i.description || '(No description provided yet)', { diagrams: true })}</div>`
           }
 
           <div class="issue-meta-table" id="issue-meta-body" style="${metaCollapsed ? 'display:none;' : ''}">
             ${(
               [
                 [
-                  '優先度',
+                  'Priority',
                   `${priorityIconHtml(i.priority_id)} <span style="padding:1px 6px;background:var(--brand-tint);color:var(--link);border-radius:3px;font-size:11px;font-weight:600;">${priorityLabel(i.priority_id)}</span>`,
                 ],
-                ['担当者', renderPersonChipsHtml(resolveIssueAssignees(i), { variant: 'assignee', showPrimaryTag: true })],
-                ['確認者', renderPersonChipsHtml(resolveIssueReviewers(i), { variant: 'reviewer' })],
-                ['ボール持ち', renderBallPillHtml(i)],
-                ['カテゴリー', categoryNamesHtml(i)],
-                ['マイルストーン', esc(i.milestone_name || '')],
+                ['Assignee', renderPersonChipsHtml(resolveIssueAssignees(i), { variant: 'assignee', showPrimaryTag: true })],
+                ['Reviewer', renderPersonChipsHtml(resolveIssueReviewers(i), { variant: 'reviewer' })],
+                ['Ball Holder', renderBallPillHtml(i)],
+                ['Category', categoryNamesHtml(i)],
+                ['Milestone', esc(i.milestone_name || '')],
                 ...(data.releases?.length
                   ? [
                       [
-                        '収録リリース',
+                        'Included in Release',
                         data.releases
                           .map((r: ApiData) => {
                             const href = esc(releasePath(i.project_key, r.id));
@@ -574,9 +574,9 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
                       ],
                     ]
                   : []),
-                ['予定時間', i.estimated_hours != null ? `${esc(i.estimated_hours)} h` : ''],
-                ['実績時間', i.actual_hours != null ? `${esc(i.actual_hours)} h` : ''],
-                ['完了理由', i.resolution_id != null ? esc(state.resolutions.find((r) => r.id === i.resolution_id)?.name || '') : ''],
+                ['Estimated Hours', i.estimated_hours != null ? `${esc(i.estimated_hours)} h` : ''],
+                ['Actual Hours', i.actual_hours != null ? `${esc(i.actual_hours)} h` : ''],
+                ['Resolution', i.resolution_id != null ? esc(state.resolutions.find((r) => r.id === i.resolution_id)?.name || '') : ''],
               ] as [string, string][]
             )
               .map(
@@ -586,11 +586,11 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
               .join('')}
             ${customFieldDetailRowsHtml(meta?.customFields || [], i.custom_fields || {})}
             <div class="issue-meta-row">
-              <span class="issue-meta-label">添付ファイル (${data.attachments.length})</span>
+              <span class="issue-meta-label">Attachments (${data.attachments.length})</span>
               <div class="issue-meta-val" style="flex-direction:column;align-items:stretch;">
                 <div style="display:flex;flex-direction:column;gap:5px;">${attachRows}</div>
                 <label data-needs="member" style="margin-top:6px;color:var(--link);font-size:12px;font-weight:600;cursor:pointer;display:inline-block;">
-                  + ファイルを添付
+                  + Attach file
                   <input type="file" id="detail-upload-input" style="display:none;" />
                 </label>
               </div>
@@ -598,7 +598,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           </div>
 
           <div style="text-align:center;margin-top:8px;">
-            <button type="button" id="toggle-meta-btn" style="background:none;border:none;color:#666;cursor:pointer;font-size:14px;padding:4px 16px;" title="属性を開閉">
+            <button type="button" id="toggle-meta-btn" style="background:none;border:none;color:#666;cursor:pointer;font-size:14px;padding:4px 16px;" title="Toggle details">
               ${metaCollapsed ? '⌄' : '⌃'}
             </button>
           </div>
@@ -611,10 +611,10 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           <div class="flex items-center gap-2 mb-2 issue-subtask-actions">
             <button type="button" class="issue-subtasks-toggle" id="toggle-subtasks-btn">
               ${ICONS.subtask}
-              <span>親子課題</span>
+              <span>Subtasks</span>
               <span class="board-count-pill">${doneChildren}/${data.children.length}</span>
             </button>
-            ${meta?.project.subtasking_enabled ? `<a href="/projects/${esc(i.project_key)}/add?parentId=${i.id}" data-nav="/projects/${esc(i.project_key)}/add?parentId=${i.id}" class="btn-pill" data-needs="member" style="height:30px;">+ 子課題を追加</a>` : ''}
+            ${meta?.project.subtasking_enabled ? `<a href="/projects/${esc(i.project_key)}/add?parentId=${i.id}" data-nav="/projects/${esc(i.project_key)}/add?parentId=${i.id}" class="btn-pill" data-needs="member" style="height:30px;">+ Add Subtask</a>` : ''}
             <span id="issue-checklist-add-host" data-needs="member"></span>
           </div>
           ${subtasksOpen ? `<div class="card">${childRows}</div>` : ''}
@@ -625,12 +625,12 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
 
         <!-- Comments Section -->
         <div class="comments-section-head">
-          <strong style="font-size:14px;">コメント <span class="text-muted">(${data.comments.length})</span></strong>
+          <strong style="font-size:14px;">Comments <span class="text-muted">(${data.comments.length})</span></strong>
           <div class="flex items-center gap-2">
-            <span class="text-xs text-muted">表示:</span>
-            <button type="button" class="bl-chip ${commentFilter === 'all' ? 'active' : ''}" data-cm-f="all">すべて表示</button>
-            <button type="button" class="bl-chip ${commentFilter === 'comments_only' ? 'active' : ''}" data-cm-f="comments_only">コメントのみ表示</button>
-            <button type="button" class="btn-circle" id="cm-sort-toggle" title="並び順を切替 (${commentAsc ? '古い順' : '新しい順'})">⇅</button>
+            <span class="text-xs text-muted">Show:</span>
+            <button type="button" class="bl-chip ${commentFilter === 'all' ? 'active' : ''}" data-cm-f="all">All</button>
+            <button type="button" class="bl-chip ${commentFilter === 'comments_only' ? 'active' : ''}" data-cm-f="comments_only">Comments only</button>
+            <button type="button" class="btn-circle" id="cm-sort-toggle" title="Toggle sort order (${commentAsc ? 'Oldest first' : 'Newest first'})">⇅</button>
           </div>
         </div>
 
@@ -640,13 +640,13 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
       <!-- Sticky Bottom Comment Dock -->
       <div class="sticky-comment-dock" id="sticky-comment-dock" data-needs="member">
         <div class="comment-dock-collapsed" id="dock-collapsed" style="${dockExpanded ? 'display:none;' : ''}">
-          <label class="btn-circle" title="ファイルを添付" style="cursor:pointer;">
+          <label class="btn-circle" title="Attach file" style="cursor:pointer;">
             ${ICONS.paperclip}
             <input type="file" id="dock-upload-input" style="display:none;" />
           </label>
-          <div class="comment-dock-input-trigger" id="dock-expand-input">コメント（@を入力してメンバーに通知）</div>
-          ${restoredCommentDraft ? '<span class="draft-dock-badge">下書きあり</span>' : ''}
-          <button type="button" class="btn" id="dock-expand-status" style="border:none;background:transparent;color:#444;">${ICONS.editBox} 状態の変更</button>
+          <div class="comment-dock-input-trigger" id="dock-expand-input">Comment (type @ to notify members)</div>
+          ${restoredCommentDraft ? '<span class="draft-dock-badge">Draft</span>' : ''}
+          <button type="button" class="btn" id="dock-expand-status" style="border:none;background:transparent;color:#444;">${ICONS.editBox} Change Status</button>
         </div>
 
         <form id="detail-comment-form" class="comment-dock-expanded ${commentIsInternal ? 'dock-internal-mode' : ''}" style="${dockExpanded ? '' : 'display:none;'}">
@@ -654,17 +654,17 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           ${
             !isGuest
               ? `<div class="comment-vis-bar">
-                  <div class="comment-vis-toggle" role="group" aria-label="コメントの公開範囲">
+                  <div class="comment-vis-toggle" role="group" aria-label="Comment visibility">
                     <button type="button" class="comment-vis-btn ${!commentIsInternal ? 'active-public' : ''}" data-comment-vis="public">
-                      ${ICONS.comment} 公開コメント
+                      ${ICONS.comment} Public Comment
                     </button>
                     <button type="button" class="comment-vis-btn ${commentIsInternal ? 'active-internal' : ''}" data-comment-vis="internal">
-                      ${ICONS.lock} 社内メモ (社内限定)
+                      ${ICONS.lock} Internal Note (Internal Only)
                     </button>
                   </div>
                 </div>
                 <div class="dock-internal-banner" id="dock-internal-banner" style="${commentIsInternal ? '' : 'display:none;'}">
-                  ${ICONS.lock} 社内限定: ゲストユーザーや外部共有リンクには表示されず、外部Webhook・ゲスト宛メール通知も送信されません。
+                  ${ICONS.lock} Internal only: Not visible to guests or via share links. External webhooks and guest email notifications will not be sent.
                 </div>`
               : ''
           }
@@ -673,73 +673,73 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
               <div class="md-editor-box" id="comment-md-editor">
                 <textarea name="content" id="comment-ta" style="min-height:110px;" placeholder="${
                   commentIsInternal
-                    ? '社内メモを入力...（ゲストユーザー・外部共有ページには表示されません）'
-                    : `コメントを入力...（@でメンション候補、画像の貼付/D&D対応、${esc(i.project_key)}-1 で課題リンク）`
+                    ? 'Write an internal note... (not visible to guests or on share link pages)'
+                    : `Write a comment... (@ to mention, paste/drop images, ${esc(i.project_key)}-1 to link issues)`
                 }">${esc(commentInitial.content)}</textarea>
                 <div id="comment-preview" class="md-body" style="display:none;padding:12px;min-height:110px;background:#fafafa;"></div>
                 ${renderMarkdownToolbarHtml('cm')}
               </div>
               <div class="mt-2">
-                <div class="text-xs text-muted" style="font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:4px;">${ICONS.bell} お知らせするユーザー</div>
+                <div class="text-xs text-muted" style="font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:4px;">${ICONS.bell} Notify Users</div>
                 <div id="cm-notify-host">${renderNotifyChipsHtml(meta?.members || [], new Set<number>(commentInitial.notify_user_ids), 'cm-notify')}</div>
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:8px;">
               <div class="flex gap-2">
                 <div style="flex:1;">
-                  <label class="form-label" style="margin-bottom:2px;">状態</label>
+                  <label class="form-label" style="margin-bottom:2px;">Status</label>
                   <select class="form-control" name="status_id" style="height:30px;font-size:12px;">
-                    <option value="">未設定</option>
+                    <option value="">Unset</option>
                     ${optionsHtml(meta?.statuses || [], commentInitial.status_id)}
                   </select>
                 </div>
                 <div style="flex:1;">
-                  <label class="form-label" style="margin-bottom:2px;">ボール持ち</label>
+                  <label class="form-label" style="margin-bottom:2px;">Ball Holder</label>
                   <select class="form-control" name="ball_holder_id" style="height:30px;font-size:12px;">
-                    <option value="">未設定</option>
+                    <option value="">Unset</option>
                     ${optionsHtml(commentBallOptions, commentInitial.ball_holder_id)}
                   </select>
                 </div>
               </div>
               <div>
-                <label class="form-label" style="margin-bottom:2px;">担当者</label>
+                <label class="form-label" style="margin-bottom:2px;">Assignee</label>
                 <div id="dock-assignees-host"></div>
               </div>
               <div>
-                <label class="form-label" style="margin-bottom:2px;">確認者</label>
+                <label class="form-label" style="margin-bottom:2px;">Reviewer</label>
                 <div id="dock-reviewers-host"></div>
               </div>
               <div class="flex gap-2">
                 <div style="flex:1;">
-                  <label class="form-label" style="margin-bottom:2px;">完了理由</label>
+                  <label class="form-label" style="margin-bottom:2px;">Resolution</label>
                   <select class="form-control" name="resolution_id" style="height:30px;font-size:12px;">
-                    <option value="">未設定</option>
+                    <option value="">Unset</option>
                     ${optionsHtml(state.resolutions, commentInitial.resolution_id)}
                   </select>
                 </div>
                 <div style="flex:1;">
-                  <label class="form-label" style="margin-bottom:2px;">マイルストーン</label>
+                  <label class="form-label" style="margin-bottom:2px;">Milestone</label>
                   <select class="form-control" name="milestone_id" style="height:30px;font-size:12px;">
-                    <option value="">未設定</option>
+                    <option value="">Unset</option>
                     ${optionsHtml(meta?.milestones || [], commentInitial.milestone_id)}
                   </select>
                 </div>
               </div>
               <div class="flex gap-2">
                 <div style="flex:1;">
-                  <label class="form-label" style="margin-bottom:2px;">期限日</label>
+                  <label class="form-label" style="margin-bottom:2px;">Due Date</label>
                   <input class="form-control" type="date" name="due_date" value="${esc(commentInitial.due_date)}" style="height:30px;font-size:12px;" />
                 </div>
                 <div style="width:92px;">
-                  <label class="form-label" style="margin-bottom:2px;">実績(h)</label>
+                  <label class="form-label" style="margin-bottom:2px;">Actual (h)</label>
                   <input class="form-control" type="number" step="0.5" name="actual_hours" value="${esc(commentInitial.actual_hours)}" style="height:30px;font-size:12px;" />
                 </div>
               </div>
               <div class="flex justify-between items-center mt-2">
-                <button type="button" class="btn btn-sm" id="dock-collapse-btn">閉じる</button>
+                <button type="button" class="btn btn-sm" id="dock-collapse-btn">Close</button>
                 <div class="flex items-center gap-2">
                   ${draftStatusHtml('cm-draft-status')}
-                  <button type="submit" class="btn btn-primary btn-sm ${commentIsInternal ? 'btn-internal-submit' : ''}" id="comment-submit-btn" style="min-width:96px;">${commentIsInternal ? '社内メモを登録' : '登録'}</button>
+                  <button type="submit" class="btn btn-primary btn-sm ${commentIsInternal ? 'btn-internal-submit' : ''}" id="comment-submit-btn" style="min-width:96px;">${commentIsInternal ? 'Post Internal Note' : 'Post'}</button>
                 </div>
               </div>
             </div>
@@ -765,9 +765,9 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         if (passed) {
           subLeft.innerHTML = `<strong style="font-size:13px;color:#333;">${esc(i.issue_key)}</strong> <span style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(i.summary)}</span>`;
           subRight.innerHTML = `
-            ${i.due_date ? `<span class="text-xs ${overdue ? 'due-overdue' : 'text-muted'}">期限日 ${esc(formatDateWithTime(i.due_date, i.due_time))}${overdue ? flameIconHtml() : ''}</span>` : ''}
+            ${i.due_date ? `<span class="text-xs ${overdue ? 'due-overdue' : 'text-muted'}">Due Date ${esc(formatDateWithTime(i.due_date, i.due_time))}${overdue ? flameIconHtml() : ''}</span>` : ''}
             <span class="pill pill-status" style="--pill:${safeColor(i.status_color, '#E5484D')}">${esc(i.status_name || '')}</span>
-            <a href="/projects/${esc(i.project_key)}/edit/${esc(i.issue_key)}" data-nav="/projects/${esc(i.project_key)}/edit/${esc(i.issue_key)}" class="btn-circle" data-needs="member" title="編集">${ICONS.edit}</a>
+            <a href="/projects/${esc(i.project_key)}/edit/${esc(i.issue_key)}" data-nav="/projects/${esc(i.project_key)}/edit/${esc(i.issue_key)}" class="btn-circle" data-needs="member" title="Edit">${ICONS.edit}</a>
           `;
         } else {
           subLeft.innerHTML = origLeftHtml;
@@ -853,7 +853,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         commentDraftSession?.dispose();
         commentDraftSession = null;
         dockExpanded = false;
-        toast('コメントの下書きを破棄しました');
+        toast('Comment draft discarded');
         await load();
       };
     }
@@ -900,7 +900,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           descDraftSession?.dispose();
           descDraftSession = null;
           await draftStore.clear(userId, issueEditScope);
-          toast('下書きを破棄して最新の内容に戻しました');
+          toast('Draft discarded and reverted to latest version');
           await load();
         };
       }
@@ -921,16 +921,16 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           descDraftSession = null;
           await draftStore.clear(userId, issueEditScope);
           descEditMode = false;
-          toast('詳細を保存しました');
+          toast('Description saved');
           await load();
         } catch (err) {
           if (isConflictError(err)) {
             openConflictModal({
-              entityLabel: `課題 ${i.issue_key}`,
-              titleLabel: '件名',
+              entityLabel: `Issue ${i.issue_key}`,
+              titleLabel: 'Summary',
               localTitle: String(i.summary || ''),
               serverTitle: String(err.current.summary || ''),
-              bodyLabel: '詳細',
+              bodyLabel: 'Description',
               localBody: nextDescription,
               serverBody: String(err.current.description || ''),
               serverUpdatedAt: err.current.updated_at,
@@ -940,7 +940,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
                 descDraftSession = null;
                 await draftStore.clear(userId, issueEditScope);
                 descEditMode = false;
-                toast('最新の内容を読み込みました');
+                toast('Loaded latest version');
                 await load();
               },
               onOverwrite: async () => {
@@ -1002,7 +1002,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
     container.querySelector<HTMLElement>('#inline-status-btn')!.onclick = (e: MouseEvent) => {
       const menu = toggleAnchoredMenu(
         e,
-        `<div class="dropdown-header"><span>状態を変更</span></div>
+        `<div class="dropdown-header"><span>Change Status</span></div>
         ${(meta?.statuses || [])
           .map(
             (s: ApiData) => `<div class="dropdown-item" data-set-st="${s.id}">
@@ -1019,7 +1019,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         if (expectedUpdatedAt) body.expected_updated_at = expectedUpdatedAt;
         try {
           await api(`/api/issues/${encodeURIComponent(i.issue_key)}`, { method: 'PATCH', body });
-          toast('状態を更新しました');
+          toast('Status updated');
           await reloadPreservingDrafts();
         } catch (err) {
           if (isConflictError(err)) {
@@ -1029,15 +1029,15 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
               (meta?.statuses || []).find((s: ApiData) => s.id === err.current.status_id)?.name ||
               String(err.current.status_id ?? '');
             openConflictModal({
-              entityLabel: `課題 ${i.issue_key}`,
-              titleLabel: '件名',
+              entityLabel: `Issue ${i.issue_key}`,
+              titleLabel: 'Summary',
               localTitle: String(i.summary || ''),
               serverTitle: String(err.current.summary || ''),
-              extraFields: [{ label: '状態', localValue: nextStatusName, serverValue: serverStatusName }],
+              extraFields: [{ label: 'Status', localValue: nextStatusName, serverValue: serverStatusName }],
               serverUpdatedAt: err.current.updated_at,
               serverUpdatedBy: err.current.updated_by_name,
               onReloadLatest: async () => {
-                toast('最新の内容を読み込みました');
+                toast('Loaded latest version');
                 await reloadPreservingDrafts();
               },
               onOverwrite: async () => {
@@ -1062,17 +1062,17 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
     container.querySelector<HTMLElement>('#issue-more-btn')!.onclick = (e: MouseEvent) => {
       const menu = toggleAnchoredMenu(
         e,
-        `<div class="dropdown-item" id="im-add-rel"><span class="dd-icon">${ICONS.link}</span>関連課題を追加</div>
-        ${state.projectMeta?.project.subtasking_enabled ? `<a href="/projects/${esc(i.project_key)}/add?parentId=${i.id}" data-nav="/projects/${esc(i.project_key)}/add?parentId=${i.id}" class="dropdown-item"><span class="dd-icon">${ICONS.plusCircle}</span>子課題を追加</a>` : ''}
-        <div class="dropdown-item" id="im-print"><span class="dd-icon">${ICONS.printer}</span>印刷</div>
+        `<div class="dropdown-item" id="im-add-rel"><span class="dd-icon">${ICONS.link}</span>Add Related Issue</div>
+        ${state.projectMeta?.project.subtasking_enabled ? `<a href="/projects/${esc(i.project_key)}/add?parentId=${i.id}" data-nav="/projects/${esc(i.project_key)}/add?parentId=${i.id}" class="dropdown-item"><span class="dd-icon">${ICONS.plusCircle}</span>Add Subtask</a>` : ''}
+        <div class="dropdown-item" id="im-print"><span class="dd-icon">${ICONS.printer}</span>Print</div>
         <div class="dropdown-divider"></div>
-        <div class="dropdown-item" id="im-delete" style="color:#d9383a;"><span class="dd-icon">${ICONS.trash}</span>この課題を削除</div>`,
+        <div class="dropdown-item" id="im-delete" style="color:#d9383a;"><span class="dd-icon">${ICONS.trash}</span>Delete this issue</div>`,
         '195px'
       );
       if (!menu) return;
       menu.querySelector<HTMLElement>('#im-add-rel')!.onclick = async () => {
         menu.remove();
-        const key = prompt(`関連付ける課題キー（例: ${i.project_key}-1）`);
+        const key = prompt(`Related issue key (e.g. ${i.project_key}-1)`);
         if (!key) return;
         try {
           await api(`/api/issues/${encodeURIComponent(i.issue_key)}/relations`, {
@@ -1083,7 +1083,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           toast((err as Error).message, 'error');
           return;
         }
-        toast('関連課題を追加しました');
+        toast('Related issue added');
         await refreshView(load);
       };
       menu.querySelector<HTMLElement>('#im-print')!.onclick = () => {
@@ -1092,16 +1092,16 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
       };
       menu.querySelector<HTMLElement>('#im-delete')!.onclick = async () => {
         menu.remove();
-        if (!confirm(`課題 ${i.issue_key} を削除しますか？`)) return;
+        if (!confirm(`Delete issue ${i.issue_key}?`)) return;
         await api(`/api/issues/${encodeURIComponent(i.issue_key)}`, { method: 'DELETE' });
-        toast(`${i.issue_key} を削除しました`);
+        toast(`${i.issue_key} deleted`);
         navigate(`/projects/${i.project_key}/issues`);
       };
     };
 
     // Other bindings
     container.querySelector<HTMLElement>('#copy-issue-key')!.onclick = () => {
-      void copyText(`${i.issue_key} ${i.summary}`, '課題キーと件名をコピーしました');
+      void copyText(`${i.issue_key} ${i.summary}`, 'Copied issue key and summary');
     };
     container.querySelector<HTMLElement>('#toggle-meta-btn')!.onclick = () => {
       metaCollapsed = !metaCollapsed;
@@ -1127,7 +1127,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
       button.onclick = async () => {
         if (
           !confirm(
-            'このコメントを社内メモに変更しますか？\nゲストと外部共有ページからは見えなくなります。公開には戻せません。送信済みのメールや外部通知は取り消せません。'
+            'Convert this comment to an internal note?\nIt will be hidden from guests and share link pages. This cannot be reverted to public. Emails and external notifications already sent cannot be recalled.'
           )
         )
           return;
@@ -1137,7 +1137,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
             method: 'PATCH',
             body: { is_internal: true },
           });
-          toast('社内メモに変更しました');
+          toast('Converted to internal note');
           await reloadPreservingDrafts();
         } catch (err) {
           toast((err as Error).message, 'error');
@@ -1148,16 +1148,16 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
     });
     container.querySelectorAll<HTMLElement>('[data-cm-del]').forEach((b) => {
       b.onclick = async () => {
-        if (!confirm('このコメントを削除しますか？')) return;
+        if (!confirm('Delete this comment?')) return;
         await api(`/api/issues/${encodeURIComponent(i.issue_key)}/comments/${b.dataset.cmDel}`, { method: 'DELETE' });
-        toast('コメントを削除しました');
+        toast('Comment deleted');
         await load();
       };
     });
     container.querySelectorAll<HTMLElement>('[data-del-rel]').forEach((b) => {
       b.onclick = async () => {
         await api(`/api/issues/${encodeURIComponent(i.issue_key)}/relations/${b.dataset.delRel}`, { method: 'DELETE' });
-        toast('関連付けを解除しました');
+        toast('Relation removed');
         await load();
       };
     });
@@ -1173,10 +1173,10 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
 
     container.querySelector<HTMLElement>('#ai-summarize-issue-btn')!.onclick = async () => {
       const host = container.querySelector<HTMLElement>('#ai-summary-host')!;
-      host.innerHTML = `<div class="ai-review-card mb-3 flex items-center gap-2">${ICONS.sparkle} AIが課題とコメントを要約しています...</div>`;
+      host.innerHTML = `<div class="ai-review-card mb-3 flex items-center gap-2">${ICONS.sparkle} AI is summarizing the issue and comments...</div>`;
       try {
         const res = await api('/api/ai/summarize-issue', { method: 'POST', body: { issueKey: i.issue_key } });
-        host.innerHTML = `<div class="ai-review-card mb-3"><div class="flex justify-between items-center mb-2"><strong style="color:var(--ai-purple);display:inline-flex;align-items:center;gap:5px;">${ICONS.sparkle} AI要約</strong><button type="button" class="btn btn-xs" id="close-ai-sum">閉じる</button></div><div class="md-body">${renderMarkdown(res.summary, { allowExternalImages: false })}</div></div>`;
+        host.innerHTML = `<div class="ai-review-card mb-3"><div class="flex justify-between items-center mb-2"><strong style="color:var(--ai-purple);display:inline-flex;align-items:center;gap:5px;">${ICONS.sparkle} AI Summary</strong><button type="button" class="btn btn-xs" id="close-ai-sum">Close</button></div><div class="md-body">${renderMarkdown(res.summary, { allowExternalImages: false })}</div></div>`;
         host.querySelector<HTMLElement>('#close-ai-sum')!.onclick = () => {
           host.innerHTML = '';
         };
@@ -1193,9 +1193,9 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
       formEl.classList.toggle('dock-internal-mode', commentIsInternal);
       if (bannerEl) bannerEl.style.display = commentIsInternal ? '' : 'none';
       cmTa.placeholder = commentIsInternal
-        ? '社内メモを入力...（ゲストユーザー・外部共有ページには表示されません）'
-        : `コメントを入力...（@でメンション候補、画像の貼付/D&D対応、${i.project_key}-1 で課題リンク）`;
-      submitBtn.textContent = commentIsInternal ? '社内メモを登録' : '登録';
+        ? 'Write an internal note... (not visible to guests or on share link pages)'
+        : `Write a comment... (@ to mention, paste/drop images, ${i.project_key}-1 to link issues)`;
+      submitBtn.textContent = commentIsInternal ? 'Post Internal Note' : 'Post';
       submitBtn.classList.toggle('btn-internal-submit', commentIsInternal);
       container.querySelectorAll<HTMLButtonElement>('[data-comment-vis]').forEach((btn) => {
         const isIntBtn = btn.dataset.commentVis === 'internal';
@@ -1220,21 +1220,21 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           bodyEl.innerHTML = `
             <div class="share-modal-body">
               <p class="text-sm" style="margin:0;color:#334155;">
-                ログイン不要でクライアントにこの課題を共有できます。社内メモ、メールアドレス、他課題や非公開プロジェクト情報は表示されません。
+                Share this issue with clients without requiring login. Internal notes, email addresses, other issues, and private project details are not shown.
               </p>
               <div class="share-toggle-list">
                 <label class="share-toggle-item">
                   <input type="checkbox" id="share-opt-comments" checked />
-                  <span>クライアントからのコメント投稿を許可</span>
+                  <span>Allow client comments</span>
                 </label>
                 <label class="share-toggle-item">
                   <input type="checkbox" id="share-opt-approval" checked />
-                  <span>承認 / 修正依頼ボタンを表示</span>
+                  <span>Show Approve / Request Changes buttons</span>
                 </label>
               </div>
               <div class="share-modal-actions">
-                <button type="button" class="btn btn-sm" id="share-modal-cancel">閉じる</button>
-                <button type="button" class="btn btn-primary btn-sm" id="share-create-btn">${ICONS.link} 共有リンクを発行</button>
+                <button type="button" class="btn btn-sm" id="share-modal-cancel">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="share-create-btn">${ICONS.link} Create Share Link</button>
               </div>
             </div>
           `;
@@ -1249,7 +1249,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
               });
               shareInfo = created.share;
               lastIssuedSharePath = created.share_path || null;
-              toast('外部共有リンクを発行しました');
+              toast('Share link created');
               renderModalContent(dlg, close);
               await load();
             } catch (err) {
@@ -1263,47 +1263,47 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
           <div class="share-modal-body">
             ${shareStatusBoxHtml(shareInfo)}
             <div class="share-url-box">
-              <strong style="font-size:12px;color:#334155;">共有URL</strong>
+              <strong style="font-size:12px;color:#334155;">Share URL</strong>
               ${
                 fullUrl
                   ? `<div class="share-url-row">
                       <input class="form-control" id="share-url-input" readonly value="${esc(fullUrl)}" />
-                      <button type="button" class="btn btn-sm" id="share-copy-url-btn">${ICONS.copy} コピー</button>
-                      <a class="btn btn-sm" href="${esc(fullUrl)}" target="_blank" rel="noopener">${ICONS.externalLink} 開く</a>
+                      <button type="button" class="btn btn-sm" id="share-copy-url-btn">${ICONS.copy} Copy</button>
+                      <a class="btn btn-sm" href="${esc(fullUrl)}" target="_blank" rel="noopener">${ICONS.externalLink} Open</a>
                     </div>
-                    <div class="text-xs text-muted">セキュリティのため、このURLは発行直後のみ表示されます。控えていない場合は再発行してください。</div>`
+                    <div class="text-xs text-muted">For security, this URL is only shown immediately after creation. If you did not save it, please regenerate it.</div>`
                   : `<div class="text-xs text-muted">
-                      発行済みURLはセキュリティのため再表示されません（トークン: <code>${esc(shareInfo.token_masked || '********')}</code>）。URLを確認したい場合は「URLを再発行」してください。
+                      For security, the existing URL cannot be displayed again (token: <code>${esc(shareInfo.token_masked || '********')}</code>). Click "Regenerate URL" to get a new one.
                     </div>`
               }
             </div>
             <div class="share-toggle-list">
               <label class="share-toggle-item">
                 <input type="checkbox" id="share-opt-enabled" ${shareInfo.enabled ? 'checked' : ''} />
-                <span>共有リンクを有効にする</span>
+                <span>Enable share link</span>
               </label>
               <label class="share-toggle-item">
                 <input type="checkbox" id="share-opt-comments" ${shareInfo.allow_comments ? 'checked' : ''} />
-                <span>クライアントからのコメント投稿を許可</span>
+                <span>Allow client comments</span>
               </label>
               <label class="share-toggle-item">
                 <input type="checkbox" id="share-opt-approval" ${shareInfo.allow_approval ? 'checked' : ''} />
-                <span>承認 / 修正依頼ボタンを表示</span>
+                <span>Show Approve / Request Changes buttons</span>
               </label>
             </div>
             <div class="share-modal-actions">
               <div class="flex items-center gap-2">
-                <button type="button" class="btn btn-sm share-btn-danger" id="share-revoke-btn">${ICONS.trash} 共有を解除</button>
-                <button type="button" class="btn btn-sm" id="share-regen-btn">URLを再発行</button>
+                <button type="button" class="btn btn-sm share-btn-danger" id="share-revoke-btn">${ICONS.trash} Revoke Share</button>
+                <button type="button" class="btn btn-sm" id="share-regen-btn">Regenerate URL</button>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" id="share-save-btn">設定を保存</button>
+              <button type="button" class="btn btn-primary btn-sm" id="share-save-btn">Save Settings</button>
             </div>
           </div>
         `;
 
         const copyUrlBtn = bodyEl.querySelector<HTMLButtonElement>('#share-copy-url-btn');
         if (copyUrlBtn && fullUrl) {
-          copyUrlBtn.onclick = () => void copyText(fullUrl, '共有URLをコピーしました');
+          copyUrlBtn.onclick = () => void copyText(fullUrl, 'Share URL copied');
         }
 
         const readFlags = () => ({
@@ -1319,7 +1319,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
               body: readFlags(),
             });
             shareInfo = updated.share;
-            toast('外部共有設定を保存しました');
+            toast('Share settings saved');
             renderModalContent(dlg, close);
             await load();
           } catch (err) {
@@ -1328,7 +1328,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         };
 
         bodyEl.querySelector<HTMLButtonElement>('#share-regen-btn')!.onclick = async () => {
-          if (!confirm('共有URLを再発行すると、これまでのURLは無効になります。続行しますか？')) return;
+          if (!confirm('Regenerating the share URL will invalidate the current URL. Continue?')) return;
           try {
             const regenerated = await api(`/api/issues/${encodeURIComponent(i.issue_key)}/share`, {
               method: 'POST',
@@ -1336,7 +1336,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
             });
             shareInfo = regenerated.share;
             lastIssuedSharePath = regenerated.share_path || null;
-            toast('共有URLを再発行しました');
+            toast('Share URL regenerated');
             renderModalContent(dlg, close);
             await load();
           } catch (err) {
@@ -1345,12 +1345,12 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         };
 
         bodyEl.querySelector<HTMLButtonElement>('#share-revoke-btn')!.onclick = async () => {
-          if (!confirm('外部共有リンクを削除しますか？クライアントは閲覧できなくなります。')) return;
+          if (!confirm('Delete this share link? Clients will no longer be able to view this issue.')) return;
           try {
             await api(`/api/issues/${encodeURIComponent(i.issue_key)}/share`, { method: 'DELETE' });
             shareInfo = null;
             lastIssuedSharePath = null;
-            toast('外部共有リンクを削除しました');
+            toast('Share link deleted');
             close();
             await load();
           } catch (err) {
@@ -1359,7 +1359,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         };
       };
 
-      openModal(`外部共有: ${i.issue_key}`, '', (dlg, close) => {
+      openModal(`External Share: ${i.issue_key}`, '', (dlg, close) => {
         renderModalContent(dlg, close);
       });
     };
@@ -1381,7 +1381,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         toast((err as Error).message, 'error');
         return;
       }
-      toast(i.is_muted ? 'この課題の通知ミュートを解除しました' : 'この課題の通知をミュートしました（@メンションのみ届きます）');
+      toast(i.is_muted ? 'Unmuted notifications for this issue' : 'Muted notifications for this issue (@mentions only)');
       await refreshView(load);
     };
 
@@ -1397,7 +1397,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         toast((err as Error).message, 'error');
         return;
       }
-      toast('ファイルを添付しました');
+      toast('File attached');
       await refreshView(load);
     };
     container.querySelector<HTMLElement>('#detail-upload-input')!.onchange = handleUpload;
@@ -1405,9 +1405,9 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
 
     container.querySelectorAll<HTMLElement>('[data-del-att]').forEach((btn) => {
       btn.onclick = async () => {
-        if (!confirm('添付ファイルを削除しますか？')) return;
+        if (!confirm('Delete this attachment?')) return;
         await api(`/api/attachments/${btn.dataset.delAtt}`, { method: 'DELETE' });
-        toast('添付ファイルを削除しました');
+        toast('Attachment deleted');
         await load();
       };
     });
@@ -1428,7 +1428,7 @@ export async function renderIssueDetail(container: HTMLElement, issueKey: string
         commentDraftSession?.dispose();
         commentDraftSession = null;
         await draftStore.clear(userId, commentScope);
-        toast(payload.is_internal ? '社内メモを登録しました' : '更新しました');
+        toast(payload.is_internal ? 'Internal note posted' : 'Updated');
         dockExpanded = false;
         commentIsInternal = false;
         commentDraftAutoOpened = false;

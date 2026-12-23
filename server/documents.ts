@@ -55,7 +55,7 @@ export async function parentProblem(d1: D1Database, projectId: number, parentId:
     .select({ found: count(), loop: sql<number | null>`sum(${above.id} = ${docId})` })
     .from(above)
     .get();
-  if (!row?.found) return '親ドキュメントが見つかりません';
-  if (row.loop) return 'ドキュメントを自分自身やその配下の下には移動できません';
+  if (!row?.found) return 'Parent document not found';
+  if (row.loop) return 'Cannot move a document under itself or its descendants';
   return null;
 }

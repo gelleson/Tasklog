@@ -20,14 +20,14 @@ export interface DrawioPreview {
 
 /** draw.io can place the entire file inside a PNG. Only re-encoded pixels may reach preview-only readers. */
 export async function drawioPreview(file: Blob): Promise<DrawioPreview> {
-  if (file.size > DRAWIO_LIMIT) throw new Error('PNGは10 MiB以下の画像を選択してください。');
-  if (file.size < 57) throw new Error('画像を読み込めません。別のPNGを選択してください。');
+  if (file.size > DRAWIO_LIMIT) throw new Error('Select a PNG image up to 10 MiB.');
+  if (file.size < 57) throw new Error('Could not load image. Please select another PNG.');
   const header = new Uint8Array(await file.slice(0, 24).arrayBuffer());
   const view = new DataView(header.buffer);
-  if (!isPng(header) || view.getUint32(8) !== 13 || view.getUint32(12) !== 0x49484452) throw new Error('PNG画像を選択してください。');
+  if (!isPng(header) || view.getUint32(8) !== 13 || view.getUint32(12) !== 0x49484452) throw new Error('Select a PNG image.');
   const w = view.getUint32(16);
   const h = view.getUint32(20);
-  if (!w || !h || w > 32768 || h > 32768 || w * h > 16_777_216) throw new Error('PNGは合計1677万画素までです。');
+  if (!w || !h || w > 32768 || h > 32768 || w * h > 16_777_216) throw new Error('PNG images are limited to 16.77 megapixels total.');
   const bitmap = await createImageBitmap(file.slice(0, file.size, 'image/png'));
   const canvas = document.createElement('canvas');
   try {
@@ -35,12 +35,12 @@ export async function drawioPreview(file: Blob): Promise<DrawioPreview> {
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('プレビューを作成できません。');
+    if (!ctx) throw new Error('Could not create preview.');
     ctx.drawImage(bitmap, 0, 0, width, height);
     const blob = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((value) => (value ? resolve(value) : reject(new Error('PNGを作成できません。'))), 'image/png')
+      canvas.toBlob((value) => (value ? resolve(value) : reject(new Error('Could not create PNG.'))), 'image/png')
     );
-    if (blob.size > DRAWIO_LIMIT) throw new Error('プレビューを10 MiB以下に縮小してください。');
+    if (blob.size > DRAWIO_LIMIT) throw new Error('Reduce the preview size to 10 MiB or less.');
     return { blob, width, height };
   } finally {
     bitmap.close();
@@ -79,7 +79,7 @@ export async function priorDrawioMapping(id: string, revision: DiagramRevision, 
     redirect: 'error',
     signal,
   });
-  if (!response.ok) throw new Error('保存済みのページ情報を取得できません。');
+  if (!response.ok) throw new Error('Could not retrieve saved page information.');
   const manifest: { import?: ImportManifest } = await response.json();
   if (manifest.import?.format === 'drawio' && manifest.import.sha256 === revision.sha256) return manifest.import;
 }
@@ -93,7 +93,7 @@ export function drawioVersion(
   prior?: ImportManifest
 ) {
   if (diagram.format !== 'drawio' || diagram.write_mode !== 'single' || diagram.archived_at || imported.format !== 'drawio')
-    throw new Error('draw.ioの編集可能な図を選択してください。');
+    throw new Error('Select an editable draw.io diagram.');
   const { id, head, epoch } = diagram;
   const manifest = drawioMapping(imported.manifest, prior);
   const pages: PreviewPage[] = [];
@@ -102,7 +102,7 @@ export function drawioVersion(
   async function addPreview(index: number, image: DrawioPreview) {
     signal.throwIfAborted();
     const page = manifest.pages.at(index);
-    if (!page || index !== pages.length || blobs) throw new Error('プレビューの順序が正しくありません。');
+    if (!page || index !== pages.length || blobs) throw new Error('Invalid preview order.');
     const previews = await uploadDiagramPreviews(id, image);
     // XML coordinates and the exported raster have no reliable element-level correspondence.
     // Only page and pixel-region anchors are advertised for an original-format diagram.
@@ -117,7 +117,7 @@ export function drawioVersion(
   }
   async function commit(attempt?: AbortSignal) {
     signal.throwIfAborted();
-    if ((purpose === 'manual' || pages.length) && pages.length !== manifest.pages.length) throw new Error('各ページのPNGが必要です。');
+    if ((purpose === 'manual' || pages.length) && pages.length !== manifest.pages.length) throw new Error('A PNG is required for each page.');
     blobs ??= await prepareDiagramBlobs(id, imported.scene, pages, new Blob([imported.source], { type: 'application/xml' }), manifest);
     signal.throwIfAborted();
     const saved = blobs;

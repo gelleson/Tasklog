@@ -14,7 +14,7 @@ mermaid.initialize({
 export function diagramSvg(svg: string) {
   const el = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, RETURN_DOM: true })?.querySelector('svg');
   const box = el?.viewBox.baseVal;
-  if (!el || !box?.width) throw new Error('図に大きさがありません');
+  if (!el || !box?.width) throw new Error('Diagram has no dimensions');
   el.setAttribute('width', String(box.width));
   el.setAttribute('height', String(box.height));
   return el;
@@ -38,8 +38,8 @@ async function loadsImages(source: string) {
 export async function renderDiagram(code: Element) {
   const source = code.textContent;
   // The image check parses the text, so it keeps Mermaid's size limit, counting comments so that padding cannot skip it.
-  if (source.length > mermaid.mermaidAPI.getConfig().maxTextSize!) throw new Error('図が長すぎます');
-  if (await loadsImages(source)) throw new Error('画像や数式を含む図は表示できません');
+  if (source.length > mermaid.mermaidAPI.getConfig().maxTextSize!) throw new Error('Diagram is too long');
+  if (await loadsImages(source)) throw new Error('Diagrams containing images or math formulas cannot be displayed');
   // Checked after the waits above, so a block that a preview edit or a page change dropped meanwhile is not drawn.
   if (!code.isConnected) return;
   const svg = diagramSvg((await mermaid.render('mermaid-svg', source)).svg);

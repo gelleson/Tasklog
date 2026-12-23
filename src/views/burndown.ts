@@ -41,15 +41,15 @@ export function burndownChart(data: ApiData, markers: Marker[], compact = false)
   for (let n = step; n < high; n += step) if (y(n) - top >= 14) lines.push(n);
   lines.push(high);
   const mark = dates[0];
-  const aria = `${plan.name} のバーンダウンチャート。${last.date} 時点で残り ${last.remaining} 件`;
+  const aria = `Burndown Chart for ${plan.name}. ${last.remaining} remaining as of ${last.date}`;
   return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(aria)}" style="width:100%;max-height:${compact ? 166 : 230}px;display:block;font-size:10px;fill:var(--text-secondary);font-variant-numeric:tabular-nums">
     ${lines.map((n) => `<line x1="${left}" x2="${right}" y1="${y(n)}" y2="${y(n)}" stroke="var(--border-light)"/><text x="${left - 6}" y="${y(n) + 3}" text-anchor="end">${n}</text>`).join('')}
     ${plan.start_date && plan.release_due_date ? `<line x1="${x(plan.start_date)}" y1="${y(data.total)}" x2="${x(plan.release_due_date)}" y2="${bottom}" stroke="var(--border)" stroke-dasharray="4 3"/>` : ''}
     <polygon points="${x(first.date)},${bottom} ${points} ${x(last.date)},${bottom}" fill="var(--brand-primary)" fill-opacity=".1"/>
     <polyline points="${points}" fill="none" stroke="var(--brand-primary)" stroke-linejoin="round" stroke-width="2"/>
-    ${[...new Set(dates)].map((day) => `<line x1="${x(day)}" x2="${x(day)}" y1="${top - 5}" y2="${bottom}" stroke="#087c70" stroke-width="1.4" stroke-dasharray="3 3"><title>${esc(day)} 公開</title></line>`).join('')}
-    ${mark ? `<text x="${Math.min(right - 48, Math.max(left + 48, x(mark)))}" y="13" text-anchor="middle" font-weight="700" fill="#08675e">${esc(markers[0].tag.length <= 12 ? markers[0].tag : dateLabel(mark))} 公開</text>` : ''}
-    ${(series.length <= 45 ? series : [last]).map((p) => `<circle cx="${x(p.date)}" cy="${y(p.remaining)}" r="${p === last ? 3.7 : 2.3}" fill="var(--brand-primary)" stroke="var(--surface)"><title>${esc(p.date)} 残り ${p.remaining} 件</title></circle>`).join('')}
+    ${[...new Set(dates)].map((day) => `<line x1="${x(day)}" x2="${x(day)}" y1="${top - 5}" y2="${bottom}" stroke="#087c70" stroke-width="1.4" stroke-dasharray="3 3"><title>Published ${esc(day)}</title></line>`).join('')}
+    ${mark ? `<text x="${Math.min(right - 48, Math.max(left + 48, x(mark)))}" y="13" text-anchor="middle" font-weight="700" fill="#08675e">${esc(markers[0].tag.length <= 12 ? markers[0].tag : dateLabel(mark))} Released</text>` : ''}
+    ${(series.length <= 45 ? series : [last]).map((p) => `<circle cx="${x(p.date)}" cy="${y(p.remaining)}" r="${p === last ? 3.7 : 2.3}" fill="var(--brand-primary)" stroke="var(--surface)"><title>${esc(p.date)}: ${p.remaining} remaining</title></circle>`).join('')}
     ${[...new Set(ticks)].map((day) => `<text x="${x(day)}" y="${height - 7}" text-anchor="middle" font-weight="${dates.includes(day) ? 700 : 400}">${dateLabel(day)}</text>`).join('')}
   </svg>`;
 }

@@ -26,7 +26,7 @@ export async function revisionInput(ctx: DiagramContext): Promise<{ body: Record
       size += value.size;
       if (size > MAX_BUNDLE_BYTES || files.size >= MAX_PAGES * 2 + 2) return tooLarge();
       const data = new Uint8Array(await value.arrayBuffer());
-      if ((await sha256(data)) !== id.slice(4)) return invalid('送信した内容と SHA-256 が一致しません');
+      if ((await sha256(data)) !== id.slice(4)) return invalid('Uploaded content does not match its SHA-256 digest');
       files.set(id, data);
     }
   } catch (err) {
@@ -39,7 +39,7 @@ export async function revisionInput(ctx: DiagramContext): Promise<{ body: Record
 
 export function revisionBytes(storage: R2Bucket, id: string, blob: string, files?: Bundle, rev?: number) {
   if (!files) return readBlob(storage, id, blob, rev);
-  return files.get(blob) ?? invalid('図のデータが不足しています');
+  return files.get(blob) ?? invalid('Diagram data is missing');
 }
 
 /** Only write the files described by the validated manifest. No staged grants or receipts are needed. */

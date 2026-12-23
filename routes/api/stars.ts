@@ -46,13 +46,13 @@ export const POST = defineHandler(async (c) => {
   const targetType = body.target_type;
   const targetId = Number(body.target_id);
   if (!['issue', 'comment', 'wiki', 'activity'].includes(targetType) || !targetId) {
-    return error('不正なスター対象です', 400);
+    return error('Invalid star target', 400);
   }
   // Only what the user can see can be starred, so a star count reveals nothing about other projects or internal items.
   const target = await TARGET_PROJECT[targetType](c.env.DB, targetId);
   const role = target && target.project_id !== null ? await projectRole(c.env.DB, user, target.project_id) : null;
   if (!target || (target.project_id !== null && !role) || (target.is_internal === 1 && isGuestRole(user, role))) {
-    return error('スターを付ける対象が見つかりません', 404);
+    return error('Star target not found', 404);
   }
   const db = orm(c.env.DB);
   const [, [{ c: total }]] = await db.batch([

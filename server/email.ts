@@ -29,13 +29,13 @@ type MailOrgSettings = Pick<OrgSettingsRow, 'email_provider' | 'resend_api_key' 
 const LOCAL_SENDER = 'Tasklog <noreply@tasklog.localhost>';
 
 const VOID_EMAIL_SETUP_STEPS =
-  'void.config.ts に email: { from: "Tasklog <noreply@mail.example.com>" } のように自分の Cloudflare ゾーンの送信元を設定し、bun run deploy で表示されるメール設定を承認してください。任意の宛先に送るには Workers Paid と Email Sending の有効化が必要です（void email setup --platform cloudflare）。';
+  'Configure a sender from your Cloudflare zone in void.config.ts, e.g. email: { from: "Tasklog <noreply@mail.example.com>" }, and approve the email settings shown during bun run deploy. Sending to arbitrary recipients requires Workers Paid and Email Sending enabled (void email setup --platform cloudflare).';
 
 const PROVIDER_SUMMARIES: Record<MailProvider, string> = {
-  'dev-inbox': '開発サーバーのローカル受信箱に保存します（実際には配信しません）。受信箱の URL は開発サーバーの起動ログに表示されます。',
-  'cloudflare-email': 'Cloudflare Email Service（Worker の SEND_EMAIL バインディング）で、void.config.ts の email.from から送信します。',
-  'void-platform': 'Void プラットフォームのメール送信で、プロジェクトの送信元アドレスから送信します。',
-  resend: 'Resend API で送信します。',
+  'dev-inbox': 'Stores mail in the dev server local inbox (does not deliver externally). The inbox URL is shown in the dev server startup log.',
+  'cloudflare-email': 'Sends via Cloudflare Email Service (the Worker SEND_EMAIL binding) from email.from in void.config.ts.',
+  'void-platform': 'Sends via Void platform email delivery from the project sender address.',
+  resend: 'Sends via the Resend API.',
 };
 
 export type MailTransport =
@@ -53,7 +53,7 @@ export async function resolveMailTransport(env: MailEnv, org: MailOrgSettings | 
         ready: false,
         provider: 'resend',
         reason: 'no_provider_configured',
-        problem: 'Resend APIキーが未設定です。この画面で入力するか、bunx void secret put RESEND_API_KEY で設定してください。',
+        problem: 'Resend API key is not configured. Enter it on this screen or set it with bunx void secret put RESEND_API_KEY.',
       };
     }
     if (!org.resend_from.includes('@')) {
@@ -61,10 +61,10 @@ export async function resolveMailTransport(env: MailEnv, org: MailOrgSettings | 
         ready: false,
         provider: 'resend',
         reason: 'no_sender_configured',
-        problem: 'Resend の送信元アドレスが未設定です。Resend で認証済みのドメインのアドレスを入力してください。',
+        problem: 'Resend sender address is not configured. Enter an address from a domain verified in Resend.',
       };
     }
-    return { ready: true, provider: 'resend', from: org.resend_from, summary: `Resend API で ${org.resend_from} から送信します。` };
+    return { ready: true, provider: 'resend', from: org.resend_from, summary: `Sends via the Resend API from ${org.resend_from}.` };
   }
 
   // Void keeps its own bindings and variables out of app code, so ask `sendEmail` itself. A message without recipients
@@ -77,7 +77,7 @@ export async function resolveMailTransport(env: MailEnv, org: MailOrgSettings | 
       ready: false,
       provider: null,
       reason: 'no_provider_configured',
-      problem: `メール送信が設定されていません。${VOID_EMAIL_SETUP_STEPS} Cloudflare を使わない場合は、送信プロバイダーで Resend を選んでください。`,
+      problem: `Email sending is not configured. ${VOID_EMAIL_SETUP_STEPS} If you are not using Cloudflare, select Resend as the mail provider.`,
     };
   }
   if (env.SEND_EMAIL) {
@@ -86,7 +86,7 @@ export async function resolveMailTransport(env: MailEnv, org: MailOrgSettings | 
           ready: false,
           provider: 'cloudflare-email',
           reason: 'no_sender_configured',
-          problem: `SEND_EMAIL バインディングはありますが、送信元 (email.from) がありません。${VOID_EMAIL_SETUP_STEPS}`,
+          problem: `The SEND_EMAIL binding is present, but no sender (email.from) is configured. ${VOID_EMAIL_SETUP_STEPS}`,
         }
       : { ready: true, provider: 'cloudflare-email', from: undefined, summary: PROVIDER_SUMMARIES['cloudflare-email'] };
   }
@@ -97,14 +97,14 @@ export async function resolveMailTransport(env: MailEnv, org: MailOrgSettings | 
         ready: false,
         provider: 'void-platform',
         reason: 'no_sender_configured',
-        problem: `メールの送信手段はありますが、送信元アドレスが決まりません。${VOID_EMAIL_SETUP_STEPS}`,
+        problem: `An email transport is available, but no sender address is configured. ${VOID_EMAIL_SETUP_STEPS}`,
       };
     }
     return {
       ready: true,
       provider: 'dev-inbox',
       from: LOCAL_SENDER,
-      summary: `${PROVIDER_SUMMARIES['dev-inbox']} 送信元: ${LOCAL_SENDER}`,
+      summary: `${PROVIDER_SUMMARIES['dev-inbox']} From: ${LOCAL_SENDER}`,
     };
   }
   const provider = import.meta.env.DEV ? 'dev-inbox' : 'void-platform';
@@ -136,7 +136,7 @@ export async function sendMail(
   preloadedOrg?: OrgSettingsRow | null,
   claim?: MailClaim
 ): Promise<EmailSendResult> {
-  if (!toEmail) return { skipped: true, reason: 'missing_recipient', detail: '送信先のメールアドレスがありません。' };
+  if (!toEmail) return { skipped: true, reason: 'missing_recipient', detail: 'Missing recipient email address.' };
   const safeSubject = sanitizeHeader(subject);
 
   const org = preloadedOrg === undefined ? await readMailSettings(db) : preloadedOrg;
@@ -146,14 +146,14 @@ export async function sendMail(
     return {
       skipped: true,
       reason: 'domain_blocked',
-      detail: `宛先ドメイン ${domain || '(なし)'} は組織設定の「メールを送信してよい宛先ドメイン」にないため送信しませんでした。`,
+      detail: `Recipient domain ${domain || '(none)'} is not in the organization's allowed email recipient domains list.`,
     };
   }
 
   const transport = await resolveMailTransport(env, org);
   if (!transport.ready) return { skipped: true, reason: transport.reason, detail: transport.problem };
   const delivery = claim ? await claim(transport.provider, JSON.stringify([transport.from, toEmail, safeSubject, text])) : {};
-  if (!delivery) return { skipped: true, reason: 'not_pending', detail: '送信対象の通知がありません。' };
+  if (!delivery) return { skipped: true, reason: 'not_pending', detail: 'No pending notification to send.' };
   if (transport.provider === 'resend') {
     return sendViaResend(
       org?.resend_api_key || env.RESEND_API_KEY || '',
@@ -167,7 +167,7 @@ export async function sendMail(
   if (result.ok) return { sent: true, provider: transport.provider };
   const failure = firstFailure(result);
   if (failure.code === 'BINDING_MISSING') {
-    return { skipped: true, reason: 'no_provider_configured', detail: `メール送信が設定されていません。${VOID_EMAIL_SETUP_STEPS}` };
+    return { skipped: true, reason: 'no_provider_configured', detail: `Email sending is not configured. ${VOID_EMAIL_SETUP_STEPS}` };
   }
   console.error(`sendEmail failed for ${toEmail}: ${failure.code} ${failure.message}`);
   return {
@@ -185,16 +185,16 @@ function firstFailure(result: Exclude<SendEmailResult, { ok: true }>): SendEmail
 }
 
 const VOID_ERROR_HINTS: Record<SendEmailErrorCode, string> = {
-  BINDING_MISSING: 'メール送信が設定されていません。',
-  INVALID_FROM: '送信元アドレスがこのアカウントでは使えません。void.config.ts の email.from を確認してください。',
-  INVALID_TO: '宛先のメールアドレスが正しくありません。',
+  BINDING_MISSING: 'Email sending is not configured.',
+  INVALID_FROM: 'The sender address cannot be used with this account. Check email.from in void.config.ts.',
+  INVALID_TO: 'The recipient email address is invalid.',
   UNVERIFIED_DESTINATION:
-    '宛先が認証済みの送信先ではありません。Cloudflare の Email Routing で宛先アドレスを認証するか、Workers Paid で Email Sending を有効にしてください。',
-  MIME_ERROR: 'メールの内容を組み立てられませんでした。',
-  QUOTA_EXCEEDED: 'メール送信の上限に達しました。',
-  IDEMPOTENCY_CONFLICT: '同じ送信キーで別の内容が送信済みです。',
-  OUTCOME_UNKNOWN: '送信できたか確認できませんでした。重複を避けるため、再送の前に送信ログを確認してください。',
-  UPSTREAM_ERROR: 'メール送信サービスが送信を受け付けませんでした。',
+    'The recipient is not a verified destination. Verify the address in Cloudflare Email Routing or enable Email Sending on Workers Paid.',
+  MIME_ERROR: 'Could not construct the email message.',
+  QUOTA_EXCEEDED: 'Email sending quota exceeded.',
+  IDEMPOTENCY_CONFLICT: 'A different message was already sent with the same idempotency key.',
+  OUTCOME_UNKNOWN: 'Could not confirm whether the email was sent. Check delivery logs before retrying to avoid duplicates.',
+  UPSTREAM_ERROR: 'The email service rejected the send request.',
 };
 
 async function sendViaResend(
@@ -220,23 +220,23 @@ async function sendViaResend(
       sent: false,
       provider: 'resend',
       rejected: res.status === 429,
-      error: `Resend が送信を受け付けませんでした (HTTP ${res.status}): ${detail.slice(0, 180)}`,
+      error: `Resend rejected the send request (HTTP ${res.status}): ${detail.slice(0, 180)}`,
     };
   } catch (err) {
-    return { sent: false, provider: 'resend', error: `Resend に接続できませんでした: ${(err as Error).message}` };
+    return { sent: false, provider: 'resend', error: `Could not connect to Resend: ${(err as Error).message}` };
   }
 }
 
 /** One line for an API response or a toast: whether the mail went out, and if not, why. */
 export function describeMailResult(result: EmailSendResult, toEmail: string): { sent: boolean; message: string } {
   if ('skipped' in result) return { sent: false, message: result.detail };
-  if (!result.sent) return { sent: false, message: result.error || 'メールを送信できませんでした。' };
+  if (!result.sent) return { sent: false, message: result.error || 'Failed to send email.' };
   return {
     sent: true,
     message:
       result.provider === 'dev-inbox'
-        ? `${toEmail} 宛てのメールを開発サーバーのローカル受信箱に保存しました。`
-        : `${toEmail} にメールを送信しました。`,
+        ? `Saved email for ${toEmail} to the dev server local inbox.`
+        : `Sent email to ${toEmail}.`,
   };
 }
 
@@ -263,13 +263,13 @@ export interface NotificationEmailInput {
 }
 
 const ACTION_LABELS: Record<string, string> = {
-  mention: 'あなたにメンションしました',
-  assign: 'あなたを担当者に設定しました',
-  review: 'あなたを確認者に設定しました',
-  ball: 'あなたにボールを渡しました',
-  create: '課題を追加しました',
-  comment: 'コメントを追加しました',
-  test: 'テストメールを送信しました',
+  mention: 'mentioned you',
+  assign: 'assigned this issue to you',
+  review: 'requested your review',
+  ball: 'passed the ball to you',
+  create: 'created this issue',
+  comment: 'added a comment',
+  test: 'sent a test email',
 };
 
 /** A name someone chose, for the body of a mail: one line, no link a mail client would make clickable, `max` characters at most. */
@@ -308,29 +308,29 @@ export function buildNotificationEmail(
   const restrict = settings ? !!settings.email_restrict_content : true;
   const hideIssue = restrict || (settings ? !!settings.email_hide_issue_body : true);
   const hideComment = restrict || (settings ? !!settings.email_hide_comment_body : true);
-  const action = ACTION_LABELS[reason] ?? '課題を更新しました';
+  const action = ACTION_LABELS[reason] ?? 'updated this issue';
 
-  const sections: string[] = [`${sanitizeDisplayName(actorName) || 'Tasklog'} さんが ${issueKey} で${action}。`];
+  const sections: string[] = [`${sanitizeDisplayName(actorName) || 'Tasklog'} ${action} on ${issueKey}.`];
   if (restrict) {
-    sections.push('（メールセキュリティ設定により、課題の内容は記載していません）');
+    sections.push('(Issue details are omitted due to email security settings.)');
   } else {
-    sections.push(hideIssue ? '（メールセキュリティ設定により、課題の件名と詳細は記載していません）' : `件名: ${summary}`);
+    sections.push(hideIssue ? '(Issue summary and description are omitted due to email security settings.)' : `Summary: ${summary}`);
     const changeLines = changes.map((c) =>
       c.field && (TEXT_FIELDS.has(c.field) || (hideIssue && c.field === 'custom_fields_json'))
-        ? `${c.label}: 変更されました`
+        ? `${c.label}: changed`
         : `${c.label}: ${asText(c.old)} → ${asText(c.new)}`
     );
-    if (changeLines.length > 0) sections.push(`変更内容:\n${changeLines.join('\n')}`);
-    if (description && !hideIssue) sections.push(`詳細:\n${absoluteLinks(description.slice(0, 2000), origin)}`);
+    if (changeLines.length > 0) sections.push(`Changes:\n${changeLines.join('\n')}`);
+    if (description && !hideIssue) sections.push(`Description:\n${absoluteLinks(description.slice(0, 2000), origin)}`);
     if (commentText) {
       sections.push(
         hideComment
-          ? '（メールセキュリティ設定により、コメントは記載していません）'
-          : `コメント:\n${absoluteLinks(commentText.slice(0, 2000), origin)}`
+          ? '(Comment text is omitted due to email security settings.)'
+          : `Comment:\n${absoluteLinks(commentText.slice(0, 2000), origin)}`
       );
     }
   }
-  sections.push(`課題を開く: ${origin}/view/${issueKey}`);
+  sections.push(`Open issue: ${origin}/view/${issueKey}`);
 
   return { subject: `[Tasklog] ${issueKey} ${hideIssue ? action : sanitizeHeader(summary)}`, text: sections.join('\n\n') };
 }
@@ -342,7 +342,7 @@ export async function sendNotificationEmail(
   preloadedOrg?: OrgSettingsRow | null,
   claim?: MailClaim
 ): Promise<EmailSendResult> {
-  if (!input.toEmail) return { skipped: true, reason: 'missing_recipient', detail: '送信先のメールアドレスがありません。' };
+  if (!input.toEmail) return { skipped: true, reason: 'missing_recipient', detail: 'Missing recipient email address.' };
   const org = preloadedOrg === undefined ? await readMailSettings(db) : preloadedOrg;
   const { subject, text } = buildNotificationEmail(org, input);
   return sendMail(env, db, { toEmail: input.toEmail, subject, text }, org, claim);

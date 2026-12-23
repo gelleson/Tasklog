@@ -32,10 +32,10 @@ function readCells(root: XmlNode, pageId: string, warnings: ImportWarning[]) {
     const id = node.attrs.id ?? cell?.attrs.id ?? '';
     const warn = (reason: string) => warnings.push({ pageId, cellId: id, reason });
     if (!cell) {
-      warn('mxCell がない要素を省略しました');
+      warn('Omitted element without mxCell');
       continue;
     }
-    if (!id || id.length > 512 || cells.has(id)) throw new Error('セル ID が未指定、不正、または重複しています');
+    if (!id || id.length > 512 || cells.has(id)) throw new Error('Cell ID is missing, invalid, or duplicated');
     const attrs = cell.attrs;
     const style = styleMap(attrs.style ?? '');
     const label = cellLabel(node.attrs.label ?? attrs.value ?? '', style);
@@ -46,7 +46,7 @@ function readCells(root: XmlNode, pageId: string, warnings: ImportWarning[]) {
 
 function number(value: string | undefined, fallback = 0) {
   const parsed = value === undefined ? fallback : Number(value);
-  if (!Number.isFinite(parsed) || Math.abs(parsed) > MAX_COORDINATE) throw new Error('座標が範囲外です');
+  if (!Number.isFinite(parsed) || Math.abs(parsed) > MAX_COORDINATE) throw new Error('Coordinate is out of range');
   return parsed;
 }
 
@@ -57,7 +57,7 @@ function point(node: XmlNode, [x, y]: Point): Point {
 function vertexBox(cell: Cell, origin: Point, parent?: Vertex): Box {
   const { geometry } = cell;
   const g = geometry?.attrs ?? {};
-  if (!geometry || !g.width || !g.height || Number(g.width) <= 0 || Number(g.height) <= 0) cell.warn('不足している幅や高さを補いました');
+  if (!geometry || !g.width || !g.height || Number(g.width) <= 0 || Number(g.height) <= 0) cell.warn('Filled in missing width or height');
   let x = number(g.x);
   let y = number(g.y);
   if (parent && geometry && g.relative === '1') {
@@ -83,8 +83,8 @@ function makeVertex(cell: Cell, placement: Placement, cache: Map<string, Importe
   if (cell.style.has('image') || cell.style.get('shape') === 'image') {
     const asset = readRaster(cell.style.get('image') ?? '', cache);
     if (asset) return { ...props, kind: 'image', assetId: asset.id, alt: cell.label };
-    cell.warn('外部画像または未対応の画像を読み込まず、矩形を配置しました');
-    return { ...props, kind: 'rect', text: cell.label || '画像' };
+    cell.warn('Skipped external or unsupported image and placed a rectangle');
+    return { ...props, kind: 'rect', text: cell.label || 'Image' };
   }
   const kind = vertexKind(cell.style, cell.warn);
   return { ...props, kind, ...(cell.label ? { text: cell.label } : {}) };
@@ -102,7 +102,7 @@ function side(dx: number, dy: number): Port {
 
 function end(cell: Cell, start: boolean, vertex: Vertex | undefined, fixed: Point | undefined, towards?: Point): End | undefined {
   if (!vertex) {
-    if (fixed && cell.attrs[start ? 'source' : 'target']) cell.warn(start ? '始点を座標に固定しました' : '終点を座標に固定しました');
+    if (fixed && cell.attrs[start ? 'source' : 'target']) cell.warn(start ? 'Fixed start point to coordinates' : 'Fixed end point to coordinates');
     return fixed && { point: fixed };
   }
   const prefix = start ? 'exit' : 'entry';
@@ -134,12 +134,12 @@ function makeEdge(cell: Cell, placement: Placement, vertices: Map<string, Vertex
   const from = end(cell, true, src, sourcePoint, via.at(0) ?? (dst ? center(dst) : targetPoint));
   const to = end(cell, false, dst, targetPoint, via.at(-1) ?? (src ? center(src) : sourcePoint));
   if (!from || !to) {
-    cell.warn('接続先と端点座標の両方が不明なため、線を省略しました');
+    cell.warn('Omitted line because both target and endpoint coordinates were missing');
     return;
   }
   const edgeStyle = style.get('edgeStyle') ?? '';
   const orthogonal = /^(?:orthogonalEdgeStyle|elbowEdgeStyle|entityRelationEdgeStyle|segmentEdgeStyle)$/.test(edgeStyle);
-  if (edgeStyle && !orthogonal && edgeStyle !== 'none') cell.warn('未対応の経路を近似しました');
+  if (edgeStyle && !orthogonal && edgeStyle !== 'none') cell.warn('Approximated unsupported edge route');
   const route = style.get('curved') === '1' ? 'curve' : orthogonal ? 'orthogonal' : 'straight';
   return {
     ...base,
@@ -163,10 +163,10 @@ function convertPage(cells: Map<string, Cell>, page: Page, mapping: ImportedPage
   function place(cell: Cell): Placement {
     const done = placements.get(cell.id);
     if (done) return done;
-    if (visiting.has(cell.id) || visiting.size >= 128) throw new Error('図形の親子関係が循環しているか深すぎます');
+    if (visiting.has(cell.id) || visiting.size >= 128) throw new Error('Shape hierarchy is circular or too deep');
     visiting.add(cell.id);
     const parent = cells.get(cell.attrs.parent ?? '');
-    if (cell.attrs.parent && !parent) cell.warn('親が見つからないためページ直下に配置しました');
+    if (cell.attrs.parent && !parent) cell.warn('Placed directly on page because parent was not found');
     const inherited = parent && place(parent);
     const parentVertex = parent && vertices.get(parent.id);
     const placement: Placement = {
@@ -178,14 +178,14 @@ function convertPage(cells: Map<string, Cell>, page: Page, mapping: ImportedPage
       if (parent?.attrs.edge === '1') {
         if (cell.label && !placement.hidden) {
           parent.label = [parent.label, cell.label].filter(Boolean).join('\n');
-          cell.warn('線上のラベルを線のテキストにまとめました');
+          cell.warn('Merged edge label into line text');
         }
       } else {
         const vertex = makeVertex(cell, placement, cache, parentVertex);
         vertices.set(cell.id, vertex);
         placement.origin = [vertex.box[0], vertex.box[1]];
         if (vertex.kind === 'group' || vertex.kind === 'frame') placement.parentId = vertex.id;
-        if (parentVertex && parentVertex.kind !== 'frame' && parentVertex.kind !== 'group') cell.warn('グループ以外の親から独立させました');
+        if (parentVertex && parentVertex.kind !== 'frame' && parentVertex.kind !== 'group') cell.warn('Detached from non-group parent');
       }
     }
     placements.set(cell.id, placement);
@@ -214,7 +214,7 @@ export async function convertDrawio(source: Uint8Array<ArrayBuffer>) {
     const mapping: ImportedPage = { sourcePageId, pageId: id, name, cells: [] };
     const cells = readCells(root, sourcePageId || id, warnings);
     if ([...cells.values()].filter((cell) => cell.attrs.vertex === '1' || cell.attrs.edge === '1').length > MAX_PAGE_ELEMENTS)
-      throw new Error('1 ページの図形が 20,000 個を超えています');
+      throw new Error('A single page exceeds 20,000 shapes');
     convertPage(cells, page, mapping, cache);
     pages.push(page);
     mappings.push(mapping);

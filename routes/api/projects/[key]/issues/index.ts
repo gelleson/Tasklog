@@ -69,7 +69,7 @@ export const GET = defineHandler(async (c) => {
       const nums = tokens.map(Number).filter(Boolean);
       const isCategory = col === 'i.category_id';
       const terms = nums.length ? [isCategory ? ANY_CATEGORY_SQL : `${col} IN (SELECT value FROM json_each(?))`] : [];
-      // `none` stands for 未設定, as in the cross-project search.
+      // `none` stands for unset, as in the cross-project search.
       if (isCategory && tokens.includes('none')) terms.push(`${col} IS NULL`);
       if (terms.length) {
         where.push(`(${terms.join(' OR ')})`);
@@ -148,7 +148,7 @@ export const GET = defineHandler(async (c) => {
       params.push(ftsQuery, project.id);
     } else {
       // A link is not shown the address inbound mail put in a description, so it finds no issue by that description either.
-      const unmailed = user.link ? "AND i.description NOT LIKE '%送信元: %'" : '';
+      const unmailed = user.link ? "AND i.description NOT LIKE '%From: %' AND i.description NOT LIKE '%送信元: %'" : '';
       const comments = user.connector
         ? `OR EXISTS (SELECT 1 FROM issue_comments cm WHERE cm.issue_id=i.id ${visibleCommentsSql(user, role)} AND cm.content LIKE ? ESCAPE '\\')`
         : '';
@@ -180,7 +180,7 @@ export const GET = defineHandler(async (c) => {
   const timeSort = { start_date: `, i.start_time ${orderDir}`, due_date: `, ${dueTimeOrderSql(orderDir)}` }[sortKey] ?? '';
 
   const isCsv = sp.get('format') === 'csv';
-  if (isCsv && user.link) return error('共有リンクからは出力できません', 403, 'FORBIDDEN');
+  if (isCsv && user.link) return error('Cannot export from a share link', 403, 'FORBIDDEN');
   // A CSV export holds every matching issue; a page of the list holds at most 500.
   const limit = isCsv ? -1 : Math.min(Math.max(Number(sp.get('limit')) || 100, 1), 500);
   const offset = Math.max(Number(sp.get('offset')) || 0, 0);
@@ -222,24 +222,24 @@ export const GET = defineHandler(async (c) => {
     const issues = await hydrateIssuesWithPeople(env.DB, csvRes.results as IssueListItem[]);
     const customFields = cfItem.rows(cfRes);
     const headers = [
-      'キー',
-      '種別',
-      '件名',
-      '詳細',
-      '状態',
-      '優先度',
-      '担当者',
-      'カテゴリー',
-      'マイルストーン',
-      '開始日',
-      '期限日',
-      '予定時間',
-      '実績時間',
-      '登録日',
-      '更新日',
+      'Key',
+      'Issue Type',
+      'Summary',
+      'Description',
+      'Status',
+      'Priority',
+      'Assignee',
+      'Category',
+      'Milestone',
+      'Start Date',
+      'Due Date',
+      'Estimated Hours',
+      'Actual Hours',
+      'Created',
+      'Updated',
       ...customFields.map((f) => f.name),
-      '開始時刻',
-      '期限時刻',
+      'Start Time',
+      'Due Time',
     ];
     const lines = [headers.map(csvEscape).join(',')];
     for (const r of issues) {
@@ -252,7 +252,7 @@ export const GET = defineHandler(async (c) => {
           r.summary,
           r.description || '',
           r.status_name || '',
-          PRIORITY_MAP[r.priority_id] || '中',
+          PRIORITY_MAP[r.priority_id] || 'Normal',
           assigneeText,
           r.category_name || '',
           r.milestone_name || '',
@@ -364,7 +364,7 @@ export const POST = defineHandler(async (c) => {
   if (denied) return denied;
 
   const body = await parseBody(request);
-  if (!String(body.summary || '').trim()) return error('件名を入力してください', 400);
+  if (!String(body.summary || '').trim()) return error('Please enter a Summary', 400);
   const times = resolveTimes({}, body);
   if (times.error !== null) return error(times.error.message, 400, times.error.code);
   const checked = await checkIssueInput(env.DB, project.id, body);

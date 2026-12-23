@@ -4,7 +4,7 @@ const extension = { scene: 'json', drawio: 'drawio', mermaid: 'mmd' } as const;
 
 /** Persist the same filename across revisions so Git can show a line diff. */
 export async function diagramGitFile(id: string, format: keyof typeof extension, original: Blob) {
-  if (!/^d_[a-f0-9-]{36}$/.test(id)) throw new Error('図のIDが正しくありません');
+  if (!/^d_[a-f0-9-]{36}$/.test(id)) throw new Error('Invalid diagram ID');
   let file = original;
   if (format === 'scene') {
     const scene = parseScene(await original.text());

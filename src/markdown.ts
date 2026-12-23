@@ -39,7 +39,7 @@ export function drawDiagram(code: Element, load = () => import('./mermaid-diagra
     .then(() => load())
     .then((m) => m.renderDiagram(code))
     .catch((err: Error) => {
-      const textContent = `Mermaid の図を表示できません: ${err.message.split('\n')[0]}`;
+      const textContent = `Could not render Mermaid diagram: ${err.message.split('\n')[0]}`;
       (code.closest('pre') ?? code).after(Object.assign(document.createElement('p'), { className: 'text-sm text-muted', textContent }));
     });
   return drawing;
@@ -50,7 +50,7 @@ if (typeof document !== 'undefined') {
     if (state.diagramsEnabled && document.querySelector('[data-tasklog-diagram-src]:not([data-tasklog-diagram-observed])')) {
       void import('./diagrams/embeds.ts')
         .then(({ observeDiagramEmbeds }) => observeDiagramEmbeds(document))
-        .catch((e: unknown) => console.error('図の表示を開始できません', e));
+        .catch((e: unknown) => console.error('Could not start diagram rendering', e));
     }
     for (const code of document.querySelectorAll('code.language-mermaid')) {
       code.classList.remove('language-mermaid');
@@ -141,7 +141,7 @@ function renderInnerMarkdown(
       try {
         const local = new URL(href, dom.document.location.origin);
         if (local.origin === dom.document.location.origin && local.pathname.startsWith('/diagrams/'))
-          link.replaceWith(dom.document.createTextNode('（非公開の図）'));
+          link.replaceWith(dom.document.createTextNode('(Private diagram)'));
       } catch (e) {
         if (!(e instanceof TypeError)) throw e;
       }
@@ -186,7 +186,7 @@ export function renderMarkdown(
     hidePrivateDiagrams = false,
   }: { allowExternalImages?: boolean; dom?: MarkdownDom | null; diagrams?: boolean; hidePrivateDiagrams?: boolean } = {}
 ): string {
-  if (!raw) return '<p class="text-muted">（記述なし）</p>';
+  if (!raw) return '<p class="text-muted">(No description)</p>';
   const normalized = asText(raw).replace(/\r\n/g, '\n');
   // Unguessable, as text can spell a placeholder through entities or markup that sanitizing removes.
   const placeholder = `TASKLOGDETAIL${crypto.getRandomValues(new Uint32Array(2)).join('X')}X`;
@@ -195,7 +195,7 @@ export function renderMarkdown(
   const withPlaceholders = replaceDetails(normalized, (title, body) => {
     const idx = detailBlocks.length;
     detailBlocks.push(
-      `<details class="fold-toggle"><summary>${esc(title.trim() || '詳細を表示')}</summary><div class="fold-toggle-body">${renderInnerMarkdown(body.trim(), allowExternalImages, dom, diagrams && state.diagramsEnabled, hidePrivateDiagrams)}</div></details>`
+      `<details class="fold-toggle"><summary>${esc(title.trim() || 'Show details')}</summary><div class="fold-toggle-body">${renderInnerMarkdown(body.trim(), allowExternalImages, dom, diagrams && state.diagramsEnabled, hidePrivateDiagrams)}</div></details>`
     );
     return `\n\n${placeholder}${idx}END\n\n`;
   });
@@ -236,7 +236,7 @@ function insertMarkdownSyntax(ta: HTMLTextAreaElement, before: string, after = '
 export function renderNotifyChipsHtml(members: ApiData[] = [], selectedIds: Set<number> = new Set(), prefix = 'notify') {
   const list = members.filter((m: ApiData) => m.id !== state.user?.id);
   if (list.length === 0) {
-    return `<span class="text-xs text-muted">通知可能な他メンバーがいません</span>`;
+    return `<span class="text-xs text-muted">No other members available to notify</span>`;
   }
   return `
     <div class="notify-chips" data-notify-group="${esc(prefix)}">
@@ -271,7 +271,7 @@ export function bindNotifyChips(root: HTMLElement, selectedIds: Set<number>) {
 
 async function uploadEditorFile(file: File, { projectKey, issueId = null, wikiId = null }: EditorOptions) {
   if (!projectKey) {
-    toast('アップロード先のプロジェクトが特定できません', 'error');
+    toast('Could not determine the project to upload to', 'error');
     return null;
   }
   const fd = new FormData();
@@ -280,7 +280,7 @@ async function uploadEditorFile(file: File, { projectKey, issueId = null, wikiId
   if (wikiId) fd.append('wiki_id', String(wikiId));
   // Without an issue or page yet, the file is kept out of the shared files and attached when the issue or page is saved.
   if (!issueId && !wikiId) fd.append('inline', '1');
-  toast(`${file.name} をアップロード中...`);
+  toast(`Uploading ${file.name}...`);
   const res = await api(`/api/projects/${encodeURIComponent(projectKey)}/files/upload`, {
     method: 'POST',
     body: fd,
@@ -415,9 +415,9 @@ const MD_ACTIONS: Partial<Record<string, [string, string?]>> = {
   task: ['\n- [ ] '],
   quote: ['\n> '],
   code: ['\n```\n', '\n```\n'],
-  link: ['[リンクテキスト](https://', ')'],
-  table: ['\n| 列1 | 列2 |\n| --- | --- |\n| 値1 | 値2 |\n'],
-  toggle: ['\n:::details 詳細タイトル\n', '\n:::\n'],
+  link: ['[Link text](https://', ')'],
+  table: ['\n| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |\n'],
+  toggle: ['\n:::details Details title\n', '\n:::\n'],
 };
 
 export interface MarkdownToolbarOptions {
@@ -430,25 +430,25 @@ export function renderMarkdownToolbarHtml(prefix = 'md', { mention = true, showP
   return `
     <div class="md-toolbar">
       <div class="md-toolbar-group">
-        ${mention ? '<button type="button" class="md-tool-btn" data-md-act="mention" title="メンバーにメンション (@)">@</button>' : ''}
-        <button type="button" class="md-tool-btn" data-md-act="image" title="画像・ファイルをアップロード挿入（コピペ/D&Dも対応）">${ICONS.image}</button>
+        ${mention ? '<button type="button" class="md-tool-btn" data-md-act="mention" title="Mention a member (@)">@</button>' : ''}
+        <button type="button" class="md-tool-btn" data-md-act="image" title="Upload and insert image or file (paste and drag-and-drop supported)">${ICONS.image}</button>
         <input type="file" id="${prefix}-inline-upload" style="display:none;" multiple />
-        ${state.diagramsEnabled ? `<button type="button" class="md-tool-btn" data-md-act="diagram" title="作図ボードから図を挿入">${ICONS.diagram}図を挿入</button>` : ''}
-        <button type="button" class="md-tool-btn" data-md-act="toggle" title="折りたたみトグル (:::details)">${ICONS.sliders}</button>
+        ${state.diagramsEnabled ? `<button type="button" class="md-tool-btn" data-md-act="diagram" title="Insert diagram from Diagrams">${ICONS.diagram}Insert Diagram</button>` : ''}
+        <button type="button" class="md-tool-btn" data-md-act="toggle" title="Collapsible toggle (:::details)">${ICONS.sliders}</button>
       </div>
       <div class="md-toolbar-group">
-        <button type="button" class="btn-pill ai-pill" style="height:24px;padding:0 9px;font-size:11px;margin-right:4px;" id="${prefix}-ai-review-btn">${ICONS.sparkle} AIレビュー</button>
-        <button type="button" class="md-tool-btn" data-md-act="bold" title="太字"><strong>B</strong></button>
-        <button type="button" class="md-tool-btn" data-md-act="italic" title="斜体"><em>I</em></button>
-        <button type="button" class="md-tool-btn" data-md-act="strike" title="打ち消し線"><s>S</s></button>
-        <button type="button" class="md-tool-btn" data-md-act="ul" title="箇条書き">•≡</button>
-        <button type="button" class="md-tool-btn" data-md-act="ol" title="番号付きリスト">1.</button>
-        <button type="button" class="md-tool-btn" data-md-act="task" title="チェックリスト">${ICONS.checkSquare}</button>
-        <button type="button" class="md-tool-btn" data-md-act="table" title="テーブル">⊞</button>
-        <button type="button" class="md-tool-btn" data-md-act="quote" title="引用">${ICONS.quote}</button>
-        <button type="button" class="md-tool-btn" data-md-act="code" title="コードブロック">{}</button>
-        <button type="button" class="md-tool-btn" data-md-act="link" title="リンク">${ICONS.link}</button>
-        ${showPreviewButton ? `<button type="button" class="btn btn-xs md-preview-toggle-btn" id="${prefix}-toggle-preview">プレビュー</button>` : ''}
+        <button type="button" class="btn-pill ai-pill" style="height:24px;padding:0 9px;font-size:11px;margin-right:4px;" id="${prefix}-ai-review-btn">${ICONS.sparkle} AI Review</button>
+        <button type="button" class="md-tool-btn" data-md-act="bold" title="Bold"><strong>B</strong></button>
+        <button type="button" class="md-tool-btn" data-md-act="italic" title="Italic"><em>I</em></button>
+        <button type="button" class="md-tool-btn" data-md-act="strike" title="Strikethrough"><s>S</s></button>
+        <button type="button" class="md-tool-btn" data-md-act="ul" title="Bullet list">•≡</button>
+        <button type="button" class="md-tool-btn" data-md-act="ol" title="Numbered list">1.</button>
+        <button type="button" class="md-tool-btn" data-md-act="task" title="Checklist">${ICONS.checkSquare}</button>
+        <button type="button" class="md-tool-btn" data-md-act="table" title="Table">⊞</button>
+        <button type="button" class="md-tool-btn" data-md-act="quote" title="Quote">${ICONS.quote}</button>
+        <button type="button" class="md-tool-btn" data-md-act="code" title="Code block">{}</button>
+        <button type="button" class="md-tool-btn" data-md-act="link" title="Link">${ICONS.link}</button>
+        ${showPreviewButton ? `<button type="button" class="btn btn-xs md-preview-toggle-btn" id="${prefix}-toggle-preview">Preview</button>` : ''}
       </div>
     </div>
   `;
@@ -472,10 +472,10 @@ export function bindMarkdownToolbar(
   const setPreview = (show: boolean) => {
     if (!previewEl) return;
     previewMode = show;
-    previewEl.innerHTML = show ? renderMarkdown(ta.value || '（内容なし）', { diagrams: true }) : '';
+    previewEl.innerHTML = show ? renderMarkdown(ta.value || '(No content)', { diagrams: true }) : '';
     ta.style.display = show ? 'none' : 'block';
     previewEl.style.display = show ? 'block' : 'none';
-    for (const button of toggles) button.textContent = show ? '編集に戻る' : 'プレビュー';
+    for (const button of toggles) button.textContent = show ? 'Edit' : 'Preview';
   };
   for (const button of toggles) {
     button.onclick = () => {
@@ -497,7 +497,7 @@ export function bindMarkdownToolbar(
         if (!att) continue;
         const url = `/api/attachments/${att.id}/download`;
         insertMarkdownSyntax(ta, isEmbeddedFile(file) ? `\n![${att.filename}](${url})\n` : `\n[${att.filename}](${url})\n`);
-        toast(`${att.filename} をアップロードしました`);
+        toast(`Uploaded ${att.filename}`);
         if (options.onUploaded) options.onUploaded(att);
       } catch (err) {
         toast((err as Error).message, 'error');
@@ -577,7 +577,7 @@ export function bindMarkdownToolbar(
                 : undefined
             );
           })
-          .catch((e: unknown) => toast(e instanceof Error ? e.message : '図の一覧を開けません', 'error'));
+          .catch((e: unknown) => toast(e instanceof Error ? e.message : 'Could not open diagram list', 'error'));
       } else {
         const pair = MD_ACTIONS[act];
         if (pair) insertMarkdownSyntax(ta, pair[0], pair[1]);

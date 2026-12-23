@@ -17,10 +17,10 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
 
   const pwHash = await hashPassword('tasklog123');
   const demoUsers = [
-    { user_id: 'admin', email: 'admin@tasklog.example', name: '山田 太郎', role: 'admin', color: '#4263EB' },
-    { user_id: 'sato', email: 'sato@tasklog.example', name: '佐藤 美咲', role: 'member', color: '#1C7ED6' },
-    { user_id: 'suzuki', email: 'suzuki@tasklog.example', name: '鈴木 健太', role: 'member', color: '#E8590C' },
-    { user_id: 'tanaka', email: 'tanaka@tasklog.example', name: '田中 彩花', role: 'member', color: '#D6336C' },
+    { user_id: 'admin', email: 'admin@tasklog.example', name: 'Alex Yamada', role: 'admin', color: '#4263EB' },
+    { user_id: 'sato', email: 'sato@tasklog.example', name: 'Misaki Sato', role: 'member', color: '#1C7ED6' },
+    { user_id: 'suzuki', email: 'suzuki@tasklog.example', name: 'Kenta Suzuki', role: 'member', color: '#E8590C' },
+    { user_id: 'tanaka', email: 'tanaka@tasklog.example', name: 'Ayaka Tanaka', role: 'member', color: '#D6336C' },
   ];
 
   const userIds: number[] = [];
@@ -31,7 +31,7 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       .bind(u.user_id, u.email, u.name, pwHash, u.role, u.color)
       .run();
     userIds.push(res.meta.last_row_id);
-    await env.DB.prepare("INSERT INTO api_keys (user_id, api_key, memo) VALUES (?, ?, 'デモ用APIキー')")
+    await env.DB.prepare("INSERT INTO api_keys (user_id, api_key, memo) VALUES (?, ?, 'Demo API key')")
       .bind(res.meta.last_row_id, `pk_${randomHex(20)}`)
       .run();
   }
@@ -40,12 +40,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
   await env.DB.prepare("UPDATE space_settings SET space_name = 'Tasklog Demo Space' WHERE id = 1").run();
 
   const p1 = await env.DB.prepare(
-    "INSERT INTO projects (project_key, name, description, icon_color, theme, created_by) VALUES ('TASK', 'Tasklog コア開発', 'Cloudflare Workers + D1 + R2で動作するOSSプロジェクト管理ツール', '#4655C4', 'indigo', ?)"
+    "INSERT INTO projects (project_key, name, description, icon_color, theme, created_by) VALUES ('TASK', 'Tasklog Core', 'Open-source project management tool running on Cloudflare Workers + D1 + R2', '#4655C4', 'indigo', ?)"
   )
     .bind(adminId)
     .run();
   const packId = p1.meta.last_row_id;
-  await initProjectDefaults(env.DB, packId, adminId, 'Tasklog コア開発');
+  await initProjectDefaults(env.DB, packId, adminId, 'Tasklog Core');
   for (const uid of [satoId, suzukiId, tanakaId]) {
     await env.DB.prepare("INSERT OR IGNORE INTO project_members (project_id, user_id, role, pinned) VALUES (?, ?, 'member', 1)")
       .bind(packId, uid)
@@ -54,12 +54,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
   await env.DB.prepare('UPDATE project_members SET pinned = 1 WHERE project_id = ? AND user_id = ?').bind(packId, adminId).run();
 
   const p2 = await env.DB.prepare(
-    "INSERT INTO projects (project_key, name, description, icon_color, theme, created_by) VALUES ('WEB', 'コーポレートサイト刷新', 'ブランドリニューアルとLP制作', '#c97279', 'rose', ?)"
+    "INSERT INTO projects (project_key, name, description, icon_color, theme, created_by) VALUES ('WEB', 'Corporate Website Refresh', 'Brand renewal and landing page creation', '#c97279', 'rose', ?)"
   )
     .bind(adminId)
     .run();
   const webId = p2.meta.last_row_id;
-  await initProjectDefaults(env.DB, webId, adminId, 'コーポレートサイト刷新');
+  await initProjectDefaults(env.DB, webId, adminId, 'Corporate Website Refresh');
   for (const uid of [satoId, tanakaId]) {
     await env.DB.prepare("INSERT OR IGNORE INTO project_members (project_id, user_id, role, pinned) VALUES (?, ?, 'member', 0)")
       .bind(webId, uid)
@@ -67,12 +67,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
   }
 
   const p3 = await env.DB.prepare(
-    "INSERT INTO projects (project_key, name, description, icon_color, theme, created_by) VALUES ('MKT', 'OSSリリース施策', 'ローンチ準備とドキュメント整備', '#393939', 'charcoal', ?)"
+    "INSERT INTO projects (project_key, name, description, icon_color, theme, created_by) VALUES ('MKT', 'OSS Release Campaign', 'Launch preparation and documentation updates', '#393939', 'charcoal', ?)"
   )
     .bind(adminId)
     .run();
   const mktId = p3.meta.last_row_id;
-  await initProjectDefaults(env.DB, mktId, adminId, 'OSSリリース施策');
+  await initProjectDefaults(env.DB, mktId, adminId, 'OSS Release Campaign');
 
   async function getMeta(projectId: number): Promise<{ typeByName: Record<string, number>; statusByName: Record<string, number> }> {
     const types = (
@@ -87,20 +87,20 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
     };
   }
 
-  const catFe = (await env.DB.prepare("INSERT INTO categories (project_id, name) VALUES (?, 'フロントエンド')").bind(packId).run()).meta
+  const catFe = (await env.DB.prepare("INSERT INTO categories (project_id, name) VALUES (?, 'Frontend')").bind(packId).run()).meta
     .last_row_id;
   const catBe = (await env.DB.prepare("INSERT INTO categories (project_id, name) VALUES (?, 'Workers API')").bind(packId).run()).meta
     .last_row_id;
-  const catInfra = (await env.DB.prepare("INSERT INTO categories (project_id, name) VALUES (?, 'Cloudflareインフラ')").bind(packId).run())
+  const catInfra = (await env.DB.prepare("INSERT INTO categories (project_id, name) VALUES (?, 'Cloudflare Infra')").bind(packId).run())
     .meta.last_row_id;
 
   const ms1 = (
-    await env.DB.prepare("INSERT INTO milestones (project_id, name, start_date, release_due_date) VALUES (?, 'v1.0 MVPリリース', ?, ?)")
+    await env.DB.prepare("INSERT INTO milestones (project_id, name, start_date, release_due_date) VALUES (?, 'v1.0 MVP Release', ?, ?)")
       .bind(packId, addDays(-10), addDays(14))
       .run()
   ).meta.last_row_id;
   const ms2 = (
-    await env.DB.prepare("INSERT INTO milestones (project_id, name, start_date, release_due_date) VALUES (?, 'v1.1 GitHub連携強化', ?, ?)")
+    await env.DB.prepare("INSERT INTO milestones (project_id, name, start_date, release_due_date) VALUES (?, 'v1.1 GitHub Integration', ?, ?)")
       .bind(packId, addDays(15), addDays(35))
       .run()
   ).meta.last_row_id;
@@ -108,8 +108,8 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
   const packMeta = await getMeta(packId);
   const packIssues = [
     {
-      type: 'タスク',
-      status: '完了',
+      type: 'Task',
+      status: 'Closed',
       priority: 2,
       assignee: adminId,
       cat: catInfra,
@@ -118,12 +118,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       due: addDays(-4),
       est: 6,
       act: 5.5,
-      summary: 'Cloudflare D1スキーマ設計とマイグレーション整備',
-      desc: 'プロジェクト・課題・Wiki・ファイル・GitHub連携を含むD1スキーマを設計。',
+      summary: 'Design Cloudflare D1 schema and migrations',
+      desc: 'Design the D1 schema covering projects, issues, Wiki, files, and GitHub integration.',
     },
     {
-      type: 'タスク',
-      status: '処理済み',
+      type: 'Task',
+      status: 'Resolved',
       priority: 2,
       assignee: satoId,
       cat: catFe,
@@ -132,12 +132,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       due: addDays(-1),
       est: 12,
       act: 10,
-      summary: 'サイドバーと課題一覧UI実装',
-      desc: 'グローバルバー・サイドバー・課題一覧テーブル・右スライドパネルを実装。',
+      summary: 'Implement sidebar and issue list UI',
+      desc: 'Build the global bar, sidebar, issue list table, and right slide-over panel.',
     },
     {
-      type: 'タスク',
-      status: '処理中',
+      type: 'Task',
+      status: 'In Progress',
       priority: 2,
       assignee: adminId,
       cat: catFe,
@@ -146,12 +146,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       due: addDays(4),
       est: 16,
       act: 8,
-      summary: 'ガントチャート（プロジェクト単体 & 横断ビュー）の実装',
-      desc: 'バーのドラッグによる日程変更、日/週/月スケール切替、担当者グルーピング、サイドパネル詳細表示を実装。',
+      summary: 'Implement Gantt chart (project and cross-project views)',
+      desc: 'Support dragging bars to reschedule, day/week/month zoom levels, assignee grouping, and detail side panel.',
     },
     {
-      type: 'バグ',
-      status: '未対応',
+      type: 'Bug',
+      status: 'Open',
       priority: 2,
       assignee: adminId,
       cat: catBe,
@@ -160,12 +160,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       due: addDays(-1),
       est: 3,
       act: null,
-      summary: '課題一括更新時にマイルストーンを未設定に戻せない不具合',
-      desc: '一括編集モーダルで空値を選択した際の挙動を修正する。',
+      summary: 'Bulk update cannot clear milestone back to unset',
+      desc: 'Fix handling when selecting an empty value in the bulk edit modal.',
     },
     {
-      type: '要望',
-      status: '処理中',
+      type: 'Request',
+      status: 'In Progress',
       priority: 3,
       assignee: suzukiId,
       cat: catBe,
@@ -174,12 +174,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       due: addDays(5),
       est: 10,
       act: 4,
-      summary: 'GitHubリポジトリ連携とWebhook自動課題クローズ機能',
-      desc: 'GitタブからGitHubのファイル・コミット・ブランチ・PRを閲覧できるようにする。',
+      summary: 'GitHub repository integration and webhook auto-close',
+      desc: 'Allow browsing GitHub files, commits, branches, and PRs from the Git tab.',
     },
     {
-      type: 'タスク',
-      status: '未対応',
+      type: 'Task',
+      status: 'Open',
       priority: 3,
       assignee: tanakaId,
       cat: catFe,
@@ -188,12 +188,12 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       due: addDays(7),
       est: 8,
       act: null,
-      summary: 'プロジェクトデータのインポート・エクスポート機能',
-      desc: 'JSON ファイルでのデータ書き出し・読み込みと、CSV ファイルからの課題取り込みに対応する。',
+      summary: 'Project data import and export',
+      desc: 'Support exporting/importing project data as JSON and importing issues from CSV files.',
     },
     {
-      type: '要望',
-      status: '未対応',
+      type: 'Request',
+      status: 'Open',
       priority: 4,
       assignee: satoId,
       cat: catFe,
@@ -202,8 +202,8 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       due: addDays(20),
       est: 6,
       act: null,
-      summary: 'プロジェクト別テーマカラー切替（10色パレット）',
-      desc: 'プロジェクト設定のテーマ画面からサイドバーのテーマカラーを変更できるようにする。',
+      summary: 'Per-project theme color switching (10-color palette)',
+      desc: 'Allow changing the sidebar theme color from the project theme settings screen.',
     },
   ];
 
@@ -258,10 +258,10 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
       seq,
       subKey,
       createdPackIssues[2].id,
-      packMeta.typeByName['タスク'],
-      'ガントチャート左ペインの折りたたみ対応',
-      '左テーブルの表示/非表示を切り替え可能にする。',
-      packMeta.statusByName['処理中'],
+      packMeta.typeByName['Task'],
+      'Support collapsing the Gantt chart left pane',
+      'Allow toggling visibility of the left table pane.',
+      packMeta.statusByName['In Progress'],
       3,
       satoId,
       catFe,
@@ -278,8 +278,8 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
   await env.DB.prepare('INSERT INTO issue_comments (issue_id, content, change_log_json, created_by) VALUES (?, ?, ?, ?)')
     .bind(
       createdPackIssues[2].id,
-      '@sato サイドパネルのUI素晴らしいです！ドラッグでの日程変更も動作しました。',
-      JSON.stringify([{ field: 'status_id', label: '状態', old: '未対応', new: '処理中' }]),
+      '@sato The side panel UI looks great! Drag-and-drop rescheduling worked as well.',
+      JSON.stringify([{ field: 'status_id', label: 'Status', old: 'Open', new: 'In Progress' }]),
       adminId
     )
     .run();
@@ -294,7 +294,7 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
     .run();
   await env.DB.prepare(
     `INSERT INTO github_events (project_id, repo_id, event_type, ref_number, title, body, author, url, sha, state, linked_issue_keys_json)
-     VALUES (?, ?, 'pull_request', 12, 'feat: ガントチャートとボードのD&D対応 (TASK-3)', 'TASK-3 のガントチャート実装を追加しました。', 'sato', '', 'a8f3d21', 'open', '["TASK-3"]')`
+     VALUES (?, ?, 'pull_request', 12, 'feat: D&D support for Gantt chart and board (TASK-3)', 'Added the Gantt chart implementation for TASK-3.', 'sato', '', 'a8f3d21', 'open', '["TASK-3"]')`
   )
     .bind(packId, ghRepo.meta.last_row_id)
     .run();
@@ -308,31 +308,31 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
   const webMeta = await getMeta(webId);
   const webIssues = [
     {
-      type: 'タスク',
-      status: '処理中',
+      type: 'Task',
+      status: 'In Progress',
       priority: 2,
       assignee: satoId,
       start: addDays(-4),
       due: addDays(6),
-      summary: 'トップページ新デザインのカンプ作成',
+      summary: 'Create new homepage design mockup',
     },
     {
-      type: 'タスク',
-      status: '未対応',
+      type: 'Task',
+      status: 'Open',
       priority: 3,
       assignee: tanakaId,
       start: addDays(2),
       due: addDays(10),
-      summary: '導入事例ページのヒアリングと原稿執筆',
+      summary: 'Interview and draft customer case study page',
     },
     {
-      type: 'バグ',
-      status: '完了',
+      type: 'Bug',
+      status: 'Closed',
       priority: 2,
       assignee: adminId,
       start: addDays(-7),
       due: addDays(-2),
-      summary: 'モバイル表示時のグローバルナビ崩れ修正',
+      summary: 'Fix broken global navigation layout on mobile',
     },
   ];
   let wSeq = 0;
@@ -370,16 +370,16 @@ export async function seedDemoDataIfEmpty(env: { DB: D1Database }): Promise<bool
 
   const wikiPages = [
     {
-      name: 'Cloudflareデプロイ手順',
-      tags: ['インフラ', 'Cloudflare'],
+      name: 'Cloudflare Deployment Guide',
+      tags: ['Infra', 'Cloudflare'],
       content:
-        '# Cloudflare Workers デプロイ手順\n\n月額$5のWorkers Paidプランで運用できます。\n\n```bash\nnpx wrangler d1 create tasklog-db\nnpx wrangler r2 bucket create tasklog-storage\nnpm run db:migrate:remote\nnpm run deploy\n```\n',
+        '# Cloudflare Workers Deployment Guide\n\nRuns on the $5/month Workers Paid plan.\n\n```bash\nnpx wrangler d1 create tasklog-db\nnpx wrangler r2 bucket create tasklog-storage\nnpm run db:migrate:remote\nnpm run deploy\n```\n',
     },
     {
-      name: 'データのインポート・エクスポート',
-      tags: ['運用', 'ガイド'],
+      name: 'Import and Export Data',
+      tags: ['Operations', 'Guide'],
       content:
-        '# データのインポート・エクスポート\n\nプロジェクト設定の「インポート・エクスポート」から次の入出力を利用できます。\n\n1. **プロジェクトJSON入出力（tasklog-export-v1）**\n2. **課題CSVインポート（UTF-8 / Shift_JIS 対応）**\n3. **REST API / tasklog CLI による一括操作**\n',
+        '# Import and Export Data\n\nYou can use the following options from Project Settings > Import & Export:\n\n1. **Project JSON export/import (tasklog-export-v1)**\n2. **Issue CSV import (UTF-8 / Shift_JIS supported)**\n3. **Bulk operations via REST API / tasklog CLI**\n',
     },
   ];
   for (const wp of wikiPages) {

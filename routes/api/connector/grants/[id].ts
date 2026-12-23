@@ -9,7 +9,7 @@ export const DELETE = defineHandler(async (c) => {
   if (denied) return denied;
   const id = digitsParam(c, 'id');
   const removed = id && (await c.env.DB.prepare('DELETE FROM mcp_grants WHERE id=? AND user_id=? RETURNING id').bind(id, user.id).first());
-  return removed ? json({ ok: true }) : error('接続が見つかりません。', 404);
+  return removed ? json({ ok: true }) : error('Connection not found.', 404);
 });
 
 export const PATCH = defineHandler(async (c) => {
@@ -17,10 +17,10 @@ export const PATCH = defineHandler(async (c) => {
   if (denied) return denied;
   const id = digitsParam(c, 'id');
   const { projects: ids, userId } = await parseBody(c.req.raw);
-  if (!id || userId !== user.id) return error('対象を選び直してください。');
+  if (!id || userId !== user.id) return error('Please select the target again.');
   const db = c.env.DB;
   const projects = await selectedProjects(db, user, ids);
-  if (!projects) return error('プロジェクトを共有できません。', 403);
+  if (!projects) return error('Cannot share this Project.', 403);
   const [updated] = await db.batch([
     db
       .prepare('UPDATE mcp_grants SET project_ids=? WHERE id=? AND user_id=? AND code_hash IS NULL AND expires_at>?')
@@ -32,5 +32,5 @@ export const PATCH = defineHandler(async (c) => {
       )
       .bind(id, projects, id, user.id),
   ]);
-  return updated.meta.changes ? json({ ok: true }) : error('接続が見つかりません。', 404);
+  return updated.meta.changes ? json({ ok: true }) : error('Connection not found.', 404);
 });

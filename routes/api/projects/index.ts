@@ -44,7 +44,7 @@ export const POST = defineHandler(async (c) => {
   const name = String(body.name || '').trim();
   const projectKey = sanitizeProjectKey(body.project_key || body.projectKey);
   if (!name || !projectKey || projectKey.length < 2) {
-    return error('プロジェクト名と2文字以上の英大文字プロジェクトキーを入力してください', 400);
+    return error('Please enter a Project name and an uppercase Project key of at least 2 characters', 400);
   }
 
   const db = orm(env.DB);
@@ -53,14 +53,14 @@ export const POST = defineHandler(async (c) => {
     .from(projects)
     .where(eq(projects.project_key, sql`UPPER(${projectKey})`))
     .get();
-  if (exists) return error(`プロジェクトキー ${projectKey} は既に使用されています`, 409);
+  if (exists) return error(`Project key ${projectKey} is already in use`, 409);
 
   const colors = ['#4263EB', '#1C7ED6', '#7048E8', '#AE3EC9', '#D6336C', '#E03131', '#E8590C', '#495057'];
   const iconColor =
     body.icon_color === undefined || body.icon_color === ''
       ? colors[Math.floor(Math.random() * colors.length)]
       : String(body.icon_color).trim();
-  if (!isValidHexColor(iconColor)) return error('アイコン色は #RRGGBB 形式で指定してください', 400);
+  if (!isValidHexColor(iconColor)) return error('Icon color must be in #RRGGBB format', 400);
 
   const theme = isThemeId(body.theme) ? body.theme : DEFAULT_THEME;
 

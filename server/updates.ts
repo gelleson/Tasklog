@@ -37,7 +37,7 @@ export async function updates(ctx: ApiContext, action: 'status' | 'notice' | 'ap
     env: { DB },
   } = ctx;
   const operator = await updateOperator(ctx);
-  if (!operator) return error('更新権限が必要です', 403, 'FORBIDDEN');
+  if (!operator) return error('Update permission is required', 403, 'FORBIDDEN');
   const { actor, session } = operator;
   const db = orm(DB);
   const seen = exists(
@@ -94,11 +94,11 @@ export async function updates(ctx: ApiContext, action: 'status' | 'notice' | 'ap
                 ? 'blocked'
                 : null)),
     });
-  if (request.headers.get('Origin') !== ctx.url.origin) return error('同じサイトから操作してください', 403, 'FORBIDDEN');
+  if (request.headers.get('Origin') !== ctx.url.origin) return error('Perform this action from the same origin', 403, 'FORBIDDEN');
   const body = await parseBody(request);
   if (typeof body.candidateId !== 'string' || Object.keys(body).length !== 1)
-    return error('更新候補を指定してください', 400, 'INVALID_CANDIDATE');
-  const conflict = () => error('更新候補が変わりました。設定から確認してください', 409, 'STALE_CANDIDATE');
+    return error('Specify an update candidate', 400, 'INVALID_CANDIDATE');
+  const conflict = () => error('The update candidate has changed. Check it in settings.', 409, 'STALE_CANDIDATE');
   const { candidateId } = body;
   const receipt = async () => {
     const existing = await db.select({ id: jobs.id }).from(jobs).where(eq(jobs.candidate_id, candidateId)).get();
@@ -166,7 +166,7 @@ export async function updates(ctx: ApiContext, action: 'status' | 'notice' | 'ap
   if (!inserted.length) return receipt();
   await recordAuditLog(DB, {
     user: ctx.user,
-    action: 'Tasklog の更新を申請',
+    action: 'Request Tasklog update',
     category: 'org',
     target: 'v' + candidate.version,
     details: { jobId: id },

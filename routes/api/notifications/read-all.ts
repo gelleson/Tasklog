@@ -7,7 +7,7 @@ export const POST = defineHandler(async (c) => {
   const { denied, user } = requireAuth(c.get('currentUser'));
   if (denied) return denied;
   if (c.req.query('project') !== undefined || c.req.query('filter') !== undefined)
-    return error('対象を絞るときは read-filtered を使用してください', 400, 'INVALID_QUERY');
+    return error('Use read-filtered when filtering notifications', 400, 'INVALID_QUERY');
   const visible = visibleNotifications(user);
   await c.env.DB.prepare(
     `UPDATE notifications AS n SET is_read=1

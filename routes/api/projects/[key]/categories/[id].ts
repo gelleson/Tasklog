@@ -5,7 +5,7 @@ export const PATCH = defineHandler(async (c) =>
   updateProjectResource(c, await requireProjectAdmin(c, 'NOT_FOUND'), {
     table: 'categories',
     key: 'category',
-    emptyNameError: 'カテゴリー名を入力してください',
+    emptyNameError: 'Please enter a Category name',
   })
 );
 

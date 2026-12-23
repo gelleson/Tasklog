@@ -18,18 +18,18 @@ type Parser = (value: unknown, key: string) => Parsed;
 const stringOrNull = (v: unknown): string | null => (v === null ? '' : typeof v === 'string' ? v.trim() : null);
 
 const flag: Parser = (v, key) =>
-  typeof v === 'boolean' || v === 0 || v === 1 ? { value: v ? 1 : 0 } : { error: `${key} は true か false で指定してください` };
+  typeof v === 'boolean' || v === 0 || v === 1 ? { value: v ? 1 : 0 } : { error: `${key} must be true or false` };
 
 const text: Parser = (v, key) => {
   const s = stringOrNull(v);
-  return s === null ? { error: `${key} は文字列で指定してください` } : { value: s };
+  return s === null ? { error: `${key} must be a string` } : { value: s };
 };
 
 const httpUrl: Parser = (v, key) => {
   const s = stringOrNull(v);
-  if (s === null) return { error: `${key} は http(s) の URL で指定してください` };
+  if (s === null) return { error: `${key} must be an http(s) URL` };
   if (!s) return { value: '' };
-  return URL.canParse(s) && /^https?:$/.test(new URL(s).protocol) ? { value: s } : { error: `${key} は http(s) の URL で指定してください` };
+  return URL.canParse(s) && /^https?:$/.test(new URL(s).protocol) ? { value: s } : { error: `${key} must be an http(s) URL` };
 };
 
 /**
@@ -38,11 +38,11 @@ const httpUrl: Parser = (v, key) => {
  */
 const tlsUrl: Parser = (v, key) => {
   const s = stringOrNull(v);
-  if (s === null) return { error: `${key} は https の URL で指定してください` };
+  if (s === null) return { error: `${key} must be an https URL` };
   if (!s) return { value: '' };
   const url = URL.canParse(s) ? new URL(s) : null;
   const loopback = url?.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  return url?.protocol === 'https:' || loopback ? { value: s } : { error: `${key} は https の URL で指定してください` };
+  return url?.protocol === 'https:' || loopback ? { value: s } : { error: `${key} must be an https URL` };
 };
 
 const intRange =
@@ -51,7 +51,7 @@ const intRange =
     const n = typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : v;
     return typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max
       ? { value: n }
-      : { error: `${key} は ${min} から ${max} の整数で指定してください` };
+      : { error: `${key} must be an integer between ${min} and ${max}` };
   };
 
 const oneOf =
@@ -59,12 +59,12 @@ const oneOf =
   (v, key) =>
     typeof v === 'string' && allowed.includes(v)
       ? { value: v }
-      : { error: `${key} は ${allowed.join(' / ')} のいずれかで指定してください` };
+      : { error: `${key} must be one of: ${allowed.join(' / ')}` };
 
 /** A stored credential: an empty value keeps the one already saved, since the API never sends it back. */
 const secret: Parser = (v, key) => {
   const s = stringOrNull(v);
-  if (s === null) return { error: `${key} は文字列で指定してください` };
+  if (s === null) return { error: `${key} must be a string` };
   return s ? { value: s } : { keep: true };
 };
 
@@ -73,7 +73,7 @@ function listOf(v: unknown, key: string): { items: string[] } | { error: string 
   let raw: string[];
   if (typeof v === 'string') raw = v.split(/[\n,]/);
   else if (Array.isArray(v) && v.every((item): item is string => typeof item === 'string')) raw = v;
-  else return { error: `${key} は文字列または文字列の配列で指定してください` };
+  else return { error: `${key} must be a string or an array of strings` };
   return { items: [...new Set(raw.map((s) => s.trim()).filter(Boolean))] };
 }
 
@@ -82,7 +82,7 @@ const ipList: Parser = (v, key) => {
   if ('error' in parsed) return parsed;
   const invalid = invalidIpRules(parsed.items);
   return invalid.length
-    ? { error: `IPアドレスまたはCIDRとして読めない行があります: ${invalid.join(', ')}` }
+    ? { error: `Invalid IP address or CIDR entries: ${invalid.join(', ')}` }
     : { value: JSON.stringify(parsed.items) };
 };
 
@@ -126,8 +126,8 @@ const FIELDS: Record<string, { parse: Parser; column?: keyof OrgSettingsRow }> =
 /** What OpenID Connect sign-in needs before SSO can be switched on. */
 const SSO_REQUIRED_FIELDS = {
   sso_issuer: 'Issuer',
-  sso_login_url: '認可エンドポイント',
-  sso_token_url: 'トークンエンドポイント',
+  sso_login_url: 'Authorization Endpoint',
+  sso_token_url: 'Token Endpoint',
   sso_client_id: 'Client ID',
 } as const;
 
@@ -172,7 +172,7 @@ export const GET = defineHandler(async (c) => {
   const { denied } = requireAdmin(c.get('currentUser'));
   if (denied) return denied;
   const row = await loadOrg(env.DB);
-  if (!row) return error('組織設定が見つかりません', 404);
+  if (!row) return error('Organization settings not found', 404);
   return json({
     org: orgView(row),
     client_ip: getClientIp(request),
@@ -186,7 +186,7 @@ export const PATCH = defineHandler(async (c) => {
   const { denied, user } = requireAdmin(c.get('currentUser'));
   if (denied) return denied;
   const row = await loadOrg(env.DB);
-  if (!row) return error('組織設定が見つかりません', 404);
+  if (!row) return error('Organization settings not found', 404);
   const body = await parseBody(request);
 
   const updates = new Map<string, string | number>();
@@ -202,7 +202,7 @@ export const PATCH = defineHandler(async (c) => {
     const clientIp = getClientIp(request);
     if (!ipAllowed(safeJsonParse(merged.allowed_ips_json, []), clientIp)) {
       return error(
-        `この設定を保存すると、いま接続している IP アドレス (${clientIp}) からもアクセスできなくなります。許可リストに含めてから有効にしてください。`,
+        `Saving this setting would block access from your current IP address (${clientIp}). Add it to the allowlist before enabling.`,
         409,
         'IP_LOCKOUT'
       );
@@ -215,7 +215,7 @@ export const PATCH = defineHandler(async (c) => {
     .map(([, label]) => label);
   const touchesSso = Object.keys(body).some((key) => key.startsWith('sso_'));
   if (merged.sso_enabled && touchesSso && missingForSso.length) {
-    return error(`SSO を有効にするには ${missingForSso.join('、')} を入力してください。`, 400, 'SSO_INCOMPLETE');
+    return error(`To enable SSO, please provide: ${missingForSso.join(', ')}.`, 400, 'SSO_INCOMPLETE');
   }
 
   // The forms send every field; the audit log names only the settings whose value changed.
@@ -233,7 +233,7 @@ export const PATCH = defineHandler(async (c) => {
         .where(eq(orgSettings.id, 1)),
       db.select().from(orgSettings).where(eq(orgSettings.id, 1)),
     ]);
-    await recordAuditLog(env.DB, { user, action: '組織設定を更新', category: 'org', target: columns.join(', '), request });
+    await recordAuditLog(env.DB, { user, action: 'Updated Organization settings', category: 'org', target: columns.join(', '), request });
     return json({ org: orgView(saved[0] ?? row) });
   }
   return json({ org: orgView(row) });

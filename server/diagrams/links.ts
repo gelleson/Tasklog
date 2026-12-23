@@ -17,7 +17,7 @@ export async function searchDiagramIssues(ctx: DiagramContext) {
   const { env, url, user, id } = ctx;
   if (!(await visibleDiagram(ctx)).canEdit) return forbidden();
   const q = url.searchParams.get('q')?.trim() ?? '';
-  if (q.length > 200) return invalid('検索は200文字以内で入力してください');
+  if (q.length > 200) return invalid('Search query must be 200 characters or fewer');
   const offset = numberParam(url.searchParams.get('offset') ?? 0, true);
   const limit = 8;
   const match = q ? 'AND (instr(lower(i.issue_key),lower(?))>0 OR instr(lower(i.summary),lower(?))>0)' : '';

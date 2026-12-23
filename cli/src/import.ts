@@ -4,16 +4,16 @@ import type { BacklogImportDeps } from './import-backlog.ts';
 import type { Io } from './io.ts';
 
 const HELP = [
-  '外部サービスのデータを変換し、ポータブル JSON の出力または Tasklog への取り込みを行います。',
+  'Convert data from external services into portable JSON or import it directly into Tasklog.',
   '',
-  '使い方:',
-  '  tasklog import <ソース> [オプション]',
+  'Usage:',
+  '  tasklog import <source> [options]',
   '',
-  '対応しているソース:',
-  '  backlog  Backlog API v2（読み取り専用）から課題・コメント・Wiki・カスタム属性を取り込む',
-  '  jooto    Jooto のエクスポート CSV・公開 API から取り込む（SQLite・ZIP は実験的対応）',
+  'Supported sources:',
+  '  backlog  Import issues, comments, wikis, and custom fields from Backlog API v2 (read-only)',
+  '  jooto    Import from Jooto export CSVs or public API (SQLite/ZIP support is experimental)',
   '',
-  '例:',
+  'Examples:',
   '  tasklog import jooto tasks.csv --dry-run',
   '  tasklog import backlog --help',
   '  BACKLOG_API_KEY=... tasklog import backlog -d example.backlog.com -p PROJ -o proj-export.json',
@@ -34,5 +34,5 @@ export async function importCommand(argv: readonly string[], io: Io, deps?: Back
     const { importJooto } = await import('./import-jooto.ts');
     return importJooto(argv.slice(1), io);
   }
-  throw new UsageError(`不明なインポート元です: ${first}。対応しているインポート元: backlog、jooto`);
+  throw new UsageError(`Unknown import source: ${first}. Supported sources: backlog, jooto`);
 }

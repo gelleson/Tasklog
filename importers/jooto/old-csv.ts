@@ -70,17 +70,17 @@ type Row = { line: number; cell: (column: Column) => string };
 
 /** The task a row with a task number starts. A number that is not a whole number above 0, or is taken, gives none. */
 function taskOf(board: CsvBoard, { line, cell }: Row, timeZone: string): JTask {
-  if (!cell('タスク名').trim()) throw new Error(`${line} 行目: タスク名が空です`);
+  if (!cell('タスク名').trim()) throw new Error(`Line ${line}: タスク名 (task name) is empty`);
   const numberText = cell('タスク番号').trim();
   const number = Number(numberText);
   const whole = /^\d+$/.test(numberText) && Number.isSafeInteger(number) && number > 0;
-  if (!whole) board.warnings.push(`${line} 行目: タスク番号「${numberText}」が正の整数ではありません`);
+  if (!whole) board.warnings.push(`Line ${line}: Task number "${numberText}" is not a positive integer`);
   const baseKey = `#${whole ? number : numberText}`;
   const key = board.taskKey(baseKey, (n) => `${baseKey}~${n}`);
-  if (key !== baseKey) board.warnings.push(`${line} 行目: タスク番号 ${numberText} が重複しているため、別のタスクとして番号を振り直します`);
+  if (key !== baseKey) board.warnings.push(`Line ${line}: Duplicate task number ${numberText}; renumbering as a separate task`);
   const date = (column: Column): JDate => {
     const parsed = parseOldDate(cell(column), timeZone);
-    if (parsed === undefined) board.warnings.push(`${line} 行目: ${column}「${cell(column)}」を日付として読めないため空にしました`);
+    if (parsed === undefined) board.warnings.push(`Line ${line}: Could not parse ${column} "${cell(column)}" as a date; left blank`);
     return parsed ?? null;
   };
   const labels = cell('ラベル').trim();
@@ -109,7 +109,7 @@ export function readOldCsv(source: CsvSource): JootoSnapshot {
   const rows = parseCsvRows(source.text);
   const header = rows.at(0);
   if (!header || detectHeader(header) !== 'old')
-    throw new Error('Jooto の旧エクスポート CSV ではありません（1 列目が「リスト」、2 列目が「タスク番号」で「タスク名」列が必要です）');
+    throw new Error('Not a Jooto old export CSV (column 1 must be "リスト", column 2 "タスク番号", and column "タスク名" is required)');
   const index = new Map(header.map((cell, i) => [headerName(cell), i]));
   const board = new CsvBoard();
   let task: JTask | null = null;
@@ -127,7 +127,7 @@ export function readOldCsv(source: CsvSource): JootoSnapshot {
       checklist = null;
     }
     if (!task) {
-      board.warnings.push(`${line} 行目: タスク番号のある行より前の続きの行を読み飛ばしました`);
+      board.warnings.push(`Line ${line}: Skipped continuation row appearing before any row with a task number`);
       return;
     }
     const checklistName = cell('チェックリスト').trim();

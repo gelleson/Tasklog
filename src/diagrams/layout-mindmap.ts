@@ -29,7 +29,7 @@ function stack(branches: Branch[], center: number, side: number) {
 // children of a root switch sides; deeper descendants stay on that side.
 export const mindMap: LayoutPlan = (...args) => {
   const nodes = orderedGraph(...args);
-  if (!nodes.some((node) => node.parent)) throw new Error('コネクタでつないだ図形を選んでください。');
+  if (!nodes.some((node) => node.parent)) throw new Error('Select shapes connected by connectors.');
   const branches = new Map<Vertex, Branch>();
   const widths: number[] = [];
   for (const node of nodes) {

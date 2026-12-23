@@ -39,14 +39,14 @@ export interface ProjectOutcome {
 async function sendNew(push: Push, prepared: Prepared, entry: string) {
   const { io, record } = push;
   record.start(entry, prepared.importId, prepared.send);
-  io.err(`Tasklog へ送信中: ${prepared.key}（${prepared.project.name}）...`);
+  io.err(`Sending to Tasklog: ${prepared.key} (${prepared.project.name})...`);
   try {
     const result = await sendProject(push.transport, withImportId(prepared.project.bundle, prepared.importId), prepared.links);
     return { result, project: { id: result.project.id, project_key: result.project.project_key } };
   } catch (err) {
     // The server answers 401 and 403 before the import writes anything, so nothing was made.
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) record.delete(entry);
-    else io.err(`送信の結果が分かりません: ${prepared.key}。同じコマンドをもう一度実行すると、Tasklog の状態を確かめてから続けます`);
+    else io.err(`Send outcome is unknown: ${prepared.key}. Re-run the same command to check Tasklog state and resume`);
     throw err;
   }
 }
@@ -59,11 +59,11 @@ async function sendFiles(push: Push, prepared: Prepared, project: ProjectOutcome
   try {
     sent = await sendAttachments({ ...push, files, project, entry }, prepared.send, (text) => io.err(`${project.project_key}: ${text}`));
   } catch (err) {
-    io.err(`${project.project_key}: 添付ファイルの送信が途中で止まりました。同じコマンドをもう一度実行すると、送信状況を確認します`);
+    io.err(`${project.project_key}: Attachment upload stopped mid-way. Re-run the same command to check upload status`);
     throw err;
   }
-  if (sent.found > 0) io.err(`${project.project_key}: 前回送り終えていた添付ファイル ${sent.found} 件は送り直しませんでした`);
-  for (const file of sent.tooLarge) warn(`${file.filename} は読み込むと 25MB を超えていたため送りませんでした`);
+  if (sent.found > 0) io.err(`${project.project_key}: Skipped ${sent.found} attachment(s) already uploaded previously`);
+  for (const file of sent.tooLarge) warn(`${file.filename} exceeded 25MB when read and was skipped`);
   return sent;
 }
 
@@ -74,28 +74,28 @@ export async function pushProject(push: Push, prepared: Prepared, action: Go): P
   const entry = ImportRecord.entryKey(prepared.project.source_project_key, prepared.key);
   const warnings: string[] = [];
   const warn = (warning: string) => {
-    io.err(`警告: ${warning}`);
+    io.err(`Warning: ${warning}`);
     warnings.push(warning);
   };
   if (action.action === 'skip') {
     io.err(
-      `${name}: 取り込み済みのため飛ばしました（${action.project.project_key}。もう一度作るには --target-key で別のキーを指定してください）`
+      `${name}: Skipped because it was already imported (${action.project.project_key}. Use --target-key to create it under another key)`
     );
     return { name, state: 'skipped', project: action.project, counts: null, users: null, attachments: { sent: 0, found: 0 }, warnings };
   }
 
   const { result, project } = action.action === 'new' ? await sendNew(push, prepared, entry) : { result: null, project: action.project };
-  if (action.action === 'resume' && action.confirmed) io.err(`${project.project_key}: 前回の送信で作られていたプロジェクトを使います`);
+  if (action.action === 'resume' && action.confirmed) io.err(`${project.project_key}: Using project created by the previous send`);
   if (action.action === 'new' || action.confirmed) {
     if (project.project_key !== prepared.key)
-      warn(`プロジェクトキー ${prepared.key} は使われていたため、${project.project_key} として取り込みました`);
+      warn(`Project key ${prepared.key} was already taken; imported as ${project.project_key}`);
     record.set(entry, { ...record.get(entry)!, status: 'imported', project });
   }
   // Free issue payloads before uploading attachments.
   prepared.project.bundle.issues = [];
   const sent = await sendFiles(push, prepared, project, entry, warn);
   for (const { reason, files } of skippedByReason(prepared.skipped, isLost))
-    warn(`${project.project_key}: ${SKIP_TEXT[reason]} ${files.length} 個（${files.join('、')}）。Home の Wiki にも書きました`);
+    warn(`${project.project_key}: ${SKIP_TEXT[reason]} (${files.length}): ${files.join(', ')}. Also noted on the Home wiki`);
   // The Wiki reflects the plan; the final report also includes changes observed while transferring.
   if (sent.tooLarge.length) {
     const missed = new Set(sent.tooLarge);

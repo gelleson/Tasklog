@@ -38,7 +38,7 @@ type Link = typeof diagramIssueLinks.$inferSelect;
 async function projectDiagram(ctx: DiagramContext) {
   const diagram = await visibleDiagram(ctx);
   if (!diagram.canEdit) return forbidden();
-  if (diagram.project_id === null) return invalid('プロジェクトの図から課題を作成してください');
+  if (diagram.project_id === null) return invalid('Create issues from a project diagram');
   const role = await projectRole(ctx.env.DB, ctx.user, diagram.project_id);
   if (!role) return unavailable();
   if (isGuestRole(ctx.user, role)) return forbidden();
@@ -144,7 +144,7 @@ async function createLinkedIssue(
   const { env, user, id, url } = ctx;
   // Check the reviewed revision only for new work. A duplicate may need its
   // receipt after another edit; the link INSERT also guards head at commit.
-  if (rev !== undefined && rev !== head) throw new DiagramError('図が更新されています。再読み込みしてください', 409, 'CONFLICT');
+  if (rev !== undefined && rev !== head) throw new DiagramError('The diagram has been updated. Please reload.', 409, 'CONFLICT');
   const project = await env.DB.prepare(
     `SELECT p.id,p.project_key,a.target_json,a.created_rev,parent.id AS parent_id FROM projects p
      JOIN diagram_anchors a ON a.diagram_id=? AND a.id=? AND a.created_rev<=?
@@ -153,14 +153,14 @@ async function createLinkedIssue(
   )
     .bind(id, anchorId, head, issue.parent_issue_key ?? null, projectId)
     .first<Pick<ProjectRow, 'id' | 'project_key'> & { target_json: string; created_rev: number; parent_id: number | null }>();
-  if (!project) return invalid('保存済みの図の参照先を選択してください');
+  if (!project) return invalid('Select a saved diagram reference target');
   if (
     (issue.project_id !== undefined && issue.project_id !== projectId) ||
     (issue.project_key !== undefined && issue.project_key !== project.project_key)
   )
-    return invalid('同じプロジェクトに課題を作成してください');
+    return invalid('Create the issue in the same project');
   const parsed = v.safeParse(anchorTargetSchema, JSON.parse(project.target_json));
-  if (!parsed.success || (rev !== undefined && parsed.output.kind !== 'element')) return invalid('対象の図形を選択してください');
+  if (!parsed.success || (rev !== undefined && parsed.output.kind !== 'element')) return invalid('Select the target shape');
   // A single-anchor request may omit rev; validate it against the current head
   // so an anchor whose element was deleted cannot create a dead issue link.
   if (parsed.output.kind !== 'whole' && project.created_rev !== head)
@@ -171,8 +171,8 @@ async function createLinkedIssue(
     issue.parent_issue_key &&
     (!project.parent_id || (issue.parent_issue_id !== undefined && issue.parent_issue_id !== project.parent_id))
   )
-    return invalid('同じプロジェクトの親課題キーを指定してください');
-  const embedded = `[図の該当箇所](/diagrams/${encodeURIComponent(id)}?view=embed&anchor=${encodeURIComponent(anchorId)})`;
+    return invalid('Specify a parent issue key from the same project');
+  const embedded = `[Referenced diagram area](/diagrams/${encodeURIComponent(id)}?view=embed&anchor=${encodeURIComponent(anchorId)})`;
   const description = embed ? embedded + (issue.description ? '\n\n' + issue.description : '') : issue.description;
   const body = { ...issue, description, ...(project.parent_id ? { parent_issue_id: project.parent_id } : {}) };
   const times = resolveTimes({}, body);
@@ -185,7 +185,7 @@ async function createLinkedIssue(
   try {
     refs = diagramRefs(description, url.origin).slice(0, MAX_DIAGRAM_REFERENCES);
   } catch (err) {
-    if (err instanceof RangeError) return invalid('本文の入れ子が深すぎます');
+    if (err instanceof RangeError) return invalid('Body nesting is too deep');
     throw err;
   }
   if (embed && !refs.some((r) => r.id === id && r.anchor_id === anchorId && r.view === 'embed')) return invalid();
@@ -209,7 +209,7 @@ export async function fromDiagram(ctx: DiagramContext) {
   let result = await priorResult<Result>(env.DB, token);
   if (!result) {
     const parsed = v.safeParse(inputSchema, body, { abortEarly: true });
-    if (!parsed.success) return invalid('参照先と課題の件名を確認してください');
+    if (!parsed.success) return invalid('Check the reference target and issue summary');
     try {
       result = await createLinkedIssue(ctx, token, eventId, diagram, parsed.output);
     } catch (err) {
@@ -219,7 +219,7 @@ export async function fromDiagram(ctx: DiagramContext) {
       if (!result) {
         if (err instanceof IssueValidationError) return invalid(err.message);
         if (current.projectId !== diagram.projectId || current.head !== diagram.head)
-          throw new DiagramError('図が更新されています。再読み込みしてください', 409, 'CONFLICT');
+          throw new DiagramError('The diagram has been updated. Please reload.', 409, 'CONFLICT');
         throw err;
       }
     }

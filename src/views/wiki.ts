@@ -133,31 +133,31 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
       mainHtml = `
         <div class="card">
           <div class="card-header">
-            <span>${isNew ? '新しいWikiページの作成' : `Wiki編集: ${esc(currentWiki.name)}`}</span>
+            <span>${isNew ? 'Create New Wiki Page' : `Edit Wiki: ${esc(currentWiki.name)}`}</span>
             ${draftStatusHtml('wiki-draft-status')}
           </div>
           <form id="wiki-edit-form" class="card-body">
             ${restoredDraft ? draftBannerHtml({ savedAt: restoredDraft.savedAt, serverChanged: serverChangedSinceDraft, discardBtnId: 'wiki-draft-discard-btn' }) : ''}
             <div class="form-group">
-              <label class="form-label">ページ名 *（スラッシュ区切りで階層表示可能 例: 設計/API仕様）</label>
-              <input class="form-control" name="name" required value="${esc(editInitial.name)}" placeholder="例: 開発環境セットアップ" />
+              <label class="form-label">Page Name * (use slashes for hierarchy, e.g., Design/API Spec)</label>
+              <input class="form-control" name="name" required value="${esc(editInitial.name)}" placeholder="e.g., Dev Environment Setup" />
             </div>
             <div class="form-group">
-              <label class="form-label">タグ（カンマ区切り）</label>
-              <input class="form-control" name="tags" value="${esc(editInitial.tags)}" placeholder="例: 設計, インフラ, オンボーディング" />
+              <label class="form-label">Tags (comma-separated)</label>
+              <input class="form-control" name="tags" value="${esc(editInitial.tags)}" placeholder="e.g., Design, Infrastructure, Onboarding" />
             </div>
             ${
               !isGuest
                 ? `<div class="form-group">
                     <label class="share-toggle-item">
                       <input type="checkbox" name="is_internal" value="1" ${!isNew && currentWiki.is_internal ? 'checked' : ''} />
-                      <span>${ICONS.lock} 社内限定にする（ゲストユーザーから非表示）</span>
+                      <span>${ICONS.lock} Internal only (hidden from Guest users)</span>
                     </label>
                   </div>`
                 : ''
             }
             <div class="form-group">
-              <label class="form-label">本文（Markdown記法）</label>
+              <label class="form-label">Content (Markdown)</label>
               <div class="md-editor-box" id="wiki-md-editor">
                 <textarea name="content" id="wiki-content-ta" style="min-height:360px;font-family:ui-monospace,Menlo,monospace;">${esc(editInitial.content)}</textarea>
                 <div id="wiki-preview-box" class="md-body" style="display:none;padding:16px;min-height:360px;background:#fafafa;"></div>
@@ -165,8 +165,8 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
               </div>
             </div>
             <div class="flex justify-between">
-              <button type="button" class="btn" id="wiki-cancel-btn">キャンセル</button>
-              <button type="submit" class="btn btn-primary" style="min-width:96px;">保存する</button>
+              <button type="button" class="btn" id="wiki-cancel-btn">Cancel</button>
+              <button type="submit" class="btn btn-primary" style="min-width:96px;">Save</button>
             </div>
           </form>
         </div>
@@ -175,8 +175,8 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
       mainHtml = `
         <div class="card">
           <div class="card-header">
-            <span>変更履歴: ${esc(currentWiki.name)}</span>
-            <button type="button" class="btn-pill" id="wiki-back-view">ページに戻る</button>
+            <span>Revision History: ${esc(currentWiki.name)}</span>
+            <button type="button" class="btn-pill" id="wiki-back-view">Back to Page</button>
           </div>
           <div>
             ${currentRevisions
@@ -201,8 +201,8 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
           <div class="flex justify-between items-center" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #dcdcdc;flex-wrap:wrap;gap:10px;">
             <div class="flex items-center gap-2">
               <h2 style="margin:0;font-size:17px;font-weight:700;color:#222;">${esc(currentWiki.name)}</h2>
-              ${currentWiki.is_internal ? `<span class="wiki-internal-badge">${ICONS.lock} 社内限定</span>` : ''}
-              <button type="button" class="btn-circle" id="wiki-copy-btn" title="ページ名とURLをコピー">${ICONS.copy}</button>
+              ${currentWiki.is_internal ? `<span class="wiki-internal-badge">${ICONS.lock} Internal</span>` : ''}
+              <button type="button" class="btn-circle" id="wiki-copy-btn" title="Copy page name and URL">${ICONS.copy}</button>
               <button type="button" class="star-btn ${currentWiki.star_count > 0 ? 'starred' : ''}" data-star-type="wiki" data-needs="member" data-star-id="${currentWiki.id}">
                 ${currentWiki.star_count > 0 ? ICONS.starFilled : ICONS.star} <span>${currentWiki.star_count || 0}</span>
               </button>
@@ -210,12 +210,12 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
           </div>
 
           <div class="flex justify-end items-center gap-2 mb-3" style="position:relative;">
-            <button type="button" class="btn-pill" id="wiki-edit-btn" data-needs="member">${ICONS.edit} 編集</button>
+            <button type="button" class="btn-pill" id="wiki-edit-btn" data-needs="member">${ICONS.edit} Edit</button>
             <label class="btn-pill" data-needs="member" style="cursor:pointer;">
-              ${ICONS.paperclip} ファイルを添付
+              ${ICONS.paperclip} Attach File
               <input type="file" id="wiki-attach-input" style="display:none;" />
             </label>
-            <button type="button" class="btn-circle" id="wiki-more-btn" data-needs="member" title="履歴・削除">${ICONS.dots}</button>
+            <button type="button" class="btn-circle" id="wiki-more-btn" data-needs="member" title="History and delete">${ICONS.dots}</button>
           </div>
 
           <div class="card">
@@ -229,7 +229,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
               ${
                 currentAttachments.length
                   ? `<div class="mt-3" style="padding-top:14px;border-top:1px solid #ececec;">
-                      <strong class="text-xs text-muted">添付ファイル (${currentAttachments.length})</strong>
+                      <strong class="text-xs text-muted">Attachments (${currentAttachments.length})</strong>
                       <div class="flex gap-2 mt-2" style="flex-wrap:wrap;">
                         ${currentAttachments.map((a) => `<a href="/api/attachments/${a.id}/download" target="_blank" rel="noopener" class="btn-pill" style="height:26px;font-size:11px;">${ICONS.paperclip} ${esc(a.filename)}</a>`).join('')}
                       </div>
@@ -237,7 +237,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
                   : ''
               }
               <div class="text-xs text-muted mt-3" style="padding-top:12px;border-top:1px solid #ececec;">
-                最終更新: ${esc(currentWiki.updated_by_name || '')} (${esc(formatDateTime(currentWiki.updated_at))}) ・ v${currentWiki.version || 1}
+                Last updated: ${esc(currentWiki.updated_by_name || '')} (${esc(formatDateTime(currentWiki.updated_at))}) · v${currentWiki.version || 1}
               </div>
             </div>
           </div>
@@ -246,8 +246,8 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
     } else {
       mainHtml =
         searchQ || activeTag
-          ? `<div class="card"><div class="empty-state">条件に一致するWikiページはありません。</div></div>`
-          : `<div class="card"><div class="empty-state">Wikiページがまだありません。「+ Wikiの追加」から作成してください。</div></div>`;
+          ? `<div class="card"><div class="empty-state">No Wiki pages match your filters.</div></div>`
+          : `<div class="card"><div class="empty-state">No Wiki pages yet. Click "+ Add Wiki" to create one.</div></div>`;
     }
 
     container.innerHTML = `
@@ -255,7 +255,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
         <div>
           <div class="bl-section-head">
             <strong style="font-size:15px;">Wiki</strong>
-            <button type="button" class="btn-pill" id="wiki-new-btn" data-needs="member">+ Wikiの追加</button>
+            <button type="button" class="btn-pill" id="wiki-new-btn" data-needs="member">+ Add Wiki</button>
           </div>
           ${mainHtml}
         </div>
@@ -263,11 +263,11 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
         <!-- Right Sidebar -->
         <div class="flex" style="flex-direction:column;gap:18px;">
           <section>
-            <div class="bl-section-head"><strong style="font-size:13px;">Wiki検索</strong></div>
+            <div class="bl-section-head"><strong style="font-size:13px;">Search Wiki</strong></div>
             <div class="card card-body" style="padding:12px;">
               <form id="wiki-search-form" class="flex gap-2">
                 <input class="form-control" id="wiki-search-input" value="${esc(searchQ)}" style="height:32px;" />
-                <button type="submit" class="btn btn-dark btn-sm" style="height:32px;">Wiki検索</button>
+                <button type="submit" class="btn btn-dark btn-sm" style="height:32px;">Search</button>
               </form>
             </div>
           </section>
@@ -275,17 +275,17 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
           <section>
             <div class="bl-section-head">
               <button type="button" class="bl-section-title" style="font-size:13px;" id="wiki-toggle-tags">
-                <span>${tagsOpen ? '⌃' : '⌄'}</span> タグ一覧 (${tags.length})
+                <span>${tagsOpen ? '⌃' : '⌄'}</span> Tags (${tags.length})
               </button>
             </div>
             <div class="card card-body" style="padding:12px;${tagsOpen ? '' : 'display:none;'}">
               ${
                 tags.length
                   ? `<div class="filter-strip">
-                      ${activeTag ? `<button type="button" class="bl-chip" data-wiki-tag="">すべて</button>` : ''}
+                      ${activeTag ? `<button type="button" class="bl-chip" data-wiki-tag="">All</button>` : ''}
                       ${tags.map((t: ApiData) => `<button type="button" class="bl-chip-green ${activeTag === t.name ? 'active' : ''}" data-wiki-tag="${esc(t.name)}">${esc(t.name)} (${t.count})</button>`).join('')}
                     </div>`
-                  : '<span class="text-xs text-muted">タグがまだつけられていません。</span>'
+                  : '<span class="text-xs text-muted">No tags yet.</span>'
               }
             </div>
           </section>
@@ -293,7 +293,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
           <section>
             <div class="bl-section-head">
               <button type="button" class="bl-section-title" style="font-size:13px;" id="wiki-toggle-pages">
-                <span>${pagesOpen ? '⌃' : '⌄'}</span> ページ一覧 (${wikis.length})
+                <span>${pagesOpen ? '⌃' : '⌄'}</span> Pages (${wikis.length})
               </button>
             </div>
             <div class="card" style="padding:8px;${pagesOpen ? '' : 'display:none;'}">
@@ -302,7 +302,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
                   const depth = (w.name.match(/\//g) || []).length;
                   return `
                     <a href="#" class="wiki-page-item ${w.name === activePageName && mode === 'view' ? 'active' : ''}" style="padding-left:${12 + depth * 14}px;" data-wiki-page="${esc(w.name)}">
-                      ${esc(w.name)}${w.is_internal ? ` <span class="wiki-internal-badge" style="margin-left:4px;">社内限定</span>` : ''}
+                      ${esc(w.name)}${w.is_internal ? ` <span class="wiki-internal-badge" style="margin-left:4px;">Internal</span>` : ''}
                     </a>
                   `;
                 })
@@ -355,7 +355,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
       copyBtn.onclick = () => {
         void copyText(
           `${currentWiki.name} ${location.origin}/projects/${encodeURIComponent(projectKey)}/wiki?page=${encodeURIComponent(currentWiki.name)}`,
-          'Wikiページ情報をコピーしました'
+          'Wiki page link copied'
         );
       };
     }
@@ -377,8 +377,8 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
       moreBtn.onclick = (e: MouseEvent) => {
         const menu = toggleAnchoredMenu(
           e,
-          `<div class="dropdown-item" id="wm-hist"><span class="dd-icon">${ICONS.clock}</span>更新履歴 (v${currentWiki.version || 1})</div>
-          ${currentWiki.name !== 'Home' ? `<div class="dropdown-divider"></div><div class="dropdown-item" id="wm-del" style="color:#d9383a;"><span class="dd-icon">${ICONS.trash}</span>ページを削除</div>` : ''}`,
+          `<div class="dropdown-item" id="wm-hist"><span class="dd-icon">${ICONS.clock}</span>Revision History (v${currentWiki.version || 1})</div>
+          ${currentWiki.name !== 'Home' ? `<div class="dropdown-divider"></div><div class="dropdown-item" id="wm-del" style="color:#d9383a;"><span class="dd-icon">${ICONS.trash}</span>Delete Page</div>` : ''}`,
           '170px'
         );
         if (!menu) return;
@@ -391,9 +391,9 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
         if (delEl) {
           delEl.onclick = async () => {
             menu.remove();
-            if (!confirm(`Wikiページ「${currentWiki.name}」を削除しますか？`)) return;
+            if (!confirm(`Delete Wiki page "${currentWiki.name}"?`)) return;
             await api(`/api/projects/${encodeURIComponent(projectKey)}/wikis/${currentWiki.id}`, { method: 'DELETE' });
-            toast('Wikiページを削除しました');
+            toast('Wiki page deleted');
             activePageName = 'Home';
             await load();
           };
@@ -410,7 +410,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
         fd.append('file', file);
         fd.append('wiki_id', String(currentWiki.id));
         await api(`/api/projects/${encodeURIComponent(projectKey)}/files/upload`, { method: 'POST', body: fd });
-        toast('Wikiにファイルを添付しました');
+        toast('File attached to Wiki');
         await load();
       };
     }
@@ -458,7 +458,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
         discardBtn.onclick = async () => {
           session.dispose();
           await draftStore.clear(userId, editScope);
-          toast('下書きを破棄して最新の内容に戻しました');
+          toast('Draft discarded and reverted to latest content');
           await load();
         };
       }
@@ -485,21 +485,21 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
           session.dispose();
           await draftStore.clear(userId, editScope);
           activePageName = res.wiki.name;
-          toast('Wikiを保存しました');
+          toast('Wiki saved');
           mode = 'view';
           await load();
         } catch (err) {
           if (isConflictError(err)) {
             const serverTags = Array.isArray(err.current.tags) ? err.current.tags.join(', ') : '';
             openConflictModal({
-              entityLabel: `Wiki「${currentWiki.name}」`,
-              titleLabel: 'ページ名',
+              entityLabel: `Wiki "${currentWiki.name}"`,
+              titleLabel: 'Page Name',
               localTitle: asText(body.name),
               serverTitle: String(err.current.name || ''),
-              bodyLabel: '本文',
+              bodyLabel: 'Content',
               localBody: asText(body.content),
               serverBody: String(err.current.content || ''),
-              extraFields: [{ label: 'タグ', localValue: asText(body.tags), serverValue: serverTags }],
+              extraFields: [{ label: 'Tags', localValue: asText(body.tags), serverValue: serverTags }],
               serverUpdatedAt: err.current.updated_at,
               serverUpdatedBy: err.current.updated_by_name,
               serverVersion: err.current.version,
@@ -507,7 +507,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
                 session.dispose();
                 await draftStore.clear(userId, editScope);
                 if (err.current.name) activePageName = err.current.name;
-                toast('最新の内容を読み込みました');
+                toast('Loaded latest content');
                 await load();
               },
               onOverwrite: async () => {
@@ -533,7 +533,7 @@ export async function renderWiki(container: HTMLElement, projectKey: string) {
             session.dispose();
             await draftStore.clear(userId, editScope);
             activePageName = res.wiki.name;
-            toast(`Wiki「${res.wiki.name}」を作成しました`);
+            toast(`Wiki "${res.wiki.name}" created`);
             mode = 'view';
             await load();
           } catch (err) {

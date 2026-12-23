@@ -11,7 +11,7 @@ export const POST = defineHandler(async (c) => {
   const project = c.req.query('project');
   const filter = c.req.query('filter') ?? 'unread';
   const scoped = filter === 'attention' || (filter === 'unread' && project);
-  if (!scoped || project === '') return error('通知の対象を確認してください', 400, 'INVALID_QUERY');
+  if (!scoped || project === '') return error('Please check the notification scope', 400, 'INVALID_QUERY');
   const { from, scope, params, attention } = inboxSelection(user, project);
   await c.env.DB.prepare(
     `UPDATE notifications SET is_read=1 WHERE id IN (

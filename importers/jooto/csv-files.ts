@@ -6,9 +6,9 @@ import { boardNameFromFileName, readOldCsv } from './old-csv.ts';
 
 /** What the CSV exports leave out, for the result and the project's Home page. */
 export const OLD_CSV_NOTES: readonly string[] = [
-  '旧エクスポート CSV に無いため移していないもの: ステータス、リスト内の手動の並び順、添付ファイル、チェックリストのアイテムの完了・担当者・日付、コメントの日時、アーカイブ済みのタスクとリスト、予定・実績、作成日・作成者、フォロー',
+  'Omitted because the old export CSV does not contain them: status, manual ordering within lists, attachments, checklist item completion/assignees/dates, comment timestamps, archived tasks and lists, estimates/actuals, creation date/creator, and followers',
 ];
-export const NEW_CSV_NOTES: readonly string[] = ['新エクスポート CSV に無いため移していないもの: 添付ファイル、作成日・作成者、フォロー'];
+export const NEW_CSV_NOTES: readonly string[] = ['Omitted because the new export CSV does not contain them: attachments, creation date/creator, and followers'];
 
 /** The files cannot be read as a Jooto CSV export. */
 export class JootoCsvError extends Error {
@@ -49,7 +49,7 @@ export async function csvFingerprint(files: readonly CsvFile[]): Promise<string>
  * `name`, or else after the first file's name, as the old export names its files.
  */
 export async function readJootoCsv(files: readonly CsvFile[], options: { timeZone: string; name?: string }): Promise<CsvRead> {
-  if (files.length === 0) throw new JootoCsvError('Jooto の CSV を指定してください');
+  if (files.length === 0) throw new JootoCsvError('Please specify a Jooto CSV file');
   const read = files.map((file) => {
     const text = decodeCsvBytes(file.bytes);
     return { file, name: file.name, text, kind: detectJootoCsv(text) };
@@ -57,13 +57,13 @@ export async function readJootoCsv(files: readonly CsvFile[], options: { timeZon
   const unknown = read.find((text) => text.kind === null);
   if (unknown)
     throw new JootoCsvError(
-      `Jooto の CSV として読めません（見出しの行が旧エクスポート・新エクスポートのどれでもありません）: ${unknown.name}`
+      `Cannot read as a Jooto CSV (header row matches neither the old nor the new export format): ${unknown.name}`
     );
   const texts = read.toSorted((a, b) => Number(a.kind === 'new_comments') - Number(b.kind === 'new_comments'));
   const boardName = options.name ?? boardNameFromFileName(texts[0].name);
   const fingerprint = await csvFingerprint(texts.map((text) => text.file));
   const old = texts.some((text) => text.kind === 'old');
-  if (old && texts.length !== 1) throw new JootoCsvError('旧エクスポート CSV は 1 つずつ指定してください');
+  if (old && texts.length !== 1) throw new JootoCsvError('Specify only one old export CSV at a time');
   const common = { boardName, fingerprint, timeZone: options.timeZone };
   let snapshot: JootoSnapshot;
   try {
@@ -71,6 +71,6 @@ export async function readJootoCsv(files: readonly CsvFile[], options: { timeZon
   } catch (err) {
     throw new JootoCsvError((err as Error).message);
   }
-  if (!snapshot.boards[0].tasks.length) throw new JootoCsvError('CSV に取り込めるタスクがありません');
-  return { label: old ? '旧エクスポート CSV' : '新エクスポート CSV', snapshot, notes: old ? OLD_CSV_NOTES : NEW_CSV_NOTES };
+  if (!snapshot.boards[0].tasks.length) throw new JootoCsvError('No tasks found to import in the CSV');
+  return { label: old ? 'Old export CSV' : 'New export CSV', snapshot, notes: old ? OLD_CSV_NOTES : NEW_CSV_NOTES };
 }

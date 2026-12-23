@@ -57,5 +57,5 @@ export function estimateRows(counts: ImportCounts): number {
 /** The note shown when the estimate passes what the Free plan writes in a day, or null when it does not. */
 export function freePlanNote(rows: number): string | null {
   if (rows <= FREE_PLAN_DAILY_ROWS) return null;
-  return 'Workers Free プランでは 1 日の上限（100,000 行）を超える見込み。1 つのプロジェクトは 1 回の要求で取り込むので途中から続けられず、上限を超えるプロジェクトは Free プランでは取り込めない。Paid プランなら上限に当たらない';
+  return 'Expected to exceed the Workers Free plan daily limit (100,000 rows). Each project is imported in a single request and cannot be resumed mid-way, so projects over the limit cannot be imported on the Free plan. A Paid plan avoids this limit.';
 }

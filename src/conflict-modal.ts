@@ -159,8 +159,8 @@ export function openConflictModal(opts: ConflictModalOptions): () => void {
   const hasBody = opts.localBody !== undefined || opts.serverBody !== undefined;
   const bodyRows = hasBody ? diffLines(opts.localBody ?? '', opts.serverBody ?? '') : [];
   const metaParts: string[] = [];
-  if (opts.serverUpdatedBy) metaParts.push(`更新者: ${opts.serverUpdatedBy}`);
-  if (opts.serverUpdatedAt) metaParts.push(`更新日時: ${formatDateTime(opts.serverUpdatedAt)}`);
+  if (opts.serverUpdatedBy) metaParts.push(`Updated by: ${opts.serverUpdatedBy}`);
+  if (opts.serverUpdatedAt) metaParts.push(`Updated at: ${formatDateTime(opts.serverUpdatedAt)}`);
   if (opts.serverVersion != null) metaParts.push(`v${opts.serverVersion}`);
 
   const fieldsHtml =
@@ -173,8 +173,8 @@ export function openConflictModal(opts: ConflictModalOptions): () => void {
                 <div class="conflict-field-row">
                   <div class="conflict-field-label">${esc(field.label)}</div>
                   <div class="conflict-compare-grid">
-                    <div class="conflict-field-val ${changed ? 'is-local-diff' : ''}">${esc(field.localValue || '(未設定)')}</div>
-                    <div class="conflict-field-val ${changed ? 'is-server-diff' : ''}">${esc(field.serverValue || '(未設定)')}</div>
+                    <div class="conflict-field-val ${changed ? 'is-local-diff' : ''}">${esc(field.localValue || '(Not set)')}</div>
+                    <div class="conflict-field-val ${changed ? 'is-server-diff' : ''}">${esc(field.serverValue || '(Not set)')}</div>
                   </div>
                 </div>
               `;
@@ -185,7 +185,7 @@ export function openConflictModal(opts: ConflictModalOptions): () => void {
 
   const bodyDiffHtml = hasBody
     ? `<div class="conflict-body-section">
-        <div class="conflict-field-label">${esc(opts.bodyLabel ?? '本文')}</div>
+        <div class="conflict-field-label">${esc(opts.bodyLabel ?? 'Content')}</div>
         <div class="conflict-compare-grid">
           <div class="conflict-diff-box">${renderDiffSide(bodyRows, 'local')}</div>
           <div class="conflict-diff-box">${renderDiffSide(bodyRows, 'server')}</div>
@@ -196,27 +196,27 @@ export function openConflictModal(opts: ConflictModalOptions): () => void {
   const html = `
     <div class="conflict-modal-content">
       <div class="conflict-notice" role="alert">
-        <div class="conflict-notice-title">${ICONS.clock} ${esc(opts.entityLabel)} は他のメンバーによって更新されています</div>
-        <div class="conflict-notice-sub">内容を確認し、最新内容を読み込むか、あなたの編集内容で上書き保存するかを選択してください。</div>
+        <div class="conflict-notice-title">${ICONS.clock} ${esc(opts.entityLabel)} has been updated by another member</div>
+        <div class="conflict-notice-sub">Review the differences and choose whether to load the latest version or overwrite it with your edits.</div>
         ${metaParts.length > 0 ? `<div class="conflict-notice-meta">${esc(metaParts.join(' / '))}</div>` : ''}
       </div>
 
       <div class="conflict-compare-grid conflict-column-headers">
-        <div class="conflict-col-head is-local">あなたの編集内容</div>
-        <div class="conflict-col-head is-server">サーバーの最新内容</div>
+        <div class="conflict-col-head is-local">Your edits</div>
+        <div class="conflict-col-head is-server">Latest on server</div>
       </div>
 
       ${fieldsHtml}
       ${bodyDiffHtml}
 
       <div class="conflict-actions">
-        <button type="button" class="btn" id="conflict-reload-btn">最新内容を読み込む (自分の変更を破棄)</button>
-        <button type="button" class="btn btn-primary" id="conflict-overwrite-btn">自分の内容で上書き保存する</button>
+        <button type="button" class="btn" id="conflict-reload-btn">Load latest (discard my changes)</button>
+        <button type="button" class="btn btn-primary" id="conflict-overwrite-btn">Overwrite with my changes</button>
       </div>
     </div>
   `;
 
-  return openModal('編集の競合が発生しました', html, (dlg, close) => {
+  return openModal('Edit conflict detected', html, (dlg, close) => {
     dlg.classList.add('conflict-dialog');
     const reloadBtn = dlg.querySelector<HTMLButtonElement>('#conflict-reload-btn')!;
     const overwriteBtn = dlg.querySelector<HTMLButtonElement>('#conflict-overwrite-btn')!;
@@ -228,7 +228,7 @@ export function openConflictModal(opts: ConflictModalOptions): () => void {
         close();
         await action();
       } catch (err) {
-        toast((err as Error).message || '処理に失敗しました', 'error');
+        toast((err as Error).message || 'Operation failed', 'error');
       }
     };
 

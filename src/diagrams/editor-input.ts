@@ -21,7 +21,7 @@ export function editLabel(
   if (shape.kind === 'image' || shape.kind === 'pen' || shape.kind === 'group') return;
   const input = document.createElement('textarea');
   input.className = 'tld-edit';
-  input.setAttribute('aria-label', '図形の文字を編集');
+  input.setAttribute('aria-label', 'Edit shape text');
   input.value = shape.text ?? '';
   let original = input.value;
   input.spellcheck = false;

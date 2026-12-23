@@ -38,7 +38,7 @@ export class ExportError extends Error {
   }
 }
 
-export const SQLITE_REQUIRED = '組織情報のエクスポート（ZIP / SQLite）の取り込みには Node.js 22.13 以降が必要です';
+export const SQLITE_REQUIRED = 'Importing organization exports (ZIP / SQLite) requires Node.js 22.13 or later';
 
 /**
  * Loads `node:sqlite` only when an export is read, so that the CSV import and the other commands run on older
@@ -49,7 +49,7 @@ export function sqliteLoader(load: () => Promise<SqliteModule> = () => import('n
     try {
       return await load();
     } catch (err) {
-      throw new ExportError(`${SQLITE_REQUIRED}（今の Node.js: ${process.version}）`, { cause: err });
+      throw new ExportError(`${SQLITE_REQUIRED} (current Node.js: ${process.version})`, { cause: err });
     }
   };
 }
@@ -59,7 +59,7 @@ type Row = Record<string, SQLOutputValue>;
 async function hashFile(file: string): Promise<string> {
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(file)) {
-    if (!(chunk instanceof Uint8Array)) throw new ExportError('ファイルをバイト列として読み込めません');
+    if (!(chunk instanceof Uint8Array)) throw new ExportError('Cannot read file as byte stream');
     hash.update(chunk);
   }
   return hash.digest('hex');
@@ -110,7 +110,7 @@ class Problems {
   }
 
   lines(board: string): string[] {
-    return [...this.counts].map(([what, count]) => `「${board}」: ${what}（${count} 件）`);
+    return [...this.counts].map(([what, count]) => `"${board}": ${what} (${count})`);
   }
 }
 
@@ -144,10 +144,10 @@ const userOf = (row: Row): string => `u${text(row.user_id)}`;
 const taskOf = (row: Row): string => text(row.task_id);
 
 const TASK_PAGE = 500;
-const RETIRED_USER = '退会したユーザー';
+const RETIRED_USER = 'Deactivated user';
 const ZIP_NOTES = [
-  'SQLite は公開 API の項目と対応を確認できる構成に限り読み取ります。Jooto が出力した実ファイルでは未検証です。',
-  '組織情報のエクスポートから移していないもの: アクティビティ（履歴）、リスト内の手動の並び順、プロジェクトのフォルダ',
+  'SQLite is read only when its schema matches fields confirmed against the public API. It has not been verified on real files exported by Jooto.',
+  'Omitted from organization export: activity history, manual ordering within lists, and project folders',
 ];
 
 type BoardRow = { id: SQLOutputValue } & Pick<JBoard, 'key' | 'title' | 'description' | 'archived'>;
@@ -227,7 +227,7 @@ class SqliteSource implements JootoSource {
       source: { kind: 'org_zip', id: `jooto:org:${id}`, has_ids: true, fingerprint },
       organization: organization ? { name: text(organization.name) } : null,
       users,
-      warnings: unknownRoles > 0 ? [`組織での権限が読めないユーザー ${unknownRoles} 人を、ゲストとして扱います`] : [],
+      warnings: unknownRoles > 0 ? [`Treating ${unknownRoles} user(s) with unrecognized organization role as guest`] : [],
     };
   }
 
@@ -254,7 +254,7 @@ class SqliteSource implements JootoSource {
       const day = /^\d{4}-\d{2}-\d{2}$/.exec(raw);
       if (day && isCalendarDate(day[0])) return { date: day[0], time: null };
     }
-    problems.add('読めない開始日・締切日を空にしました');
+    problems.add('Unparseable start/deadline date was left blank');
     return null;
   }
 
@@ -262,7 +262,7 @@ class SqliteSource implements JootoSource {
     if (isBlank(value)) return null;
     const instant = instantOf(value);
     if (instant) return utcSql(instant);
-    problems.add('読めない日時を空にしました');
+    problems.add('Unparseable timestamp was left blank');
     return null;
   }
 
@@ -271,7 +271,7 @@ class SqliteSource implements JootoSource {
     const raw = text(value).trim();
     if (v.is(status, raw)) return raw;
     const named = statusFromName(raw);
-    if (named === null) problems.add('読めないステータスを空にしました');
+    if (named === null) problems.add('Unparseable status was left blank');
     return named;
   }
 
@@ -297,7 +297,7 @@ class SqliteSource implements JootoSource {
       const found = this.composedEntries.get(candidate.normalize('NFC'));
       if (found?.length === 1) return found[0];
       if (found && found.length > 1) {
-        problems.add('同じ名前のファイルが文字の表し方（NFC と NFD）違いで複数あり、どれか決められない添付をファイルが無いものとしました');
+        problems.add('Multiple files share the same name under NFC/NFD normalization; treated as missing attachment');
         return undefined;
       }
     }
@@ -309,7 +309,7 @@ class SqliteSource implements JootoSource {
       const role = text(row.role);
       if (v.is(boardRole, role)) return { user_key: userOf(row), role };
       // A role this reader does not know is taken as a viewer, who is left out unless --include-viewers is given.
-      problems.add('プロジェクトでの役割が読めないメンバーを閲覧者として扱いました');
+      problems.add('Treating member with unrecognized project role as viewer');
       return { user_key: userOf(row), role: 'viewer' };
     });
   }
@@ -373,7 +373,7 @@ class SqliteSource implements JootoSource {
     const findComment = commentFinder(comments);
     for (const row of this.iterate(this.profile.queries.attachments, id)) {
       if (isBlank(row.task_id)) {
-        problems.add('タスクに付いていない添付ファイルは取り込みません');
+        problems.add('Attachments not linked to a task are skipped');
         continue;
       }
       const attachment = { id: text(row.id), file_name: text(row.file_name) };
@@ -381,7 +381,7 @@ class SqliteSource implements JootoSource {
       const entry = this.locate(attachment, problems);
       const found: JAttachment = {
         key: `a${attachment.id}`,
-        file_name: attachment.file_name || (entry ? path.posix.basename(entry.path) : `添付 ${attachment.id}`),
+        file_name: attachment.file_name || (entry ? path.posix.basename(entry.path) : `attachment-${attachment.id}`),
         content_type: textOrNull(row.content_type),
         size: entry?.size ?? null,
         uploaded_at: this.timestamp(row.uploaded_at, problems),
@@ -453,7 +453,7 @@ class SqliteSource implements JootoSource {
 
   readBoard(key: string): Promise<JBoard> {
     const board = this.rows.get(key);
-    if (!board) return Promise.reject(new ExportError(`プロジェクトがありません: ${key}`));
+    if (!board) return Promise.reject(new ExportError(`Project not found: ${key}`));
     const { id, ...head } = board;
     const problems = new Problems();
     const read = {
@@ -496,10 +496,10 @@ export async function openExportSource(input: string, options: { timeZone: strin
       if (!profile) throw new ExportError(mismatchMessage(schema, input));
       return new SqliteSource({
         label: isSqlitePath(input)
-          ? '組織情報のエクスポート SQLite'
+          ? 'Organization export SQLite'
           : input.toLowerCase().endsWith('.zip')
-            ? '組織情報のエクスポート ZIP'
-            : '組織情報のエクスポート（展開したフォルダ）',
+            ? 'Organization export ZIP'
+            : 'Organization export (unpacked folder)',
         db,
         archive,
         profile,

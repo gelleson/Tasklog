@@ -73,17 +73,17 @@ type BallQueryRow = {
 
 function parseIdArray(raw: unknown, label: string): { ids: number[]; error: null } | { ids: null; error: string } {
   if (!Array.isArray(raw)) {
-    return { ids: null, error: `${label}はユーザーIDの配列で指定してください` };
+    return { ids: null, error: `${label} must be an array of user IDs` };
   }
   const seen = new Set<number>();
   const ids: number[] = [];
   for (const item of raw) {
     if (item === '' || item === null || item === undefined) {
-      return { ids: null, error: `${label}には正しいユーザーIDを指定してください` };
+      return { ids: null, error: `${label} must contain valid user IDs` };
     }
     const n = Number(item);
     if (!Number.isInteger(n) || n <= 0) {
-      return { ids: null, error: `${label}には正しいユーザーIDを指定してください` };
+      return { ids: null, error: `${label} must contain valid user IDs` };
     }
     if (!seen.has(n)) {
       seen.add(n);
@@ -97,7 +97,7 @@ export function parseNullableUserId(raw: unknown, label: string): { id: number |
   if (raw === null || raw === '') return { id: null, error: null };
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) {
-    return { id: null, error: `${label}には正しいユーザーIDを指定してください` };
+    return { id: null, error: `${label} must be a valid user ID` };
   }
   return { id: n, error: null };
 }
@@ -110,25 +110,25 @@ export function parseNullableUserId(raw: unknown, label: string): { id: number |
 export function parsePeopleInput(body: RequestBody): { value: ParsedPeopleInput; error: null } | { value: null; error: string } {
   let assigneeIds: number[] | undefined;
   if (body.assignee_ids !== undefined) {
-    const parsed = parseIdArray(body.assignee_ids, '担当者');
+    const parsed = parseIdArray(body.assignee_ids, 'Assignee');
     if (parsed.error !== null) return { value: null, error: parsed.error };
     assigneeIds = parsed.ids;
   } else if (body.assignee_id !== undefined) {
-    const parsed = parseNullableUserId(body.assignee_id, '担当者');
+    const parsed = parseNullableUserId(body.assignee_id, 'Assignee');
     if (parsed.error !== null) return { value: null, error: parsed.error };
     assigneeIds = parsed.id === null ? [] : [parsed.id];
   }
 
   let reviewerIds: number[] | undefined;
   if (body.reviewer_ids !== undefined) {
-    const parsed = parseIdArray(body.reviewer_ids, '確認者');
+    const parsed = parseIdArray(body.reviewer_ids, 'Reviewer');
     if (parsed.error !== null) return { value: null, error: parsed.error };
     reviewerIds = parsed.ids;
   }
 
   let ballHolderId: number | null | undefined;
   if (body.ball_holder_id !== undefined) {
-    const parsed = parseNullableUserId(body.ball_holder_id, 'ボール持ち');
+    const parsed = parseNullableUserId(body.ball_holder_id, 'Ball holder');
     if (parsed.error !== null) return { value: null, error: parsed.error };
     ballHolderId = parsed.id;
   }
@@ -194,13 +194,13 @@ export async function validatePeopleMembership(
 
   const valid = new Set(results.map((r) => r.id));
   if (checkAssignees.some((id) => !valid.has(id))) {
-    return '担当者にはこのプロジェクトのメンバーを指定してください';
+    return 'Assignee must be a member of this project';
   }
   if (checkReviewers.some((id) => !valid.has(id))) {
-    return '確認者にはこのプロジェクトのメンバーを指定してください';
+    return 'Reviewer must be a member of this project';
   }
   if (checkBall.some((id) => !valid.has(id))) {
-    return 'ボール持ちにはこのプロジェクトのメンバーを指定してください';
+    return 'Ball holder must be a member of this project';
   }
   return null;
 }
@@ -254,7 +254,7 @@ export async function loadUserNameMap(db: D1Database, userIds: (number | null | 
 }
 
 export function formatUserNames(ids: number[], nameMap: Map<number, string>): string {
-  if (ids.length === 0) return '未設定';
+  if (ids.length === 0) return 'Unset';
   return ids.map((id) => nameMap.get(id) ?? String(id)).join(', ');
 }
 
@@ -387,9 +387,9 @@ export async function passIssueBall(
   origin: string
 ): Promise<PassBallResult> {
   if (!Object.hasOwn(body, 'ball_holder_id')) {
-    return { error: 'ball_holder_id を指定してください', issue: null, changeLog: null, commentId: null };
+    return { error: 'ball_holder_id is required', issue: null, changeLog: null, commentId: null };
   }
-  const parsed = parseNullableUserId(body.ball_holder_id, 'ボール持ち');
+  const parsed = parseNullableUserId(body.ball_holder_id, 'Ball holder');
   if (parsed.error !== null) {
     return { error: parsed.error, issue: null, changeLog: null, commentId: null };
   }
@@ -414,9 +414,9 @@ export async function passIssueBall(
   const changeLog: PeopleChangeEntry[] = [
     {
       field: 'ball_holder_id',
-      label: 'ボール持ち',
-      old: current.ballHolderId !== null ? (nameMap.get(current.ballHolderId) ?? String(current.ballHolderId)) : '未設定',
-      new: nextBallId !== null ? (nameMap.get(nextBallId) ?? String(nextBallId)) : '未設定',
+      label: 'Ball holder',
+      old: current.ballHolderId !== null ? (nameMap.get(current.ballHolderId) ?? String(current.ballHolderId)) : 'Unset',
+      new: nextBallId !== null ? (nameMap.get(nextBallId) ?? String(nextBallId)) : 'Unset',
     },
   ];
 

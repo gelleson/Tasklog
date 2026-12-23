@@ -13,6 +13,6 @@ export const POST = defineHandler(async (c) => {
   const res = await c.env.DB.prepare(`UPDATE notifications AS n SET is_read=0 WHERE n.id=? AND ${visible.sql}`)
     .bind(Number(id), ...visible.params)
     .run();
-  if (!res.meta.changes) return error('お知らせが見つかりません', 404, 'NOT_FOUND');
+  if (!res.meta.changes) return error('Notification not found', 404, 'NOT_FOUND');
   return json({ ok: true });
 });

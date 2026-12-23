@@ -9,6 +9,6 @@ export const GET = defineHandler(async (c) => {
   const { env } = apiContext(c);
   const { denied, user, issue, role } = await requireIssue(c);
   if (denied) return denied;
-  if (!diagramsEnabled(env) || user.link) return error('図は利用できません', 404);
+  if (!diagramsEnabled(env) || user.link) return error('Diagrams are not available', 404);
   return json(await readIssueDiagrams(env.DB, issue.id, user, role), 200, { 'Cache-Control': 'private, no-store' });
 });

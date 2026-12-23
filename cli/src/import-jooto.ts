@@ -56,7 +56,7 @@ function startsLikeZip(file: string): boolean {
   try {
     fd = openSync(file, 'r');
   } catch (err) {
-    throw new UsageError(`ファイルを読み込めません: ${file}（${err instanceof Error ? err.message : String(err)}）`);
+    throw new UsageError(`Cannot read file: ${file} (${err instanceof Error ? err.message : String(err)})`);
   }
   try {
     readSync(fd, head, 0, head.length, 0);
@@ -68,7 +68,7 @@ function startsLikeZip(file: string): boolean {
 
 function requireInputs(inputs: readonly string[]): void {
   const missing = inputs.find((file) => statSync(file, { throwIfNoEntry: false }) === undefined);
-  if (missing !== undefined) throw new UsageError(`ファイルが見つかりません: ${missing}`);
+  if (missing !== undefined) throw new UsageError(`File not found: ${missing}`);
 }
 
 const isExportInput = (inputs: readonly string[]): boolean =>
@@ -77,7 +77,7 @@ const isExportInput = (inputs: readonly string[]): boolean =>
 function openSource(inputs: readonly string[], timeZone: string, deps: JootoImportDeps): Promise<JootoSource> {
   if (isExportInput(inputs)) return openExportSource(inputs[0], { timeZone, loadSqlite: deps.loadSqlite });
   if (inputs.some(isDirectory))
-    throw new UsageError('フォルダを指定できるのは、組織情報のエクスポートを展開したものを 1 つだけ指定するときです');
+    throw new UsageError('A folder can only be specified when providing a single unpacked organization export');
   return openCsv(inputs, { timeZone, name: undefined });
 }
 
@@ -87,25 +87,25 @@ type BoardSummary = JootoSource['boards'][number];
 function selectBoards(source: JootoSource, options: Options): BoardSummary[] {
   const single = source.meta.source.kind === 'old_csv' || source.meta.source.kind === 'new_csv';
   if (single && (options.projects.length > 0 || options.allProjects))
-    throw new UsageError('-p と --all-projects は組織情報のエクスポートと --api で指定できます（CSV は 1 プロジェクトです）');
+    throw new UsageError('-p and --all-projects are only supported for organization exports and --api (a CSV holds a single project)');
   const titles = source.boards.map((board) => board.title);
   const missing = options.projects.filter((name) => !titles.includes(name));
   if (missing.length > 0)
-    throw new UsageError(`-p のプロジェクトがありません: ${missing.join('、')}（一覧は --list-projects で確認できます）`);
+    throw new UsageError(`Project(s) specified with -p not found: ${missing.join(', ')} (use --list-projects to list available projects)`);
   const shared = options.projects.filter((name) => titles.filter((title) => title === name).length > 1);
   if (shared.length > 0)
     throw new UsageError(
-      `同じ名前のプロジェクトが複数あるため、-p では 1 つに決められません: ${shared.join('、')}。全部を取り込むなら --all-projects、1 つだけなら Jooto で名前を変えてから再度取得してください`
+      `Multiple projects share the same name, so -p is ambiguous: ${shared.join(', ')}. Use --all-projects to import all of them, or rename them in Jooto and re-export`
     );
   if (options.projects.length > 0) return source.boards.filter((board) => options.projects.includes(board.title));
   if (options.allProjects) {
     const picked = source.boards.filter((board) => options.includeArchived || !board.archived);
-    if (picked.length === 0) throw new UsageError('対象のプロジェクトがありません（--include-archived でアーカイブ済みも対象にできます）');
+    if (picked.length === 0) throw new UsageError('No matching projects found (pass --include-archived to include archived projects)');
     return picked;
   }
   if (source.boards.length === 1 && !options.api) return source.boards;
   throw new UsageError(
-    `この入力にはプロジェクトが ${source.boards.length} 個あります。-p <名前> か --all-projects で選んでください（一覧は --list-projects）`
+    `This input contains ${source.boards.length} projects. Select with -p <name> or --all-projects (list with --list-projects)`
   );
 }
 
@@ -162,8 +162,8 @@ function sortAttachments(project: ProjectImport, source: JootoSource, options: O
 /** What the Home page lists as not moved: what the input lacks, the viewers left out, and each attachment not sent. */
 function homeNotes(project: ProjectImport, source: JootoSource, skipped: Prepared['skipped']): string[] {
   const notes = [...source.notes];
-  if (project.excluded_viewers.length > 0) notes.push(`閲覧者 ${project.excluded_viewers.length} 人は招待していない`);
-  for (const { reason, files } of skippedByReason(skipped)) notes.push(`${SKIP_TEXT[reason]} ${files.length} 個: ${files.join('、')}`);
+  if (project.excluded_viewers.length > 0) notes.push(`Excluded ${project.excluded_viewers.length} viewer(s)`);
+  for (const { reason, files } of skippedByReason(skipped)) notes.push(`${SKIP_TEXT[reason]} (${files.length}): ${files.join(', ')}`);
   return notes;
 }
 
@@ -251,9 +251,9 @@ function askedKeys(boards: readonly BoardSummary[], options: Options): string[] 
   const titles = new Set(boards.map((board) => board.title));
   for (const title of options.mapping.projectKeys.keys()) {
     if (!titles.has(title))
-      throw new UsageError(`--project-key の「${title}」が対象にありません。--list-projects で名前を確認してください`);
+      throw new UsageError(`--project-key entry "${title}" is not among the selected projects. Check names with --list-projects`);
   }
-  if (new Set(keys).size !== keys.length) throw new UsageError('移行先キーが重複しています。--project-key で異なるキーを指定してください');
+  if (new Set(keys).size !== keys.length) throw new UsageError('Duplicate target project keys. Specify distinct keys with --project-key');
   return keys;
 }
 
@@ -283,8 +283,8 @@ async function linkPeople(
   const known = importer.isAdmin ? new Set([...activeIds, ...inactive.map((user) => user.id)]) : null;
   const warnings = (known ? mappedIdsOutside(userMap, known) : outside).map(([key, id]) =>
     known
-      ? `--user-map の「${key}」のユーザー ID ${id} は Tasklog にいないため、結び付けません（元の名前を本文に残します）`
-      : `--user-map の「${key}」のユーザー ID ${id} は Tasklog の有効なユーザーにいません。スペース管理者でないため招待中などのアカウントか確かめられず、ID のまま送ります（元の名前は本文に残します）`
+      ? `--user-map user ID ${id} for "${key}" does not exist in Tasklog; not linked (original name kept in body)`
+      : `--user-map user ID ${id} for "${key}" is not an active Tasklog user. Cannot check invited/inactive accounts without space admin role; sending ID as-is (original name kept in body)`
   );
   const decisions = decideUsers(users, userMap, importer, active, known, inactive);
   const linked = new Set(decisions.filter((d) => d.result === 'existing' || d.result === 'invite').map((d) => d.ref));
@@ -310,15 +310,15 @@ async function planImport(run: Run): Promise<Plan> {
   const warnings = [
     ...source.meta.warnings,
     ...prepared.flatMap((p) => p.project.warnings.map((warning) => `${p.project.name}: ${warning}`)),
-    ...unused.map((key) => `--user-map の「${key}」に当たる Jooto のユーザーがいません`),
+    ...unused.map((key) => `--user-map entry "${key}" does not match any Jooto user`),
     ...linked.warnings,
   ];
   if (options.out !== undefined && prepared.some(includesGuest))
-    warnings.push('プロジェクトゲストを含む JSON です。ゲスト権限の保持に対応した Tasklog に取り込んでください');
+    warnings.push('This JSON includes project guests. Import it into a Tasklog version that supports preserving project guest roles');
   const notes = [...source.notes];
   if (options.mode === 'file' && Object.values(options.userMap).some((value) => typeof value !== 'string'))
-    notes.push('--user-map のユーザー ID と null は、-o で書き出した JSON には入りません（画面から取り込むときに選んでください）');
-  if (options.mode === 'dry-run' && !server) notes.push('接続設定が無いため、ユーザーの結び付けとプロジェクトキーの空きは確かめていません');
+    notes.push('User IDs and null values in --user-map are not written to JSON via -o (choose them when importing in the UI)');
+  if (options.mode === 'dry-run' && !server) notes.push('No server configured; user matching and project key availability were not checked');
   const total = prepared.reduce((sum, p) => addCounts(sum, p.project.counts), emptyCounts());
   const freeNote = freePlanNote(estimateRows(total));
   if (freeNote) notes.push(freeNote);
@@ -331,12 +331,12 @@ function blockers(prepared: readonly Prepared[], options: Options): string[] {
   const oversized = prepared.filter((p) => p.bytes > options.limits.body).map((p) => p.project.name);
   if (oversized.length > 0)
     problems.push(
-      `次のプロジェクトの JSON が上限（48MB）を超えるため送れません: ${oversized.join('、')}。--no-comments を指定するか、-p で残りのプロジェクトだけを選んでください`
+      `JSON for the following project(s) exceeds the 48MB limit and cannot be sent: ${oversized.join(', ')}. Use --no-comments or select only other projects with -p`
     );
   const lost = prepared.flatMap((p) => p.skipped.filter((skip) => isLost(skip.reason)).map(() => p.project.name));
   if (lost.length > 0 && !options.allowPartial)
     problems.push(
-      `移せない添付ファイルが ${lost.length} 個あります（${[...new Set(lost)].join('、')}）。添付を除いて取り込むには --allow-partial を指定してください`
+      `${lost.length} attachment(s) cannot be migrated (${[...new Set(lost)].join(', ')}). Pass --allow-partial to import without them`
     );
   return problems;
 }
@@ -394,7 +394,7 @@ async function writeOut({ io, options, prepared, source, warnings }: Plan): Prom
       if (io.writeLine) await io.writeLine(chunk);
       else io.out(chunk);
     }
-    for (const warning of warnings) io.err(`警告: ${warning}`);
+    for (const warning of warnings) io.err(`Warning: ${warning}`);
     return true;
   }
   writeAtomicChunks(options.out!, chunks);
@@ -413,7 +413,7 @@ async function decide(plan: Plan, record: ImportRecord | undefined) {
   const pending = plan.prepared.filter((_, i) => actions[i]?.action !== 'skip');
   const problems = [...blockers(pending, options), ...actions.flatMap((a) => (a?.action === 'stop' ? [a.reason] : []))];
   if (server && !server.importer.supportsProjectGuest && pending.some(includesGuest))
-    problems.push('接続先の Tasklog がプロジェクトゲスト権限の保持に対応していません。サーバーを更新してください');
+    problems.push('The target Tasklog server does not support preserving project guest roles. Please update the server');
   return { actions, problems };
 }
 
@@ -428,7 +428,7 @@ async function sendAll(
 ): Promise<ProjectOutcome[] | null> {
   const { io, options } = plan;
   if (problems.length > 0 || !actions.every(isGo)) return null;
-  for (const warning of plan.warnings) io.err(`警告: ${warning}`);
+  for (const warning of plan.warnings) io.err(`Warning: ${warning}`);
   userSummary(shownDecisions(plan), importer).forEach((line) => io.err(line));
   const push = { io, connection, transport, record, files: plan.source.files, maxBytes: options.limits.attachment, resend: options.resend };
   const imported: ProjectOutcome[] = [];
@@ -447,10 +447,10 @@ async function sendAll(
 /** `--list-projects`: the input projects, without contacting Tasklog. */
 async function listProjects(parsed: Parsed, io: Io, deps: JootoImportDeps): Promise<number> {
   const others = [...parsed.flags.keys()].filter((name) => !['list-projects', 'json', 'timezone', 'api'].includes(name));
-  if (others.length > 0) throw new UsageError('--list-projects には --api、--json、--timezone だけを同時に指定できます');
+  if (others.length > 0) throw new UsageError('--list-projects can only be combined with --api, --json, and --timezone');
   const api = flagOn(parsed, 'api');
-  if (api && parsed.positionals.length > 0) throw new UsageError('--api とファイルは同時に指定できません');
-  if (!api && parsed.positionals.length === 0) throw new UsageError('一覧を表示する CSV、ZIP、SQLite または --api を指定してください');
+  if (api && parsed.positionals.length > 0) throw new UsageError('--api cannot be combined with file inputs');
+  if (!api && parsed.positionals.length === 0) throw new UsageError('Specify a CSV, ZIP, SQLite file, or --api to list projects');
   requireInputs(parsed.positionals);
   const source = api
     ? await openApiSource(jootoApi(io, deps.jootoFetch, deps.now), { timeZone: DEFAULT_TIMEZONE, comments: false, attachments: false })
@@ -468,8 +468,8 @@ async function listProjects(parsed: Parsed, io: Io, deps: JootoImportDeps): Prom
 /** `--inspect`: the outline of an export for a report, without its values and without the network. */
 async function inspect(parsed: Parsed, io: Io, deps: JootoImportDeps): Promise<number> {
   const others = [...parsed.flags.keys()].filter((name) => name !== 'inspect' && name !== 'json');
-  if (others.length > 0) throw new UsageError('--inspect には --json 以外のオプションを同時に指定できません');
-  if (parsed.positionals.length !== 1) throw new UsageError('点検する ZIP、展開したフォルダ、SQLite のいずれか 1 つを指定してください');
+  if (others.length > 0) throw new UsageError('--inspect can only be combined with --json');
+  if (parsed.positionals.length !== 1) throw new UsageError('Specify exactly one ZIP, unpacked folder, or SQLite file to inspect');
   requireInputs(parsed.positionals);
   const report = await inspectExport(parsed.positionals[0], deps.loadSqlite);
   if (flagOn(parsed, 'json')) io.out(JSON.stringify(report, null, 2));
@@ -482,7 +482,7 @@ async function connect(options: Options, io: Io): Promise<Server | undefined> {
   const connection = connectionFor(options, io.env);
   if (!connection) return undefined;
   if (!URL.canParse(connection.url) || !isHttpsOrLocal(new URL(connection.url)))
-    throw new UsageError('Tasklog の接続先 URL には https://（または localhost）を指定してください');
+    throw new UsageError('Tasklog server URL must use https:// (or localhost)');
   const transport = io.connect(connection, { sameOriginOnly: true });
   return { connection, transport, importer: await whoImports(transport) };
 }
@@ -527,7 +527,7 @@ async function runImport(parsed: Parsed, io: Io, deps: JootoImportDeps): Promise
   if (sends && imported === null) {
     const { actions, problems } = decided;
     if (options.json) io.out(JSON.stringify(jsonReport(plan, actions, problems, false, null), null, 2));
-    throw new UsageError(['何も送らずに止めました:', ...problems.map((problem) => `  - ${problem}`)].join('\n'));
+    throw new UsageError(['Stopped without sending anything:', ...problems.map((problem) => `  - ${problem}`)].join('\n'));
   }
   if (options.mode === 'file' && (await writeOut(plan))) return 0;
   printResult(plan, decided.actions, decided.problems, imported);
@@ -547,7 +547,7 @@ export async function importJooto(argv: readonly string[], io: Io, deps: JootoIm
     return await runImport(parsed, io, deps);
   } catch (err) {
     if (err instanceof ExportError || err instanceof ZipError || err instanceof MappingError) {
-      io.err(`エラー: ${err.message}`);
+      io.err(`Error: ${err.message}`);
       return 1;
     }
     throw err;

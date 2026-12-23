@@ -16,7 +16,7 @@ export const POST = defineHandler(async (c) => {
   const { denied, user } = requireAuth(c.get('currentUser'));
   if (denied) return denied;
   const body = await parseBody(c.req.raw);
-  if (!body.title || !body.prompt) return error('タイトルとプロンプト本文を入力してください', 400);
+  if (!body.title || !body.prompt) return error('Please enter a title and prompt body', 400);
   const [{ id }] = await orm(c.env.DB)
     .insert(aiPrompts)
     .values({ user_id: user.id, title: String(body.title).trim(), prompt: String(body.prompt).trim() })

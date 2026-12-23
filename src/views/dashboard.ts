@@ -38,13 +38,13 @@ export function startFeedVisit(feed: string): string | null {
 /** Who an activity names when it has no user: GitHub for what a GitHub webhook did, otherwise someone no longer known. */
 function actorName(a: ApiData): string {
   if (a.user_name) return a.user_name;
-  return [12, 18, 19].includes(a.type) || a.content?.via === 'github' ? 'GitHub' : '不明なユーザー';
+  return [12, 18, 19].includes(a.type) || a.content?.via === 'github' ? 'GitHub' : 'Unknown User';
 }
 
 /** `newSince`: activities after it are highlighted as new to the user (see `startFeedVisit`). */
 export function renderActivityList(activities: ApiData[] | null | undefined, newSince: string | null = null): string {
   if (!activities || activities.length === 0) {
-    return '<div class="empty-state">最近の更新はまだありません</div>';
+    return '<div class="empty-state">No recent updates yet</div>';
   }
   const byDate = new Map<string, ApiData[]>();
   for (const a of activities) {
@@ -74,7 +74,7 @@ export function renderActivityList(activities: ApiData[] | null | undefined, new
           } else if (c.repo) {
             targetHtml = `<span style="font-weight:600;">${esc(c.repo)}</span> - ${esc(c.message || c.title || '')}`;
           } else if (c.filename) {
-            targetHtml = `<span>ファイル: <strong>${esc(c.filename)}</strong></span>`;
+            targetHtml = `<span>File: <strong>${esc(c.filename)}</strong></span>`;
           } else if (c.issue_key) {
             targetHtml = `<span class="issue-key-link">${esc(c.issue_key)}</span> <span>${esc(c.summary || '')}</span>`;
           }
@@ -87,13 +87,13 @@ export function renderActivityList(activities: ApiData[] | null | undefined, new
           const snippetHtml = snippetParts.length ? `<div class="activity-snippet">${esc(snippetParts.join('\n'))}</div>` : '';
 
           return `
-            <div class="activity-item ${isNew ? 'is-recent' : ''}"${isNew ? ' title="前回の表示以降の更新"' : ''}>
+            <div class="activity-item ${isNew ? 'is-recent' : ''}"${isNew ? ' title="Updated since your last visit"' : ''}>
               ${avatarHtml(actor, a.user_color || '#4655C4', 'avatar-lg')}
               <div class="activity-body">
                 <div class="activity-meta">
                   <div class="activity-sentence">
                     <strong>${esc(actor)}</strong>
-                    <span>さんが ${verb.noun}</span>
+                    <span> ${verb.noun}</span>
                     <span class="pill pill-action" style="background:${verb.color}">${verb.label}</span>
                   </div>
                   <span class="activity-time">${esc(formatRelativeTimeJa(a.created_at))}</span>
@@ -103,10 +103,10 @@ export function renderActivityList(activities: ApiData[] | null | undefined, new
                 <div class="activity-footer-actions">
                   ${
                     a.issue_key
-                      ? `<a href="/view/${esc(a.issue_key)}" data-nav="/view/${esc(a.issue_key)}" class="btn-circle" style="width:26px;height:26px;" title="コメントを見る">${ICONS.comment}</a>`
+                      ? `<a href="/view/${esc(a.issue_key)}" data-nav="/view/${esc(a.issue_key)}" class="btn-circle" style="width:26px;height:26px;" title="View comments">${ICONS.comment}</a>`
                       : ''
                   }
-                  <button type="button" class="star-btn ${a.star_count > 0 ? 'starred' : ''}" data-star-type="activity" data-needs="member" data-star-id="${a.id}" title="スターを付ける">
+                  <button type="button" class="star-btn ${a.star_count > 0 ? 'starred' : ''}" data-star-type="activity" data-needs="member" data-star-id="${a.id}" title="Add star">
                     ${a.star_count > 0 ? ICONS.starFilled : ICONS.star} <span>${a.star_count || 0}</span>
                   </button>
                 </div>
@@ -122,36 +122,36 @@ export function renderActivityList(activities: ApiData[] | null | undefined, new
 
 export function openNewProjectModal(onCreated?: (project: ApiData) => void): void {
   openModal(
-    'プロジェクトの追加',
+    'Add Project',
     `
       <form id="new-proj-form">
         <div class="form-group">
-          <label class="form-label">プロジェクト名 *</label>
-          <input class="form-control" name="name" required autofocus placeholder="例: 新規プロダクト開発" />
+          <label class="form-label">Project Name *</label>
+          <input class="form-control" name="name" required autofocus placeholder="e.g. New Product Development" />
         </div>
         <div class="form-group">
-          <label class="form-label">プロジェクトキー *（半角英大文字・数字・アンダースコア）</label>
-          <input class="form-control" name="project_key" required placeholder="例: PROD" style="text-transform:uppercase" />
+          <label class="form-label">Project Key * (uppercase letters, numbers, underscores)</label>
+          <input class="form-control" name="project_key" required placeholder="e.g. PROD" style="text-transform:uppercase" />
         </div>
         <div class="form-group">
-          <label class="form-label">説明</label>
-          <textarea class="form-control" name="description" style="min-height:68px" placeholder="プロジェクトの概要"></textarea>
+          <label class="form-label">Description</label>
+          <textarea class="form-control" name="description" style="min-height:68px" placeholder="Project overview"></textarea>
         </div>
         <div class="flex gap-3">
           <div class="form-group" style="flex:1;">
-            <label class="form-label">サイドバーテーマ</label>
+            <label class="form-label">Sidebar Theme</label>
             <select class="form-control" name="theme">
               ${state.themes.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">アイコンカラー</label>
+            <label class="form-label">Icon Color</label>
             <input type="color" name="icon_color" value="#4655C4" style="width:54px;height:34px;border:1px solid #ccc;border-radius:4px;" />
           </div>
         </div>
         <div class="modal-footer" style="padding:12px 0 0;border:none;">
-          <button type="button" class="btn" id="cancel-proj-btn">キャンセル</button>
-          <button type="submit" class="btn btn-primary">追加</button>
+          <button type="button" class="btn" id="cancel-proj-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add</button>
         </div>
       </form>
     `,
@@ -165,7 +165,7 @@ export function openNewProjectModal(onCreated?: (project: ApiData) => void): voi
             method: 'POST',
             body: Object.fromEntries(fd.entries()),
           });
-          toast(`プロジェクト「${res.project.name}」を作成しました`);
+          toast(`Created project "${res.project.name}"`);
           close();
           if (onCreated) onCreated(res.project);
         } catch (err) {
@@ -177,19 +177,19 @@ export function openNewProjectModal(onCreated?: (project: ApiData) => void): voi
 }
 
 export const ACT_FILTER_LABELS: Record<string, string> = {
-  all: 'すべて',
-  issue: '課題のみ',
-  comment: 'コメントのみ',
-  wiki: 'Wikiのみ',
-  file: 'ファイルのみ',
-  git: 'Gitのみ',
+  all: 'All',
+  issue: 'Issues only',
+  comment: 'Comments only',
+  wiki: 'Wiki only',
+  file: 'Files only',
+  git: 'Git only',
 };
 
 export function bindActivityFilterMenu(btn: HTMLElement, currentFilter: string, onSelect: (nextFilter: string) => void): void {
   btn.onclick = (e: MouseEvent) => {
     const menu = toggleAnchoredMenu(
       e,
-      `<div class="dropdown-header"><span>更新フィルタ</span></div>
+      `<div class="dropdown-header"><span>Activity Filter</span></div>
       ${Object.entries(ACT_FILTER_LABELS)
         .map(
           ([k, lbl]) =>
@@ -242,24 +242,24 @@ export async function renderDashboard(container: HTMLElement) {
               <a href="/projects/${esc(p.project_key)}" data-nav="/projects/${esc(p.project_key)}" class="project-row-name">${esc(p.name)}</a>
               <span class="project-row-key">${esc(p.project_key)}</span>
               <div class="project-row-links">
-                <a href="/projects/${esc(p.project_key)}/add" data-nav="/projects/${esc(p.project_key)}/add">課題の追加</a>
-                <a href="/projects/${esc(p.project_key)}/issues" data-nav="/projects/${esc(p.project_key)}/issues">課題</a>
-                <a href="/projects/${esc(p.project_key)}/board" data-nav="/projects/${esc(p.project_key)}/board">ボード</a>
-                <a href="/projects/${esc(p.project_key)}/gantt" data-nav="/projects/${esc(p.project_key)}/gantt">ガントチャート</a>
+                <a href="/projects/${esc(p.project_key)}/add" data-nav="/projects/${esc(p.project_key)}/add">Add Issue</a>
+                <a href="/projects/${esc(p.project_key)}/issues" data-nav="/projects/${esc(p.project_key)}/issues">Issues</a>
+                <a href="/projects/${esc(p.project_key)}/board" data-nav="/projects/${esc(p.project_key)}/board">Board</a>
+                <a href="/projects/${esc(p.project_key)}/gantt" data-nav="/projects/${esc(p.project_key)}/gantt">Gantt Chart</a>
                 <a href="/projects/${esc(p.project_key)}/wiki" data-nav="/projects/${esc(p.project_key)}/wiki">Wiki</a>
-                <a href="/projects/${esc(p.project_key)}/files" data-nav="/projects/${esc(p.project_key)}/files">ファイル</a>
+                <a href="/projects/${esc(p.project_key)}/files" data-nav="/projects/${esc(p.project_key)}/files">Files</a>
                 <a href="/projects/${esc(p.project_key)}/git" data-nav="/projects/${esc(p.project_key)}/git">Git</a>
               </div>
             </div>
           </div>
-          <button type="button" class="icon-btn" data-pin-key="${esc(p.project_key)}" title="${p.pinned ? 'ピン留め解除' : 'ピン留め'}" style="color:${p.pinned ? '#f5b400' : '#ccc'};">
+          <button type="button" class="icon-btn" data-pin-key="${esc(p.project_key)}" title="${p.pinned ? 'Unpin' : 'Pin'}" style="color:${p.pinned ? '#f5b400' : '#ccc'};">
             ${p.pinned ? ICONS.starFilled : ICONS.star}
           </button>
         </div>
       `
           )
           .join('')
-      : '<div class="empty-state">プロジェクトがありません。「+」から作成してください。</div>';
+      : '<div class="empty-state">No projects yet. Create one with "+".</div>';
 
     container.querySelector<HTMLElement>('#dash-proj-list')!.innerHTML = `
       <div class="card">${projRows}</div>
@@ -267,7 +267,7 @@ export async function renderDashboard(container: HTMLElement) {
         filteredProjs.length > 5
           ? `<div style="text-align:center;margin-top:6px;">
               <button type="button" class="btn btn-xs" id="toggle-more-projs" style="border:none;background:transparent;color:#555;">
-                ${showAllProjects ? '⌃ 折りたたむ' : `⌄ すべて表示 (${filteredProjs.length}件)`}
+                ${showAllProjects ? '⌃ Collapse' : `⌄ Show all (${filteredProjs.length})`}
               </button>
             </div>`
           : ''
@@ -298,11 +298,11 @@ export async function renderDashboard(container: HTMLElement) {
       ? `<table class="data-table">
           <thead>
             <tr>
-              <th style="width:110px;">キー</th>
-              <th>件名</th>
-              <th style="width:52px;text-align:center;">優先度</th>
-              <th style="width:94px;text-align:center;">状態</th>
-              <th style="width:96px;">期限日 ▲</th>
+              <th style="width:110px;">Key</th>
+              <th>Summary</th>
+              <th style="width:52px;text-align:center;">Priority</th>
+              <th style="width:94px;text-align:center;">Status</th>
+              <th style="width:96px;">Due Date ▲</th>
             </tr>
           </thead>
           <tbody>
@@ -325,7 +325,7 @@ export async function renderDashboard(container: HTMLElement) {
                   }
                 </td>
                 <td style="text-align:center;">${priorityIconHtml(i.priority_id)}</td>
-                <td style="text-align:center;"><span class="pill pill-status" style="min-width:74px;--pill:${safeColor(i.status_color, '#E5484D')}">${esc(i.status_name || '未対応')}</span></td>
+                <td style="text-align:center;"><span class="pill pill-status" style="min-width:74px;--pill:${safeColor(i.status_color, '#E5484D')}">${esc(i.status_name || 'Open')}</span></td>
                 <td class="text-sm ${overdue ? 'due-overdue' : 'text-muted'}" style="white-space:nowrap;">
                   ${i.due_date ? `${esc(formatMonthDayJa(i.due_date))}${i.due_time ? ` ${esc(i.due_time)}` : ''}${overdue ? flameIconHtml() : ''}` : '-'}
                 </td>
@@ -335,7 +335,7 @@ export async function renderDashboard(container: HTMLElement) {
               .join('')}
           </tbody>
         </table>`
-      : '<div class="empty-state">該当する課題はありません</div>';
+      : '<div class="empty-state">No matching issues</div>';
 
     container.querySelector<HTMLElement>('#dash-myissues-body .table-scroll-region')!.innerHTML = issueRows;
   }
@@ -361,26 +361,26 @@ export async function renderDashboard(container: HTMLElement) {
       <div class="space-hero">
         <div class="space-hero-icon">${ICONS.building}</div>
         <h1>${esc(state.space?.space_name || 'Tasklog Space')}</h1>
-        <a href="/space-settings" data-nav="/space-settings" class="btn-circle" title="スペース設定">${ICONS.settings}</a>
+        <a href="/space-settings" data-nav="/space-settings" class="btn-circle" title="Space Settings">${ICONS.settings}</a>
       </div>
 
       <div class="dashboard-grid">
         <div class="flex" style="flex-direction:column;gap:22px;">
-          <section id="personal-work" aria-label="自分の仕事"></section>
+          <section id="personal-work" aria-label="My Work"></section>
           <!-- Projects Section -->
           <section>
             <div class="bl-section-head">
               <button type="button" class="bl-section-title" id="toggle-proj-sec">
-                <span>${projOpen ? '⌃' : '⌄'}</span> プロジェクト
+                <span>${projOpen ? '⌃' : '⌄'}</span> Projects
               </button>
               <div class="flex items-center gap-2">
-                <a href="/gantt" data-nav="/gantt" class="btn-pill">${ICONS.gantt} ガントチャート</a>
-                ${state.user?.role !== 'guest' ? `<button type="button" class="btn-circle" id="dash-add-proj" title="プロジェクトの追加">${ICONS.plus}</button>` : ''}
-                <button type="button" class="btn-circle ${projSearchOpen ? 'active' : ''}" id="dash-proj-search-toggle" title="プロジェクト検索">${ICONS.search}</button>
+                <a href="/gantt" data-nav="/gantt" class="btn-pill">${ICONS.gantt} Gantt Chart</a>
+                ${state.user?.role !== 'guest' ? `<button type="button" class="btn-circle" id="dash-add-proj" title="Add Project">${ICONS.plus}</button>` : ''}
+                <button type="button" class="btn-circle ${projSearchOpen ? 'active' : ''}" id="dash-proj-search-toggle" title="Search projects">${ICONS.search}</button>
               </div>
             </div>
             <div id="dash-proj-body" style="${projOpen ? '' : 'display:none;'}">
-              <div class="mb-2" ${projSearchOpen ? '' : 'hidden'}><input class="form-control" id="dash-proj-search-in" value="${esc(projSearchQ)}" placeholder="プロジェクト名またはキーで絞り込み..." /></div>
+              <div class="mb-2" ${projSearchOpen ? '' : 'hidden'}><input class="form-control" id="dash-proj-search-in" value="${esc(projSearchQ)}" placeholder="Filter by project name or key..." /></div>
               <div id="dash-proj-list"></div>
             </div>
           </section>
@@ -389,32 +389,32 @@ export async function renderDashboard(container: HTMLElement) {
           <section>
             <div class="bl-section-head">
               <button type="button" class="bl-section-title" id="toggle-my-sec">
-                <span>${myIssuesOpen ? '⌃' : '⌄'}</span> 自分の課題
+                <span>${myIssuesOpen ? '⌃' : '⌄'}</span> My Issues
               </button>
               <div class="flex items-center gap-2" style="flex-wrap:wrap;">
-                <a href="/gantt" data-nav="/gantt" class="btn-pill">${ICONS.gantt} ガントチャート</a>
-                <a href="/api/dashboard/calendar.ics" class="btn-pill" title="iCalendar (.ics) 出力">${ICONS.calendar} カレンダー取込</a>
-                <button type="button" class="btn-circle ${mySearchOpen ? 'active' : ''}" id="dash-my-search-toggle" title="自分の課題を絞り込み">${ICONS.search}</button>
+                <a href="/gantt" data-nav="/gantt" class="btn-pill">${ICONS.gantt} Gantt Chart</a>
+                <a href="/api/dashboard/calendar.ics" class="btn-pill" title="Export iCalendar (.ics)">${ICONS.calendar} Calendar Export</a>
+                <button type="button" class="btn-circle ${mySearchOpen ? 'active' : ''}" id="dash-my-search-toggle" title="Filter my issues">${ICONS.search}</button>
               </div>
             </div>
             <div id="dash-myissues-body" class="card" style="${myIssuesOpen ? '' : 'display:none;'}">
               <div style="padding:12px 16px;border-bottom:1px solid #e6e6e6;display:flex;flex-direction:column;gap:7px;">
                 <div class="filter-strip">
-                  <span class="filter-strip-label">対象:</span>
-                  <button type="button" class="bl-chip-green ${myFilter === 'assigned' ? 'active' : ''}" data-my="assigned">担当 <span class="cnt">(${counts.assigned})</span></button>
-                  <button type="button" class="bl-chip-green ${myFilter === 'reviewing' ? 'active' : ''}" data-my="reviewing">確認待ち <span class="cnt">(${reviewCount})</span></button>
-                  <button type="button" class="bl-chip-green ${myFilter === 'ball_holder' ? 'active' : ''}" data-my="ball_holder">ボール持ち <span class="cnt">(${ballCount})</span></button>
-                  <button type="button" class="bl-chip-green ${myFilter === 'created' ? 'active' : ''}" data-my="created">登録 <span class="cnt">(${counts.created})</span></button>
-                  <button type="button" class="bl-chip-green ${myFilter === 'watching' ? 'active' : ''}" data-my="watching">ウォッチ <span class="cnt">(${counts.watching})</span></button>
+                  <span class="filter-strip-label">Show:</span>
+                  <button type="button" class="bl-chip-green ${myFilter === 'assigned' ? 'active' : ''}" data-my="assigned">Assigned <span class="cnt">(${counts.assigned})</span></button>
+                  <button type="button" class="bl-chip-green ${myFilter === 'reviewing' ? 'active' : ''}" data-my="reviewing">Awaiting Review <span class="cnt">(${reviewCount})</span></button>
+                  <button type="button" class="bl-chip-green ${myFilter === 'ball_holder' ? 'active' : ''}" data-my="ball_holder">Ball Holder <span class="cnt">(${ballCount})</span></button>
+                  <button type="button" class="bl-chip-green ${myFilter === 'created' ? 'active' : ''}" data-my="created">Created <span class="cnt">(${counts.created})</span></button>
+                  <button type="button" class="bl-chip-green ${myFilter === 'watching' ? 'active' : ''}" data-my="watching">Watching <span class="cnt">(${counts.watching})</span></button>
                 </div>
                 <div class="filter-strip">
-                  <span class="filter-strip-label">期限日:</span>
-                  <button type="button" class="bl-chip-green ${dueFilter === 'all' ? 'active' : ''}" data-due="all">すべて</button>
-                  <button type="button" class="bl-chip-green ${dueFilter === '4days' ? 'active' : ''}" data-due="4days">4日以内 <span class="cnt">(${counts.due4days})</span></button>
-                  <button type="button" class="bl-chip-green ${dueFilter === 'today' ? 'active' : ''}" data-due="today">今日まで <span class="cnt">(${counts.dueToday})</span></button>
-                  <button type="button" class="bl-chip-green ${dueFilter === 'overdue' ? 'active' : ''}" data-due="overdue">期限切れ <span class="cnt">(${counts.overdue})</span></button>
+                  <span class="filter-strip-label">Due Date:</span>
+                  <button type="button" class="bl-chip-green ${dueFilter === 'all' ? 'active' : ''}" data-due="all">All</button>
+                  <button type="button" class="bl-chip-green ${dueFilter === '4days' ? 'active' : ''}" data-due="4days">Within 4 days <span class="cnt">(${counts.due4days})</span></button>
+                  <button type="button" class="bl-chip-green ${dueFilter === 'today' ? 'active' : ''}" data-due="today">Due today <span class="cnt">(${counts.dueToday})</span></button>
+                  <button type="button" class="bl-chip-green ${dueFilter === 'overdue' ? 'active' : ''}" data-due="overdue">Overdue <span class="cnt">(${counts.overdue})</span></button>
                 </div>
-                <input class="form-control" id="dash-my-search-in" value="${esc(mySearchQ)}" placeholder="課題キー・件名で絞り込み..." style="height:30px;margin-top:4px;" ${mySearchOpen ? '' : 'hidden'} />
+                <input class="form-control" id="dash-my-search-in" value="${esc(mySearchQ)}" placeholder="Filter by issue key or summary..." style="height:30px;margin-top:4px;" ${mySearchOpen ? '' : 'hidden'} />
               </div>
               <div class="table-scroll-region"></div>
             </div>
@@ -425,11 +425,11 @@ export async function renderDashboard(container: HTMLElement) {
         <section>
           <div class="bl-section-head">
             <button type="button" class="bl-section-title" id="toggle-act-sec">
-              <span>${actOpen ? '⌃' : '⌄'}</span> 最近の更新
+              <span>${actOpen ? '⌃' : '⌄'}</span> Recent Updates
             </button>
             <div class="flex items-center gap-2" style="position:relative;">
-              <span class="text-xs text-muted">フィルタ: ${esc(ACT_FILTER_LABELS[activityFilter] || 'すべて')}</span>
-              <button type="button" class="btn-pill" id="dash-act-filter-btn">${ICONS.sliders} 表示設定</button>
+              <span class="text-xs text-muted">Filter: ${esc(ACT_FILTER_LABELS[activityFilter] || 'All')}</span>
+              <button type="button" class="btn-pill" id="dash-act-filter-btn">${ICONS.sliders} Display Settings</button>
             </div>
           </div>
           <div id="dash-act-body" class="card" style="${actOpen ? '' : 'display:none;'}">

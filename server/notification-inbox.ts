@@ -34,13 +34,13 @@ export async function inboxPage(c: CloudContext, user: AuthUser, comments?: Comm
   const before = notificationId === undefined ? c.req.query('before') : undefined;
   const project = comments ? undefined : c.req.query('project');
   if (notificationId !== undefined && !validId(notificationId))
-    return error('notification_id には通知IDを指定してください', 400, 'INVALID_QUERY');
-  if (before !== undefined && !validId(before)) return error('before には通知IDを指定してください', 400, 'INVALID_QUERY');
+    return error('notification_id must be a valid notification ID', 400, 'INVALID_QUERY');
+  if (before !== undefined && !validId(before)) return error('before must be a valid notification ID', 400, 'INVALID_QUERY');
   if (!comments && filter === 'responses') return inboxResponses(c, user);
   if (filter !== 'unread' && filter !== 'attention' && filter !== 'read')
-    return error('filter は unread, attention, read のいずれかを指定してください', 400, 'INVALID_QUERY');
+    return error('filter must be one of unread, attention, or read', 400, 'INVALID_QUERY');
   const limit = c.req.query('limit') ?? '10';
-  if (!/^\d+$/.test(limit) || Number(limit) > 20) return error('limit は0から20の整数で指定してください', 400, 'INVALID_QUERY');
+  if (!/^\d+$/.test(limit) || Number(limit) > 20) return error('limit must be an integer between 0 and 20', 400, 'INVALID_QUERY');
 
   const { from, scope, params, attention } = inboxSelection(user, project, comments);
   const counts = c.env.DB.prepare(
@@ -88,7 +88,7 @@ export async function inboxPage(c: CloudContext, user: AuthUser, comments?: Comm
 
 export async function inboxResponses(c: CloudContext, user: AuthUser, comments?: CommentProject) {
   const before = c.req.query('before');
-  if (before !== undefined && !validId(before)) return error('before には応答IDを指定してください', 400, 'INVALID_QUERY');
+  if (before !== undefined && !validId(before)) return error('before must be a valid response ID', 400, 'INVALID_QUERY');
   const project = comments ? undefined : c.req.query('project');
   const visible = visibleProjects(user, 'i.project_id');
   const notes = visibleInternalSql(user, 'i.project_id', 'cm.is_internal');

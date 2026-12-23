@@ -18,14 +18,14 @@ export const POST = defineHandler(async (c) => {
   if (notSession) return notSession;
   const body = await parseBody(request);
   const account = await loadMfaAccount(env.DB, user.id);
-  if (!account || mfaState(account) !== 'on') return error('2段階認証が有効になっていません。', 409, 'MFA_NOT_ENABLED');
+  if (!account || mfaState(account) !== 'on') return error('Two-Factor Authentication (2FA) is not enabled.', 409, 'MFA_NOT_ENABLED');
   const wrong = await recheckPassword(env.DB, request, user, String(body.password ?? ''), account.password_hash, {
-    purpose: 'リカバリーコードの再発行',
-    message: 'パスワードが正しくありません',
+    purpose: 'Regenerate recovery codes',
+    message: 'Invalid password',
   });
   if (wrong) return wrong;
   const { codes, hashesJson } = await newRecoveryCodes();
   await orm(env.DB).update(users).set({ mfa_recovery_json: hashesJson }).where(eq(users.id, user.id));
-  await recordAuditLog(env.DB, { user, action: 'リカバリーコードを再発行', category: 'security', target: user.email, request });
+  await recordAuditLog(env.DB, { user, action: 'Regenerated recovery codes', category: 'security', target: user.email, request });
   return json({ recovery_codes: codes });
 });

@@ -286,7 +286,7 @@ export const DELETE = defineHandler(async (c) => {
 
   const target = and(eq(issues.issue_key, issue.issue_key), connectorWriteWhere(user, issue.project_id));
   if (!(await deleteWithFiles(env, 'issue_id', issue.id, target)))
-    return error('課題が変更されました。再度確認してください。', 409, 'CONFLICT');
+    return error('Issue has been modified. Please check again.', 409, 'CONFLICT');
   await deleteSearchIndex(env.DB, 'issue', issue.id);
   await recordActivity(env.DB, {
     projectId: issue.project_id,

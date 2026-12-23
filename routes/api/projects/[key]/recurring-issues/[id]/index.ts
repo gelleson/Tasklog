@@ -40,7 +40,7 @@ const patchReads = {
 async function requireRuleMutation(c: CloudContext, id: string): Promise<MutationGuard> {
   const { denied, user, project, role } = await requireProject(c);
   if (denied) return deny(denied);
-  if (user.role === 'guest' || role === 'guest') return deny(error('ゲストユーザーは繰り返しタスクを変更できません。', 403, 'FORBIDDEN'));
+  if (user.role === 'guest' || role === 'guest') return deny(error('Guest users cannot modify Recurring Issues.', 403, 'FORBIDDEN'));
   const ruleId = Number(id);
   if (!ruleId) return deny(apiNotFound(c));
   return { denied: null, user, project, ruleId };
@@ -53,7 +53,7 @@ export const PATCH = defineHandler(async (c) => {
   if (denied) return denied;
 
   const existing = await orm(c.env.DB).select(patchReads).from(recurringIssues).where(ruleOf(project.id, ruleId)).get();
-  if (!existing) return error('繰り返しタスクが見つかりません', 404, 'NOT_FOUND');
+  if (!existing) return error('Recurring Issue not found', 404, 'NOT_FOUND');
 
   const body = await parseBody(c.req.raw);
   const parsed = parseRecurringInput(body, existing);
@@ -111,6 +111,6 @@ export const DELETE = defineHandler(async (c) => {
   if (denied) return denied;
 
   const res = await orm(c.env.DB).delete(recurringIssues).where(ruleOf(project.id, ruleId));
-  if (!res.meta.changes) return error('繰り返しタスクが見つかりません', 404, 'NOT_FOUND');
+  if (!res.meta.changes) return error('Recurring Issue not found', 404, 'NOT_FOUND');
   return json({ ok: true });
 });

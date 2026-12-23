@@ -22,8 +22,8 @@ export const DELETE = defineHandler(async (c) => {
     .from(apiKeys)
     .where(and(eq(apiKeys.id, Number(id)), eq(apiKeys.user_id, user.id)))
     .get();
-  if (!key) return error('APIキーが見つかりません', 404, 'NOT_FOUND');
+  if (!key) return error('API key not found', 404, 'NOT_FOUND');
   await db.delete(apiKeys).where(eq(apiKeys.id, key.id));
-  await recordAuditLog(c.env.DB, { user, action: 'APIキーを削除', category: 'security', target: key.memo || `#${key.id}`, request });
+  await recordAuditLog(c.env.DB, { user, action: 'Deleted API key', category: 'security', target: key.memo || `#${key.id}`, request });
   return json({ ok: true });
 });

@@ -23,11 +23,11 @@ export const POST = defineHandler(async (c) => {
   const transport = await resolveMailTransport(env, await readMailSettings(env.DB));
   const result = await sendMail(env, env.DB, {
     toEmail,
-    subject: '[Tasklog] テストメール',
+    subject: '[Tasklog] Test Email',
     text: [
-      `${user.name} さんが Tasklog の組織設定からテストメールを送信しました。`,
-      `送信経路: ${transport.ready ? transport.summary : transport.problem}`,
-      `Tasklog を開く: ${url.origin}/`,
+      `${user.name} sent a test email from Tasklog Organization settings.`,
+      `Transport: ${transport.ready ? transport.summary : transport.problem}`,
+      `Open Tasklog: ${url.origin}/`,
     ].join('\n\n'),
   });
   const { message } = describeMailResult(result, toEmail);

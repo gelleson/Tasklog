@@ -15,7 +15,7 @@ export class ConnectionError extends Error {
       const cause = rest[0];
       const error = cause instanceof Error && cause.cause instanceof Error ? cause.cause : cause;
       const reason = error instanceof Error ? error.message : String(error);
-      super(`サーバーに接続できません: ${urlOrMessage}（${reason}）`);
+      super(`Cannot connect to server: ${urlOrMessage} (${reason})`);
     } else {
       super(urlOrMessage);
     }
@@ -43,7 +43,7 @@ function retryAfterOf(response: Response): number | undefined {
 function toAnotherOrigin(from: URL, to: URL): ConnectionError {
   const where = to.protocol === 'http:' || to.protocol === 'https:' ? to.origin : to.protocol;
   return new ConnectionError(
-    `${from.origin} から別の origin（${where}）へ転送されました。API キーや認証コードを別の場所へ送らないよう、別の origin への転送には従いません。転送先が正しい Tasklog なら、TASKLOG_URL / --url を転送先の URL（例: http から https）に直してください`
+    `Redirected from ${from.origin} to another origin (${where}). Refusing to follow cross-origin redirects to avoid leaking API keys or auth codes. If the target is the right Tasklog server, update TASKLOG_URL or --url to the target URL (e.g. from http to https).`
   );
 }
 
@@ -57,9 +57,9 @@ export async function fetchFrom(
   const base = new URL(connection.url);
   const start = new URL(path, connection.url);
   // A path such as `//other.example/x` names another host, and the API key goes only to the configured one.
-  if (start.origin !== base.origin) throw new ConnectionError(start.origin, new Error('設定したサーバー以外には送りません'));
+  if (start.origin !== base.origin) throw new ConnectionError(start.origin, new Error('Refusing to send to a different server'));
   if (base.username || base.password || start.username || start.password) {
-    throw new ConnectionError(start.origin, new Error('URL に認証情報が含まれています'));
+    throw new ConnectionError(start.origin, new Error('URL must not contain credentials'));
   }
   const maxRedirects = options?.sameOriginOnly ? 3 : MAX_REDIRECTS;
   let target = start;
@@ -106,7 +106,7 @@ export async function fetchFrom(
     await response.body?.cancel();
     if (next.origin !== start.origin) throw toAnotherOrigin(start, next);
     if (next.username || next.password) {
-      throw new ConnectionError(start.origin, new Error('転送先の URL に認証情報が含まれています'));
+      throw new ConnectionError(start.origin, new Error('Redirect target URL must not contain credentials'));
     }
     if (redirects === maxRedirects) throw new ConnectionError(start.origin, new Error('redirect count exceeded'));
     const toGet =

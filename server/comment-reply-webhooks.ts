@@ -73,7 +73,7 @@ export async function dispatchReplyWebhooks(env: Env, ctx: BackgroundContext, re
           status_code: 0,
           ok: false,
           duration_ms: 0,
-          response_excerpt: '配信結果不明（3回の処理が中断）',
+          response_excerpt: 'Delivery outcome unknown (interrupted 3 times)',
         },
         { id: row.delivery_id, replyId: row.reply_id, lease: row.lease_until, exhausted: true }
       )
@@ -102,7 +102,7 @@ export async function dispatchReplyWebhooks(env: Env, ctx: BackgroundContext, re
             issue_key: hook.issue_key,
             summary: hook.summary,
             change_log: [],
-            status_name: hook.status_name ?? '未設定',
+            status_name: hook.status_name ?? 'Unset',
             comment: hook.content,
             comment_id: hook.reply_id,
           },

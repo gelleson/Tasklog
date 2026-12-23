@@ -18,8 +18,8 @@ const get = (transport: Transport, path: string, query: Record<string, string> =
 export async function whoImports(transport: Transport): Promise<Importer & { supportsProjectGuest: boolean }> {
   const me = await get(transport, '/api/auth/me');
   if (!isRecord(me) || !isRecord(me.user) || !isId(me.user.id))
-    throw new ApiError(401, 'UNAUTHORIZED', 'Tasklog サーバーの認証確認に失敗しました（URL と API キーを確認してください）');
-  if (me.user.role === 'guest') throw new UsageError('Tasklog のゲストアカウントではプロジェクトをインポートできません');
+    throw new ApiError(401, 'UNAUTHORIZED', 'Failed to authenticate with the Tasklog server (check URL and API key)');
+  if (me.user.role === 'guest') throw new UsageError('Tasklog guest accounts cannot import projects');
   return { id: me.user.id, isAdmin: me.user.role === 'admin', supportsProjectGuest: me.importProjectGuest === true };
 }
 
@@ -33,7 +33,7 @@ export async function usersIn(transport: Transport, status: 'active' | 'invited'
   });
 }
 
-const invalidResponse = () => new ApiError(502, 'INVALID_RESPONSE', 'Tasklog サーバーから不正な応答が返りました');
+const invalidResponse = () => new ApiError(502, 'INVALID_RESPONSE', 'Received an invalid response from the Tasklog server');
 
 interface FoundProject {
   id: number;
@@ -104,12 +104,12 @@ async function afterCutOff(transport: Transport, importId: unknown, askedKey: st
   if (resend) return null;
   const why =
     typeof importId !== 'string'
-      ? '記録に移行 ID がありません'
+      ? 'no migration ID in record'
       : unreadable.length > 0
-        ? `${unreadable.join('、')} は Wiki の Home を読めないため、前回の送信で作られたものか分かりません`
-        : `${askedKey} から ${KEYS_LOOKED_AT} 個のキーのどのプロジェクトにも、前回の送信の移行 ID がありません`;
+        ? `cannot read Wiki Home for ${unreadable.join(', ')} to verify whether it was created by the previous send`
+        : `none of the ${KEYS_LOOKED_AT} keys starting from ${askedKey} contain the migration ID from the previous send`;
   return stop(
-    `前回の送信の結果を確かめられません（${why}）。前回の送信がまだ処理中でないことを確かめ、Tasklog で ${askedKey} で始まるキーのプロジェクト（${KEYS_LOOKED_AT} 個より後のキーや、取り込む人に見えないものも含みます）を確かめ、前回の送信で作られていない場合のみ、--resend を付けて同じコマンドを実行してください`
+    `Cannot verify the outcome of the previous send (${why}). Confirm the previous send is not still running, check Tasklog for projects whose keys start with ${askedKey} (including keys beyond the first ${KEYS_LOOKED_AT} or hidden from you), and only re-run with --resend if the previous send did not create it`
   );
 }
 
@@ -135,7 +135,7 @@ export async function decideProject(
   const recorded = record.get(entry);
   const verifyResume = (action: ProjectAction): ProjectAction =>
     action.action === 'resume' && recorded?.api_files && recorded.api_files !== attachmentPlan(requestedFiles)
-      ? stop(`${askedKey}: Jooto の添付一覧または添付先が前回から変わったため再開できません。元の添付と指定オプションを確認してください`)
+      ? stop(`${askedKey}: Jooto attachment list or destination changed since the previous run and cannot be resumed. Check original attachments and options`)
       : action;
   if ((recorded?.status === 'done' || recorded?.status === 'imported') && recorded.project) {
     const found = await projectAt(transport, recorded.project.project_key);
@@ -148,7 +148,7 @@ export async function decideProject(
     }
     if (!resend)
       return stop(
-        `前回のプロジェクト ${recorded.project.project_key}（ID ${recorded.project.id}）を確認できません。接続先と権限を確認し、削除済みで再作成する場合だけ --resend を指定してください`
+        `Could not verify previous project ${recorded.project.project_key} (ID ${recorded.project.id}). Check server URL and permissions; pass --resend only if it was deleted and you want to recreate it`
       );
   }
   if (recorded?.status === 'sending') {
@@ -158,7 +158,7 @@ export async function decideProject(
   if ((await projectAt(transport, askedKey)) !== null)
     return {
       action: 'stop',
-      reason: `プロジェクトキー ${askedKey} は既に使われています。--target-key で別のキーを指定してください（複数のときは --project-key）`,
+      reason: `Project key ${askedKey} is already in use. Specify another key with --target-key (or --project-key for multiple)`,
     };
   return { action: 'new' };
 }
@@ -183,14 +183,14 @@ export async function sendProject(transport: Transport, bundle: TasklogBundle, l
   const issues = numberIn(counts, 'issues');
   const comments = numberIn(counts, 'comments');
   if (!isRecord(res) || res.ok !== true || !isId(id) || !project_key || issues === undefined || comments === undefined)
-    throw new ApiError(502, 'INVALID_RESPONSE', 'Tasklog サーバーから不正な応答が返りました（URL やログイン状態を確認してください）');
+    throw new ApiError(502, 'INVALID_RESPONSE', 'Received an invalid response from the Tasklog server (check the URL and login state)');
   const askedKey = bundle.project.project_key;
   const suffix = project_key.slice(askedKey.length);
   if (project_key !== askedKey && !(project_key.startsWith(askedKey) && /^_(?:[2-9]|[1-9]\d+)$/.test(suffix))) throw invalidResponse();
   const wikis = numberIn(counts, 'wikis');
   const expectedComments = bundle.issues.reduce((sum, issue) => sum + issue.comments.length, 0);
   if (issues !== bundle.issues.length || comments !== expectedComments || wikis !== (bundle.wikis?.length ?? 0))
-    throw new ApiError(502, 'INVALID_RESPONSE', '送信した課題・コメント・Wiki と取り込み結果の件数が一致しません');
+    throw new ApiError(502, 'INVALID_RESPONSE', 'Imported issue, comment, and wiki counts do not match what was sent');
   return {
     project: { id, project_key, name: stringIn(project, 'name') ?? '' },
     counts: { issues, comments, wikis },

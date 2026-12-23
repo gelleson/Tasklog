@@ -58,7 +58,7 @@ export function parseArgs(argv: readonly string[], specs: readonly FlagSpec[], o
     const inline = equals === -1 ? undefined : token.slice(equals + 1);
     const { spec, negated } = splitFlag(written, specs);
     if (!spec) {
-      if (!negated || inline !== undefined) throw new UsageError(`不明なオプションです: ${written}`);
+      if (!negated || inline !== undefined) throw new UsageError(`Unknown option: ${written}`);
       add(negated.name, false);
       continue;
     }
@@ -69,12 +69,12 @@ export function parseArgs(argv: readonly string[], specs: readonly FlagSpec[], o
         const normalized = inline.trim().toLowerCase();
         if (normalized === 'true' || normalized === '1') add(spec.name, true);
         else if (normalized === 'false' || normalized === '0') add(spec.name, false);
-        else throw new UsageError(`${written} には true または false を指定してください`);
+        else throw new UsageError(`${written} must be true or false`);
       }
       continue;
     }
     if (inline === undefined && (index + 1 >= argv.length || (strict && isKnownOptionToken(argv[index + 1], specs)))) {
-      throw new UsageError(`${written} には値が必要です`);
+      throw new UsageError(`${written} requires a value`);
     }
     add(spec.name, inline ?? argv[++index]);
   }

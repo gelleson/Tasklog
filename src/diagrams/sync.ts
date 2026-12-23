@@ -191,7 +191,7 @@ export function connectRoom(options: RoomOptions, transport: Transport = {}) {
   function cancelWait() {
     if (!wait) return;
     clearTimeout(wait.timer);
-    wait.reject(new Error('保存を確認できませんでした。同期後に再試行してください。'));
+    wait.reject(new Error('Could not confirm save. Please retry after syncing.'));
     wait = undefined;
   }
 
@@ -446,7 +446,7 @@ export function connectRoom(options: RoomOptions, transport: Transport = {}) {
       send({ ...p, type: 'presence' });
     },
     checkpoint(): Promise<Checkpoint> {
-      if (wait || !synced || stopped) return Promise.reject(new Error('共同編集の同期を待ってから保存してください。'));
+      if (wait || !synced || stopped) return Promise.reject(new Error('Wait for collaborative editing to sync before saving.'));
       return new Promise((resolve, reject) => {
         wait = { requestId: crypto.randomUUID(), resolve, reject, timer: setTimeout(cancelWait, 30000) };
         schedule(async () => pump());

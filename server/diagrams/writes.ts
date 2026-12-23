@@ -42,7 +42,7 @@ export async function save(ctx: DiagramContext) {
   const target = await saveTarget(env.DB, id, user.id, key);
   const { body: input, files } = await revisionInput(ctx);
   const body = v.safeParse(saveSchema, input, { abortEarly: true });
-  if (!body.success) return invalid('保存する版の指定が正しくありません');
+  if (!body.success) return invalid('Invalid revision specification');
   return json(await saveRevision(env.DB, env.STORAGE, target, body.output, files), 201);
 }
 
@@ -61,7 +61,7 @@ export async function restore(ctx: DiagramContext) {
     base,
     from,
     async (run) => {
-      if (!hasDiagramRooms(env)) throw new DiagramError('共同編集の接続を確認してください', 503, 'ROOM_UNAVAILABLE');
+      if (!hasDiagramRooms(env)) throw new DiagramError('Check the collaborative editing connection', 503, 'ROOM_UNAVAILABLE');
       return withRoomPaused(env, id, user.id, d.epoch, run, key, { head: base });
     },
     body.epoch === undefined ? undefined : numberParam(body.epoch)
@@ -72,7 +72,7 @@ export async function restore(ctx: DiagramContext) {
 async function checkedTarget({ env, id }: DiagramContext, rev: number, value: unknown) {
   const revision = await requireRevision(env.DB, id, rev);
   const result = v.safeParse(anchorTargetSchema, value, { abortEarly: true });
-  if (!result.success) return invalid('図の参照先が正しくありません');
+  if (!result.success) return invalid('Invalid diagram reference target');
   const target = result.output;
   await checkRevisionTarget(env.STORAGE, revision, target);
   return target;
@@ -110,7 +110,7 @@ export async function reassignLink(ctx: DiagramContext) {
   const { env, id, user, key, params } = ctx;
   const d = await editableDiagram(env.DB, id, user.id);
   const input = v.safeParse(moveSchema, await inputBody(ctx));
-  if (!input.success) return invalid('変更前と変更後の位置、図の版を確認してください');
+  if (!input.success) return invalid('Check the source position, target position, and diagram revision');
   const { from_anchor_id: from, anchor_id: to, rev, epoch } = input.output;
   const link = await env.DB.prepare(
     `SELECT l.issue_id,l.role FROM diagram_issue_links l JOIN issues i ON i.id=l.issue_id
@@ -125,7 +125,7 @@ export async function reassignLink(ctx: DiagramContext) {
   const prior = await priorResult<typeof result>(env.DB, token);
   if (prior) return json(prior);
   if (rev !== d.head || epoch !== d.epoch) return headConflict(d);
-  if (from === to) return invalid('別の位置を選択してください');
+  if (from === to) return invalid('Select a different position');
   const anchor = await env.DB.prepare('SELECT target_json FROM diagram_anchors WHERE diagram_id=? AND id=? AND created_rev<=?')
     .bind(id, to, rev)
     .first<{ target_json: string }>();
@@ -156,7 +156,7 @@ export async function copy(ctx: DiagramContext) {
   let result = await priorResult<{ id: string }>(env.DB, token);
   if (!result) {
     const old = await requireRevision(env.DB, id, rev);
-    if (old.preview_pending) throw new DiagramError('プレビューが確定してから複製してください', 409, 'PREVIEW_PENDING');
+    if (old.preview_pending) throw new DiagramError('Wait for the preview to finalize before copying', 409, 'PREVIEW_PENDING');
     const space = await destination(ctx, { space_id: body.destination_space_id, project_id: body.destination_project_id });
     const rows = await env.DB.prepare('SELECT blob_id FROM diagram_revision_blobs WHERE diagram_id=? AND rev=? ORDER BY blob_id')
       .bind(id, rev)

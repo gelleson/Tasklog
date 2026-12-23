@@ -36,19 +36,19 @@ function itemHtml({ editing, members, pendingChecks }: Section, it: ApiData): st
         ? members
         : [...members, { id: it.assignee_id, name: it.assignee_name }];
     return `<form class="flex items-center gap-2" id="cl-item-edit-${it.id}" data-cl-item-edit-form="${it.id}" style="padding:6px 16px;flex-wrap:wrap;">
-      <input class="form-control" name="content" value="${esc(it.content)}" maxlength="1000" required style="flex:1;min-width:180px;" aria-label="項目の内容" />
-      <select class="form-control" name="assignee_id" style="width:auto;" aria-label="担当者"><option value="">担当者なし</option>${optionsHtml(assignable, it.assignee_id ?? '')}</select>
-      <input class="form-control" type="date" name="due_date" value="${esc(it.due_date || '')}" style="width:auto;" aria-label="期限日" />
-      <input class="form-control" type="time" name="due_time" value="${esc(it.due_time || '')}" style="width:auto;" aria-label="期限時刻" ${it.due_time ? '' : 'hidden'} />
-      <button type="button" class="btn btn-xs" data-cl-time-toggle>${it.due_time ? '時刻を外す' : '時刻を設定'}</button>
-      <button type="submit" class="btn btn-xs btn-primary">保存</button>
-      <button type="button" class="btn btn-xs" data-cl-cancel>キャンセル</button>
+      <input class="form-control" name="content" value="${esc(it.content)}" maxlength="1000" required style="flex:1;min-width:180px;" aria-label="Item content" />
+      <select class="form-control" name="assignee_id" style="width:auto;" aria-label="Assignee"><option value="">Unassigned</option>${optionsHtml(assignable, it.assignee_id ?? '')}</select>
+      <input class="form-control" type="date" name="due_date" value="${esc(it.due_date || '')}" style="width:auto;" aria-label="Due Date" />
+      <input class="form-control" type="time" name="due_time" value="${esc(it.due_time || '')}" style="width:auto;" aria-label="Due Time" ${it.due_time ? '' : 'hidden'} />
+      <button type="button" class="btn btn-xs" data-cl-time-toggle>${it.due_time ? 'Remove time' : 'Set time'}</button>
+      <button type="submit" class="btn btn-xs btn-primary">Save</button>
+      <button type="button" class="btn btn-xs" data-cl-cancel>Cancel</button>
     </form>`;
   }
   const checked = pendingChecks.has(it.id) ? pendingChecks.get(it.id)!.checked : Boolean(it.checked);
   const side = [
     it.assignee_name ? esc(it.assignee_name) : '',
-    it.due_date ? `期限 ${esc(formatDateWithTime(it.due_date, it.due_time))}` : '',
+    it.due_date ? `Due ${esc(formatDateWithTime(it.due_date, it.due_time))}` : '',
   ]
     .filter(Boolean)
     .join(' / ');
@@ -59,8 +59,8 @@ function itemHtml({ editing, members, pendingChecks }: Section, it: ApiData): st
     </label>
     <div class="flex items-center gap-2" style="flex-shrink:0;">
       ${side ? `<span class="text-xs text-muted">${side}</span>` : ''}
-      <button type="button" class="btn btn-xs" data-needs="member" data-cl-item-edit="${it.id}">編集</button>
-      <button type="button" class="btn btn-xs" data-needs="member" data-cl-item-del="${it.id}">削除</button>
+      <button type="button" class="btn btn-xs" data-needs="member" data-cl-item-edit="${it.id}">Edit</button>
+      <button type="button" class="btn btn-xs" data-needs="member" data-cl-item-del="${it.id}">Delete</button>
     </div>
   </div>`;
 }
@@ -70,25 +70,25 @@ function listHtml(section: Section, list: ApiData): string {
   const head =
     section.editing?.kind === 'list' && section.editing.id === list.id
       ? `<form class="flex items-center gap-2" id="cl-rename-${list.id}" data-cl-rename-form="${list.id}" style="flex:1;">
-          <input class="form-control" name="title" value="${esc(list.title)}" maxlength="255" required style="flex:1;" aria-label="チェックリスト名" />
-          <button type="submit" class="btn btn-xs btn-primary">保存</button>
-          <button type="button" class="btn btn-xs" data-cl-cancel>キャンセル</button>
+          <input class="form-control" name="title" value="${esc(list.title)}" maxlength="255" required style="flex:1;" aria-label="Checklist name" />
+          <button type="submit" class="btn btn-xs btn-primary">Save</button>
+          <button type="button" class="btn btn-xs" data-cl-cancel>Cancel</button>
         </form>`
       : `<div class="flex items-center gap-2" style="min-width:0;"><strong style="word-break:break-word;">${esc(list.title)}</strong><span class="board-count-pill">${doneCount(list)}/${items.length}</span></div>
-        <div class="flex items-center gap-2" style="flex-shrink:0;"><button type="button" class="btn btn-xs" data-needs="member" data-cl-rename="${list.id}">名前を変更</button><button type="button" class="btn btn-xs" data-needs="member" data-cl-del="${list.id}">削除</button></div>`;
+        <div class="flex items-center gap-2" style="flex-shrink:0;"><button type="button" class="btn btn-xs" data-needs="member" data-cl-rename="${list.id}">Rename</button><button type="button" class="btn btn-xs" data-needs="member" data-cl-del="${list.id}">Delete</button></div>`;
   return `<div style="border-bottom:1px solid #ececec;padding-bottom:6px;">
     <div class="flex justify-between items-center gap-2" style="padding:8px 16px;">${head}</div>
     ${items.map((it) => itemHtml(section, it)).join('')}
     <form class="flex items-center gap-2" id="cl-items-${list.id}" data-needs="member" data-cl-item-form="${list.id}" style="padding:6px 16px;">
-      <input class="form-control" name="content" placeholder="項目を追加" maxlength="1000" required style="flex:1;" aria-label="追加する項目" />
-      <button type="submit" class="btn btn-xs">追加</button>
+      <input class="form-control" name="content" placeholder="Add an item" maxlength="1000" required style="flex:1;" aria-label="Item to add" />
+      <button type="submit" class="btn btn-xs">Add</button>
     </form>
   </div>`;
 }
 
 const ADD_FORM = `<form class="flex items-center gap-2" id="cl-add-form" style="padding:8px 16px;">
-  <input class="form-control" name="title" placeholder="チェックリスト名" maxlength="255" required style="flex:1;" aria-label="チェックリスト名" />
-  <button type="submit" class="btn btn-xs btn-primary">追加</button><button type="button" class="btn btn-xs" data-cl-cancel>キャンセル</button>
+  <input class="form-control" name="title" placeholder="Checklist name" maxlength="255" required style="flex:1;" aria-label="Checklist name" />
+  <button type="submit" class="btn btn-xs btn-primary">Add</button><button type="button" class="btn btn-xs" data-cl-cancel>Cancel</button>
 </form>`;
 
 function render(section: Section, forms = [...section.host.querySelectorAll('form')]) {
@@ -97,12 +97,12 @@ function render(section: Section, forms = [...section.host.querySelectorAll('for
   const focused = active && (host.contains(active) || addHost.contains(active)) ? active : null;
   const empty = checklists.length === 0 && !adding;
   addHost.innerHTML = empty
-    ? '<button type="button" class="btn-pill" style="height:30px;" data-cl-add>+ チェックリストを追加</button>'
+    ? '<button type="button" class="btn-pill" style="height:30px;" data-cl-add>+ Add Checklist</button>'
     : '';
   host.innerHTML = empty
     ? ''
     : `<div class="card mb-3">
-        <div class="card-header"><span>チェックリスト</span>${adding ? '' : '<button type="button" class="btn btn-xs" data-needs="member" data-cl-add>+ チェックリストを追加</button>'}</div>
+        <div class="card-header"><span>Checklists</span>${adding ? '' : '<button type="button" class="btn btn-xs" data-needs="member" data-cl-add>+ Add Checklist</button>'}</div>
         ${checklists.map((list) => listHtml(section, list)).join('')}${adding ? ADD_FORM : ''}
       </div>`;
   for (const form of forms) host.querySelector(`#${form.id}`)?.replaceWith(form);
@@ -207,15 +207,15 @@ function onClick(section: Section, e: MouseEvent) {
     if (!time) return;
     time.hidden = !time.hidden;
     if (time.hidden) time.value = '';
-    button.textContent = time.hidden ? '時刻を設定' : '時刻を外す';
-  } else if (clDel && confirm('このチェックリストを項目ごと削除しますか？')) {
+    button.textContent = time.hidden ? 'Set time' : 'Remove time';
+  } else if (clDel && confirm('Delete this checklist and all its items?')) {
     if (section.editing?.kind === 'list' && String(section.editing.id) === clDel) {
       section.editing = null;
       section.editInitial = null;
       section.editToken += 1;
     }
     void send(section, `/checklists/${clDel}`, 'DELETE').then(() => render(section));
-  } else if (clItemDel && confirm('この項目を削除しますか？')) {
+  } else if (clItemDel && confirm('Delete this item?')) {
     if (section.editing?.kind === 'item' && String(section.editing.id) === clItemDel) {
       section.editing = null;
       section.editInitial = null;

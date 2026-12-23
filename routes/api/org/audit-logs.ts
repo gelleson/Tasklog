@@ -65,18 +65,18 @@ function parseAuditQuery(search: URLSearchParams): AuditQuery | string {
 
   const category = search.get('category') ?? '';
   if (category) {
-    if (!CATEGORY_LABELS.has(category)) return `不明なカテゴリです: ${category}`;
+    if (!CATEGORY_LABELS.has(category)) return `Unknown category: ${category}`;
     where.push(eq(auditLogs.category, category));
   }
 
   const actor = search.get('actor') ?? '';
   if (actor) {
-    if (!/^\d+$/.test(actor)) return '操作ユーザーの指定が正しくありません';
+    if (!/^\d+$/.test(actor)) return 'Invalid actor parameter';
     where.push(eq(auditLogs.actor_id, Number(actor)));
   }
 
   const tz = integerParam(search, 'tz', 0, -14 * 60, 14 * 60);
-  if (tz === null) return 'タイムゾーンの指定が正しくありません';
+  if (tz === null) return 'Invalid timezone parameter';
   for (const [name, op, shift] of [
     ['from', gte, 0],
     ['to', lt, DAY_MS],
@@ -84,7 +84,7 @@ function parseAuditQuery(search: URLSearchParams): AuditQuery | string {
     const value = search.get(name) ?? '';
     if (!value) continue;
     const start = dayStart(value);
-    if (start === null) return `日付は YYYY-MM-DD で指定してください: ${value}`;
+    if (start === null) return `Date must be in YYYY-MM-DD format: ${value}`;
     where.push(op(auditLogs.created_at, sqlTime(start + shift + tz * 60 * 1000)));
   }
 
@@ -98,13 +98,13 @@ function parseAuditQuery(search: URLSearchParams): AuditQuery | string {
 
   const limit = integerParam(search, 'limit', DEFAULT_LIMIT, 1, MAX_LIMIT);
   const offset = integerParam(search, 'offset', 0, 0, Number.MAX_SAFE_INTEGER);
-  if (limit === null || offset === null) return `limit は 1〜${MAX_LIMIT}、offset は 0 以上の整数で指定してください`;
+  if (limit === null || offset === null) return `limit must be between 1 and ${MAX_LIMIT}, and offset must be a non-negative integer`;
 
   return { where: and(...where), limit, offset };
 }
 
 function csvResponse(logs: AuditLogRow[]): Response {
-  const header = ['日時 (UTC)', 'カテゴリ', '操作ユーザー', 'メール', 'アクション', '対象', 'IPアドレス', 'ブラウザー', '地域'];
+  const header = ['Timestamp (UTC)', 'Category', 'Actor', 'Email', 'Action', 'Target', 'IP Address', 'Browser', 'Location'];
   const lines = [header.map(csvEscape).join(',')];
   for (const l of logs) {
     const category = CATEGORY_LABELS.get(l.category) ?? l.category;

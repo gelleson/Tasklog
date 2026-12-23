@@ -8,27 +8,27 @@ import { requireConnection } from './config.ts';
 import type { Io } from './io.ts';
 
 const HELP = [
-  '任意の API を呼び出して、応答をそのまま出力します。API の一覧は <Tasklog の URL>/api/docs にあります。',
+  'Call an arbitrary API endpoint and print the response as-is. The API reference is available at <Tasklog URL>/api/docs.',
   '',
-  '使い方:',
-  '  tasklog api [-X <メソッド>] <パス> [-f <名前>=<値>]... [-F <名前>=<値>]... [--input <ファイル|->]',
+  'Usage:',
+  '  tasklog api [-X <method>] <path> [-f <name>=<value>]... [-F <name>=<value>]... [--input <file|->]',
   '',
-  'オプション:',
-  '  -X, --method <メソッド>   HTTP メソッド。省略時は GET、ボディがあれば POST',
-  '  -f, --field <名前>=<値>   文字列のパラメーター。GET ではクエリ、それ以外では JSON ボディに入る',
-  '  -F, --typed <名前>=<値>   値を JSON として解釈するパラメーター（数値、true / false、null、配列、オブジェクト）',
-  '      --input <ファイル>    JSON オブジェクトをファイルから読み込む（- で標準入力）',
+  'Options:',
+  '  -X, --method <method>       HTTP method. Defaults to GET, or POST when a body is provided',
+  '  -f, --field <name>=<value>  String parameter. Sent as a query param for GET, or in the JSON body otherwise',
+  '  -F, --typed <name>=<value>  Parameter parsed as JSON (number, true/false, null, array, object)',
+  '      --input <file>          Read a JSON object from a file (- for stdin)',
   '',
-  '例:',
+  'Examples:',
   '  tasklog api /api/projects/TASK/issues -f statusId=not_closed',
-  '  tasklog api -X PATCH /api/issues/TASK-12 -F status_id=3 -f comment=対応しました',
+  '  tasklog api -X PATCH /api/issues/TASK-12 -F status_id=3 -f comment=Done',
 ].join('\n');
 
 const METHODS: readonly Method[] = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'];
 
 function splitPair(pair: string, flag: string): [string, string] {
   const equals = pair.indexOf('=');
-  if (equals <= 0) throw new UsageError(`${flag} は <名前>=<値> の形で指定してください: ${pair}`);
+  if (equals <= 0) throw new UsageError(`${flag} must be specified as <name>=<value>: ${pair}`);
   return [pair.slice(0, equals), pair.slice(equals + 1)];
 }
 
@@ -45,9 +45,9 @@ function parseInput(text: string): Record<string, unknown> {
   try {
     input = JSON.parse(text);
   } catch {
-    throw new UsageError('--input の内容が JSON として正しくありません');
+    throw new UsageError('--input content is not valid JSON');
   }
-  if (!isRecord(input)) throw new UsageError('--input には JSON オブジェクトを指定してください');
+  if (!isRecord(input)) throw new UsageError('--input must be a JSON object');
   return input;
 }
 
@@ -65,7 +65,7 @@ export async function api(argv: readonly string[], io: Io): Promise<number> {
     io.out(HELP);
     return target === undefined && !flagOn(parsed, 'help') ? 2 : 0;
   }
-  if (extra.length > 0) throw new UsageError(`引数が多すぎます: ${extra.join(' ')}`);
+  if (extra.length > 0) throw new UsageError(`Too many arguments: ${extra.join(' ')}`);
 
   const fields: Record<string, unknown> = {};
   for (const pair of parsed.flags.get('field') ?? []) {
@@ -80,11 +80,11 @@ export async function api(argv: readonly string[], io: Io): Promise<number> {
   const hasBody = input !== undefined || Object.keys(fields).length > 0;
   const requested = (flagValue(parsed, 'method') ?? (input === undefined ? 'GET' : 'POST')).toUpperCase();
   const method = METHODS.find((candidate) => candidate === requested);
-  if (!method) throw new UsageError(`使えないメソッドです: ${requested}。${METHODS.join(' / ')} のいずれかを指定してください`);
+  if (!method) throw new UsageError(`Unsupported method: ${requested}. Specify one of ${METHODS.join(' / ')}`);
 
   const url = new URL(target.startsWith('/') ? target : `/api/${target}`, 'http://tasklog.invalid');
   if (url.host !== 'tasklog.invalid' || !url.pathname.startsWith('/api/'))
-    throw new UsageError(`API のパスは /api/ で始めてください: ${target}`);
+    throw new UsageError(`API path must start with /api/: ${target}`);
   const request: ApiRequest = { method, path: url.pathname, query: Object.fromEntries(url.searchParams) };
   if (method === 'GET') {
     for (const [name, value] of Object.entries(fields)) request.query[name] = typeof value === 'string' ? value : JSON.stringify(value);

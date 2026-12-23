@@ -22,15 +22,15 @@ export const POST = defineHandler(async (c) => {
     .from(projectWebhooks)
     .where(and(eq(projectWebhooks.id, whId), eq(projectWebhooks.project_id, project.id)))
     .get();
-  if (!hook) return error('Webhookが見つかりません', 404);
+  if (!hook) return error('Webhook not found', 404);
   const delivery = await deliverSingleWebhook(c.env, hook, {
     event: 'webhook.test',
     project,
     actor: user,
     payload: {
       issue_key: `${project.project_key}-0`,
-      summary: `${project.name} からのWebhookテスト通知`,
-      comment: 'Tasklog の Webhook 接続テストです。',
+      summary: `Test webhook notification from ${project.name}`,
+      comment: 'This is a webhook connectivity test from Tasklog.',
     },
   });
   return json({ delivery });

@@ -9,7 +9,7 @@ import { orm } from '#server/orm.ts';
 import { users } from '#server/schema.ts';
 import type { AuthUser } from '#server/types.ts';
 
-const expired = () => error('確認の有効期限が切れました。もう一度ログインしてください。', 401, 'MFA_CHALLENGE_INVALID');
+const expired = () => error('Verification has expired. Please log in again.', 401, 'MFA_CHALLENGE_INVALID');
 
 /** The code step of sign-in: a TOTP code or a recovery code for the challenge the password step issued. */
 export const POST = defineHandler(async (c) => {
@@ -30,16 +30,16 @@ export const POST = defineHandler(async (c) => {
 
   const method = await useSecondFactor(env.DB, user, String(body.code ?? '').trim());
   if (!method) {
-    await recordAuditLog(env.DB, { user, action: '2段階認証に失敗', category: 'security', target: user.email, request });
+    await recordAuditLog(env.DB, { user, action: 'Two-Factor Authentication (2FA) failed', category: 'security', target: user.email, request });
     if (attemptsLeft === 0) {
-      return error('確認コードを5回間違えました。もう一度ログインしてください。', 401, 'MFA_CHALLENGE_INVALID');
+      return error('Too many incorrect verification codes (5 attempts). Please log in again.', 401, 'MFA_CHALLENGE_INVALID');
     }
-    return error(`確認コードが正しくありません（あと${attemptsLeft}回）`, 401, 'MFA_CODE_INVALID');
+    return error(`Invalid verification code (${attemptsLeft} attempts remaining)`, 401, 'MFA_CODE_INVALID');
   }
   if (!(await consumeMfaChallenge(env.DB, challenge))) return expired();
 
   const session = await createSession(env.DB, user.id);
-  await recordAuditLog(env.DB, { user, action: 'ログイン成功', category: 'auth', target: user.email, details: { method }, request });
+  await recordAuditLog(env.DB, { user, action: 'Login succeeded', category: 'auth', target: user.email, details: { method }, request });
   const safeUser: AuthUser = {
     id: user.id,
     user_id: user.user_id,

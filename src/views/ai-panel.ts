@@ -49,27 +49,27 @@ async function renderAiDrawerContent(drawer: HTMLElement, presetMessage: string 
     }
   }
 
-  const quickPresets = ['今週の進捗レポートをまとめて', '遅延・リスクのある課題を抽出して', '担当者ごとの進行中タスクを整理して'];
+  const quickPresets = ['Summarize this week\'s progress report', 'Extract delayed or at-risk issues', 'Organize in-progress tasks by assignee'];
 
   drawer.innerHTML = `
     <div class="ai-drawer-header">
       <div class="flex items-center gap-2">
         <span class="ai-badge-icon">${ICONS.sparkle}</span>
         <div>
-          <div style="font-weight:700;font-size:14px;">AIアシスタント</div>
-          <div class="text-xs" style="opacity:0.85;">${projectKey ? `対象: ${esc(state.projectMeta.project.name)}` : '全プロジェクト横断'}</div>
+          <div style="font-weight:700;font-size:14px;">AI Assistant</div>
+          <div class="text-xs" style="opacity:0.85;">${projectKey ? `Scope: ${esc(state.projectMeta.project.name)}` : 'All Projects'}</div>
         </div>
       </div>
-      <button class="icon-btn" id="ai-close-btn" style="color:#fff;" title="閉じる">${ICONS.close}</button>
+      <button class="icon-btn" id="ai-close-btn" style="color:#fff;" title="Close">${ICONS.close}</button>
     </div>
 
     <div class="ai-drawer-body" id="ai-chat-scroll">
       ${
         chatMessages.length === 0
           ? `<div class="ai-welcome">
-              <div style="font-weight:700;margin-bottom:6px;">${projectKey ? 'このプロジェクト' : '参加しているプロジェクト'}の課題・Wikiをもとにサポートします</div>
-              <div class="text-xs text-muted mb-2">未完了を優先した課題最大60件と、更新の新しいWiki最大10ページの冒頭を参照します。</div>
-              <div class="text-xs text-muted mb-3">進捗レポート作成、課題の要約、リスク抽出などをチャットで依頼できます。</div>
+              <div style="font-weight:700;margin-bottom:6px;">I can help using Issues and Wiki pages from ${projectKey ? 'this project' : 'your projects'}</div>
+              <div class="text-xs text-muted mb-2">References up to 60 issues (prioritizing open ones) and the openings of up to 10 recently updated Wiki pages.</div>
+              <div class="text-xs text-muted mb-3">Ask in chat to draft progress reports, summarize issues, identify risks, and more.</div>
               <div class="flex" style="flex-direction:column;gap:6px;">
                 ${quickPresets.map((q) => `<button class="ai-chip" data-ai-preset="${esc(q)}"><span class="icon-inline">${ICONS.sparkle}</span>${esc(q)}</button>`).join('')}
               </div>
@@ -81,9 +81,9 @@ async function renderAiDrawerContent(drawer: HTMLElement, presetMessage: string 
               <div class="md-body">${m.role === 'user' ? esc(m.content) : renderMarkdown(m.content, { allowExternalImages: false })}</div>
               ${
                 m.role === 'assistant'
-                  ? `${m.context ? `<div class="text-xs text-muted mt-2">課題${m.context.issues}件・Wiki${m.context.wikis}ページを参照</div>` : ''}<div class="flex gap-2 mt-2">
-                      <button class="btn btn-xs" data-ai-copy="${idx}">${ICONS.copy} コピー</button>
-                      ${projectKey ? `<button class="btn btn-xs" data-ai-save-wiki="${idx}">${ICONS.file} Wikiへ保存</button>` : ''}
+                  ? `${m.context ? `<div class="text-xs text-muted mt-2">Referenced ${m.context.issues} issues and ${m.context.wikis} Wiki pages</div>` : ''}<div class="flex gap-2 mt-2">
+                      <button class="btn btn-xs" data-ai-copy="${idx}">${ICONS.copy} Copy</button>
+                      ${projectKey ? `<button class="btn btn-xs" data-ai-save-wiki="${idx}">${ICONS.file} Save to Wiki</button>` : ''}
                     </div>`
                   : ''
               }
@@ -96,8 +96,8 @@ async function renderAiDrawerContent(drawer: HTMLElement, presetMessage: string 
 
     <div class="ai-prompts-bar">
       <div class="flex justify-between items-center mb-2">
-        <span class="text-xs text-muted" style="font-weight:700;">よく使うプロンプト (${prompts.length})</span>
-        <button class="btn btn-xs" id="ai-save-prompt-btn">+ 保存</button>
+        <span class="text-xs text-muted" style="font-weight:700;">Saved Prompts (${prompts.length})</span>
+        <button class="btn btn-xs" id="ai-save-prompt-btn">+ Save</button>
       </div>
       <div class="flex gap-2" style="flex-wrap:wrap;">
         ${prompts
@@ -105,7 +105,7 @@ async function renderAiDrawerContent(drawer: HTMLElement, presetMessage: string 
             (p: ApiData) => `
           <span class="ai-saved-pill">
             <button type="button" data-use-prompt="${esc(p.prompt)}">${esc(p.title)}</button>
-            <button type="button" data-del-prompt="${p.id}" title="削除">×</button>
+            <button type="button" data-del-prompt="${p.id}" title="Delete">×</button>
           </span>
         `
           )
@@ -114,10 +114,10 @@ async function renderAiDrawerContent(drawer: HTMLElement, presetMessage: string 
     </div>
 
     <form id="ai-chat-form" class="ai-drawer-footer">
-      <textarea class="form-control" id="ai-chat-input" style="min-height:56px;" placeholder="AIアシスタントに質問・依頼を入力...">${esc(presetMessage || '')}</textarea>
+      <textarea class="form-control" id="ai-chat-input" style="min-height:56px;" placeholder="Ask or request something from the AI Assistant...">${esc(presetMessage || '')}</textarea>
       <div class="flex justify-between items-center mt-2">
-        <span class="text-xs text-muted">Enter+Cmd で送信</span>
-        <button type="submit" class="btn ai-btn-primary btn-sm">送信 ${ICONS.sparkle}</button>
+        <span class="text-xs text-muted">Cmd/Ctrl+Enter to send</span>
+        <button type="submit" class="btn ai-btn-primary btn-sm">Send ${ICONS.sparkle}</button>
       </div>
     </form>
   `;
@@ -140,7 +140,7 @@ async function renderAiDrawerContent(drawer: HTMLElement, presetMessage: string 
       });
       chatMessages.push({ role: 'assistant', content: res.reply, context: res.context });
     } catch (err) {
-      chatMessages.push({ role: 'assistant', content: `エラーが発生しました: ${(err as ApiError).message}` });
+      chatMessages.push({ role: 'assistant', content: `An error occurred: ${(err as ApiError).message}` });
     }
     await renderAiDrawerContent(drawer);
   }
@@ -165,32 +165,32 @@ async function renderAiDrawerContent(drawer: HTMLElement, presetMessage: string 
 
   drawer.querySelector<HTMLElement>('#ai-save-prompt-btn')!.onclick = async () => {
     const cur = drawer.querySelector<HTMLTextAreaElement>('#ai-chat-input')!.value.trim();
-    const title = prompt('プロンプトのタイトルを入力してください');
+    const title = prompt('Enter a title for the prompt');
     if (!title) return;
-    const body = cur || prompt('プロンプト本文を入力してください');
+    const body = cur || prompt('Enter the prompt text');
     if (!body) return;
     await api('/api/ai/prompts', { method: 'POST', body: { title, prompt: body } });
-    toast('よく使うプロンプトを保存しました');
+    toast('Saved prompt');
     await renderAiDrawerContent(drawer, null, true);
   };
 
   drawer.querySelectorAll<HTMLElement>('[data-ai-copy]').forEach((b) => {
     b.onclick = () => {
-      void copyText(chatMessages[Number(b.dataset.aiCopy)].content, 'クリップボードにコピーしました');
+      void copyText(chatMessages[Number(b.dataset.aiCopy)].content, 'Copied to clipboard');
     };
   });
 
   drawer.querySelectorAll<HTMLElement>('[data-ai-save-wiki]').forEach((b) => {
     b.onclick = async () => {
       const text = chatMessages[Number(b.dataset.aiSaveWiki)].content;
-      const name = prompt('保存先のWikiページ名を入力してください', `AIレポート_${new Date().toISOString().slice(0, 10)}`);
+      const name = prompt('Enter the Wiki page name to save to', `AI_Report_${new Date().toISOString().slice(0, 10)}`);
       if (!name) return;
       try {
         await api(`/api/projects/${encodeURIComponent(projectKey)}/wikis`, {
           method: 'POST',
-          body: { name, content: text, tags: ['AIレポート'] },
+          body: { name, content: text, tags: ['AI Report'] },
         });
-        toast(`Wiki「${name}」に保存しました`);
+        toast(`Saved to Wiki "${name}"`);
       } catch (err) {
         toast((err as ApiError).message, 'error');
       }
@@ -212,37 +212,37 @@ async function renderAiDrawerContent(drawer: HTMLElement, presetMessage: string 
 }
 
 /**
- * AI Review modal: the purple suggestion card with the "元の文章を上書き" and "クリップボードにコピー" buttons.
+ * AI Review modal: the purple suggestion card with "Replace Original Text" and "Copy to Clipboard" buttons.
  */
 export async function runAiReview(textareaEl: HTMLTextAreaElement | HTMLInputElement, target = 'comment') {
   const text = textareaEl.value.trim();
   if (!text) {
-    toast('レビュー対象の文章を入力してください', 'error');
+    toast('Enter text to review', 'error');
     return;
   }
-  toast('AIレビューを実行中...');
+  toast('Running AI review...');
   try {
     const res = await api('/api/ai/review', { method: 'POST', body: { text, target } });
     openModal(
-      'AIレビュー提案',
+      'AI Review Suggestion',
       `
         <div class="ai-review-card">
-          <div style="font-weight:700;color:#6C4CE6;margin-bottom:8px;display:flex;align-items:center;gap:6px;">${ICONS.sparkle} 以下の文章を提案します。</div>
+          <div style="font-weight:700;color:#6C4CE6;margin-bottom:8px;display:flex;align-items:center;gap:6px;">${ICONS.sparkle} Suggested revision:</div>
           <div class="ai-review-text">${esc(res.suggestion).replace(/\n/g, '<br/>')}</div>
           <div class="flex gap-2 mt-3">
-            <button class="btn ai-btn-primary btn-sm" id="ai-apply-btn">${ICONS.edit} 元の文章を上書き</button>
-            <button class="btn btn-sm" id="ai-copy-rev-btn">${ICONS.copy} クリップボードにコピー</button>
+            <button class="btn ai-btn-primary btn-sm" id="ai-apply-btn">${ICONS.edit} Replace Original Text</button>
+            <button class="btn btn-sm" id="ai-copy-rev-btn">${ICONS.copy} Copy to Clipboard</button>
           </div>
         </div>
       `,
       (box, close) => {
         box.querySelector<HTMLElement>('#ai-apply-btn')!.onclick = () => {
           textareaEl.value = res.suggestion;
-          toast('元の文章を上書きしました');
+          toast('Original text replaced');
           close();
         };
         box.querySelector<HTMLElement>('#ai-copy-rev-btn')!.onclick = () => {
-          void copyText(res.suggestion, 'クリップボードにコピーしました');
+          void copyText(res.suggestion, 'Copied to clipboard');
         };
       }
     );

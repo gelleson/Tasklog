@@ -15,15 +15,15 @@ export function openDiagramPicker(
   mermaid?: MermaidSelection
 ): void {
   openModal(
-    '図を挿入',
-    `<form class="diagram-picker-search"><label>作図ボードから選択<input class="form-control" name="q" type="search" maxlength="120" placeholder="図の名前で検索" autofocus></label><button class="btn">${ICONS.search}検索</button></form>
+    'Insert diagram',
+    `<form class="diagram-picker-search"><label>Select from Diagrams<input class="form-control" name="q" type="search" maxlength="120" placeholder="Search by diagram name" autofocus></label><button class="btn">${ICONS.search}Search</button></form>
     <div class="diagram-form" data-results aria-live="polite"></div>${
       projectKey && mermaid
-        ? `<form class="diagram-form" data-save-mermaid><h2>選択したMermaidを共有図として保存</h2>
-      <label>図の名前 <input class="form-control" name="title" placeholder="例：公開までの流れ" required maxlength="200"></label>
-      <label>Mermaidの原本 <textarea class="form-control" name="source" rows="6" required maxlength="200000"></textarea></label>
-      <label><input type="checkbox" name="replace"> 元のコードブロックを埋め込み図に置き換える</label>
-      <button class="btn btn-primary">プロジェクトに保存</button><p data-mermaid-status role="status"></p><div data-mermaid-image></div></form>`
+        ? `<form class="diagram-form" data-save-mermaid><h2>Save selected Mermaid as a shared diagram</h2>
+      <label>Diagram name <input class="form-control" name="title" placeholder="e.g. Release workflow" required maxlength="200"></label>
+      <label>Mermaid source <textarea class="form-control" name="source" rows="6" required maxlength="200000"></textarea></label>
+      <label><input type="checkbox" name="replace"> Replace the original code block with the embedded diagram</label>
+      <button class="btn btn-primary">Save to project</button><p data-mermaid-status role="status"></p><div data-mermaid-image></div></form>`
         : ''
     }`,
     (dialog, close) => {
@@ -37,14 +37,14 @@ export function openDiagramPicker(
           const detail = await readDiagram(item.id);
           if (cursor !== seq || !dialog.isConnected) return;
           const pages = detail.pages;
-          root.innerHTML = `<h2>${esc(item.title)}</h2><p>挿入するとプレビューが開きます。図は閲覧権限がある人にだけ表示されます。</p>
-          <label>挿入する範囲<select class="form-control" name="page"><option value="">図全体</option>${
+          root.innerHTML = `<h2>${esc(item.title)}</h2><p>Inserting adds a preview. The diagram is only visible to users with view access.</p>
+          <label>Scope to insert<select class="form-control" name="page"><option value="">Whole diagram</option>${
             detail.capabilities.can_edit
               ? pages.map((page) => `<option value="${esc(page.page_id)}">${esc(page.name)}</option>`).join('')
               : ''
           }</select></label>
-          <label><input type="checkbox" name="fixed" ${fixed ? 'checked' : ''}> 第${detail.revision?.rev ?? item.head}版に固定する（更新を反映しない）</label>
-          <button type="button" class="btn btn-primary" data-insert>この図を挿入</button>`;
+          <label><input type="checkbox" name="fixed" ${fixed ? 'checked' : ''}> Pin to revision ${detail.revision?.rev ?? item.head} (do not reflect updates)</label>
+          <button type="button" class="btn btn-primary" data-insert>Insert this diagram</button>`;
           const button = root.querySelector<HTMLButtonElement>('[data-insert]')!;
           button.onclick = () => {
             button.disabled = true;
@@ -68,18 +68,18 @@ export function openDiagramPicker(
               insert(`\n\n[${title}](/diagrams/${encodeURIComponent(item.id)}?${q})\n\n`);
               close();
             })().catch((e: unknown) => {
-              if (dialog.isConnected) toast(e instanceof Error ? e.message : '挿入できませんでした', 'error');
+              if (dialog.isConnected) toast(e instanceof Error ? e.message : 'Failed to insert', 'error');
               button.disabled = false;
             });
           };
         } catch (e) {
-          if (dialog.isConnected) root.textContent = e instanceof Error ? e.message : '図を開けません';
+          if (dialog.isConnected) root.textContent = e instanceof Error ? e.message : 'Could not open diagram';
         }
       }
 
       async function search(): Promise<void> {
         const cursor = ++seq;
-        root.textContent = '読み込み中…';
+        root.textContent = 'Loading...';
         try {
           const value = new FormData(form).get('q');
           const q = typeof value === 'string' ? value.trim() : '';
@@ -100,11 +100,11 @@ export function openDiagramPicker(
           }
           if (!root.childElementCount) {
             const href = projectKey ? '/projects/' + encodeURIComponent(projectKey) + '/diagrams' : '/diagrams';
-            root.innerHTML = `<p>${q ? '条件に合う図がありません。' : '挿入できる図がまだありません。'}</p>
-              <a href="${esc(href)}" target="_blank" rel="noopener">作図ボードを別のタブで開く ${ICONS.externalLink}</a>`;
+            root.innerHTML = `<p>${q ? 'No matching diagrams found.' : 'No diagrams available to insert yet.'}</p>
+              <a href="${esc(href)}" target="_blank" rel="noopener">Open Diagrams in a new tab ${ICONS.externalLink}</a>`;
           }
         } catch (e) {
-          if (dialog.isConnected) root.textContent = e instanceof Error ? e.message : '図を検索できません';
+          if (dialog.isConnected) root.textContent = e instanceof Error ? e.message : 'Could not search diagrams';
         }
       }
       form.onsubmit = (e) => {
@@ -148,7 +148,7 @@ function enableMermaidSave(
     const text = source.value;
     if (!title || !text.trim() || button.disabled) return;
     button.disabled = true;
-    status.textContent = '図を検証しています…';
+    status.textContent = 'Validating diagram...';
     if (pending?.source !== text || pending.title !== title) {
       pending = { source: text, title, reserveKey: crypto.randomUUID(), saveKey: crypto.randomUUID() };
     }
@@ -163,7 +163,7 @@ function enableMermaidSave(
       if (!attempt.diagram) {
         const { project }: { project: { id: number; project_key: string } } = await api('/api/projects/' + encodeURIComponent(projectKey));
         if (!Number.isSafeInteger(project.id) || project.project_key !== projectKey)
-          throw new Error('共有先のプロジェクトを確認できません。');
+          throw new Error('Could not verify the destination project.');
         if (!isOpen()) return;
         attempt.diagram = await reserveDiagram(title, 'mermaid', project.id, false, attempt.reserveKey);
       }
@@ -175,18 +175,18 @@ function enableMermaidSave(
       const markdown = `[${title.replace(/[\\[\]\n\r]/g, ' ')}](/diagrams/${encodeURIComponent(id)}?${query})`;
       if (selection.apply(markdown, fields.get('replace') === 'on')) close();
       else {
-        status.textContent = '図は保存済みです。編集中の本文が変わったため、挿入はしていません。';
+        status.textContent = 'The diagram is saved, but was not inserted because the text being edited changed.';
         const copy = document.createElement('input');
         copy.readOnly = true;
         copy.value = markdown;
-        copy.setAttribute('aria-label', '保存済みの図へのMarkdownリンク');
+        copy.setAttribute('aria-label', 'Markdown link to saved diagram');
         result.append(copy);
         copy.select();
         source.readOnly = true;
       }
     })()
       .catch((err: unknown) => {
-        if (dialog.isConnected) status.textContent = err instanceof Error ? err.message.split('\n')[0] : 'Mermaid を保存できません。';
+        if (dialog.isConnected) status.textContent = err instanceof Error ? err.message.split('\n')[0] : 'Could not save Mermaid diagram.';
       })
       .finally(() => {
         button.disabled = source.readOnly;

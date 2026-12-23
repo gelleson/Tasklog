@@ -32,7 +32,7 @@ export interface LlmOutcome {
 }
 
 const AI_UNCONFIGURED_MESSAGE =
-  'AIバックエンドが未設定です。Cloudflare Workers にデプロイして Workers AI ([ai] binding = "AI") を有効化するか、「組織設定 > AIアシスタント」で OpenAI 互換 API の API キーを設定してください。';
+  'AI backend is not configured. Deploy to Cloudflare Workers with Workers AI enabled ([ai] binding = "AI"), or configure an OpenAI-compatible API key under Organization Settings > AI Assistant.';
 
 const OPENAI_CHAT_COMPLETIONS_URL = 'https://api.openai.com/v1/chat/completions';
 
@@ -102,7 +102,7 @@ async function callWorkersAi(
       );
       if (chunks.length > 0) {
         ragSnippets =
-          '\n\n[Cloudflare AI Search 関連ナレッジ]\n' +
+          '\n\n[Cloudflare AI Search Related Knowledge]\n' +
           chunks
             .slice(0, 3)
             .map((c) => asText(c.text) || asText(c.content))
@@ -129,7 +129,7 @@ async function callWorkersAi(
       ? JSON.stringify(aiRes.response)
       : asText(aiRes?.response) || asText(aiRes?.choices?.[0]?.message?.content);
   if (text) return { text: text.trim(), provider: 'cloudflare-workers-ai' };
-  return { error: 'Cloudflare Workers AI から有効な応答を取得できませんでした。' };
+  return { error: 'Could not get a valid response from Cloudflare Workers AI.' };
 }
 
 /** One request in the OpenAI Chat Completions format, which OpenAI and the compatible endpoints of other services accept. */
@@ -158,12 +158,12 @@ async function callChatCompletions(
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    return { error: `外部AI APIエラー (${res.status}): ${errText.slice(0, 200)}` };
+    return { error: `External AI API error (${res.status}): ${errText.slice(0, 200)}` };
   }
 
   const data = await res.json<AiTextResponse | null | undefined>();
   const content = asText(data?.choices?.[0]?.message?.content);
-  if (!content) return { error: '外部AI APIから空の応答が返されました。' };
+  if (!content) return { error: 'The external AI API returned an empty response.' };
   return { text: content.trim(), provider: 'openai' };
 }
 
@@ -192,7 +192,7 @@ export async function callCloudflareOrExternalLLM(
 
 export function handleLlmFailure(llm: LlmOutcome | null): Response | null {
   if (!llm) return error(AI_UNCONFIGURED_MESSAGE, 503, 'AI_NOT_CONFIGURED');
-  if (llm.disabled) return error('組織設定でAI機能が無効化されています。', 403, 'AI_DISABLED');
+  if (llm.disabled) return error('AI features are disabled in organization settings.', 403, 'AI_DISABLED');
   if (llm.error) return error(llm.error, 502, 'AI_UPSTREAM_ERROR');
   return null;
 }
@@ -208,6 +208,6 @@ export async function spendAiRequest(db: D1Database, userId: number): Promise<Re
   if (allowed) return null;
   return rateLimitError(
     retryAfterSec,
-    `AIの利用は1時間に${AI_HOURLY_LIMIT}回までです。${Math.ceil(retryAfterSec / 60)}分ほど待ってから再試行してください。`
+    `AI usage is limited to ${AI_HOURLY_LIMIT} requests per hour. Please wait about ${Math.ceil(retryAfterSec / 60)} minutes and try again.`
   );
 }

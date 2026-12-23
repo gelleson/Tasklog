@@ -35,7 +35,7 @@ async function run(argv: readonly string[], io: Io): Promise<number> {
 
   const command = findCommand(argv);
   if (command) return runCommand(command.op, command.rest, io);
-  if (commandsOf(first).length === 0) throw new UsageError(`不明なコマンドです: ${first}。tasklog --help でコマンドの一覧を表示できます`);
+  if (commandsOf(first).length === 0) throw new UsageError(`Unknown command: ${first}. Run tasklog --help for a list of commands`);
   // `issue checklist` leads commands of three words, so it has its own help and its own unknown subcommands.
   const noun = second !== undefined && commandsOf(`${first} ${second}`).length > 0 ? `${first} ${second}` : first;
   const word = argv.at(noun === first ? 1 : 2);
@@ -43,7 +43,7 @@ async function run(argv: readonly string[], io: Io): Promise<number> {
     const known = commandsOf(noun)
       .map(({ cli }) => cli.slice(noun.length + 1))
       .join(' / ');
-    throw new UsageError(`不明なサブコマンドです: ${noun} ${word}。${NOUNS[noun] ?? noun}のサブコマンド: ${known}`);
+    throw new UsageError(`Unknown subcommand: ${noun} ${word}. Subcommands for ${NOUNS[noun] ?? noun}: ${known}`);
   }
   io.out(nounHelp(noun));
   return 0;
@@ -55,15 +55,15 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     return await run(argv, io);
   } catch (err) {
     if (err instanceof UsageError) {
-      io.err(`エラー: ${err.message}`);
+      io.err(`Error: ${err.message}`);
       return 2;
     }
     if (err instanceof ApiError) {
-      io.err(`エラー: ${err.message}（${err.status} ${err.code}）`);
+      io.err(`Error: ${err.message} (${err.status} ${err.code})`);
       return 1;
     }
     if (err instanceof ConnectionError) {
-      io.err(`エラー: ${err.message}`);
+      io.err(`Error: ${err.message}`);
       return 1;
     }
     throw err;

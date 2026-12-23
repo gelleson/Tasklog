@@ -20,12 +20,12 @@ export const POST = defineHandler((c) =>
       !('role' in body) ||
       typeof body.role !== 'string'
     )
-      return error('関連付けの入力を確認してください', 422);
+      return error('Please check the link input', 422);
     const link = await linkDiagramIssue(env, id, user, {
       anchor: body.anchor_id,
       issue_id: body.issue_id,
       role: body.role,
     });
-    return link ? json({ link }, link.created ? 201 : 200) : error('図または課題が見つかりません', 404);
+    return link ? json({ link }, link.created ? 201 : 200) : error('Diagram or issue not found', 404);
   })
 );

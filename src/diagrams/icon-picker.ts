@@ -17,7 +17,7 @@ function indexIcons(icons: Map<string, DiagramIcon>) {
 let searchIndex: ReturnType<typeof indexIcons> | undefined;
 
 export function openIconPicker(signal: AbortSignal, editing: boolean, use: (icon: string, name: string, color?: string) => void) {
-  openDiagramPanel(editing ? '図形のアイコンを選択' : 'アイコンを追加', signal, async (panel, close, dialog) => {
+  openDiagramPanel(editing ? 'Select shape icon' : 'Add icon', signal, async (panel, close, dialog) => {
     dialog.classList.add('diagram-icon-picker');
     const icons = await iconCatalog();
     if (!dialog.open || signal.aborted) return;
@@ -28,26 +28,26 @@ export function openIconPicker(signal: AbortSignal, editing: boolean, use: (icon
     });
 
     panel.innerHTML = `<div class="icon-search">
-      <input type="search" class="form-control" aria-label="アイコンを検索" placeholder="ECS、Docker、データベースなど" autocomplete="off" />
-      <select class="form-control" aria-label="アイコンセット">
-        <option value="">すべてのセット</option>
+      <input type="search" class="form-control" aria-label="Search icons" placeholder="ECS, Docker, database, etc." autocomplete="off" />
+      <select class="form-control" aria-label="Icon set">
+        <option value="">All sets</option>
         ${Object.entries(iconPacks)
           .map(([key, name]) => `<option value="${key}">${name}</option>`)
           .join('')}
       </select>
     </div>
-    <div class="icon-filters" role="group" aria-label="カテゴリ">
-      ${['おすすめ', ...iconGroups, 'すべて'].map((name) => `<button type="button" data-group="${name}">${name}</button>`).join('')}
+    <div class="icon-filters" role="group" aria-label="Category">
+      ${['Featured', ...iconGroups, 'All'].map((name) => `<button type="button" data-group="${name}">${name}</button>`).join('')}
     </div>
     <div class="icon-options">
       <span role="status" aria-live="polite"></span>
-      ${editing ? '<span>図形の文字と色は維持されます</span>' : '<label><input type="checkbox" checked> 名前も入れる</label>'}
+      ${editing ? '<span>Shape text and color are preserved</span>' : '<label><input type="checkbox" checked> Include label</label>'}
     </div>
-    <div class="icon-results" tabindex="0" aria-label="検索結果"><div class="icon-tiles"></div>
-      <button type="button" class="icon-more">さらに表示</button>
+    <div class="icon-results" tabindex="0" aria-label="Search results"><div class="icon-tiles"></div>
+      <button type="button" class="icon-more">Show more</button>
     </div>
-    <footer><span>構成図にはOSSの汎用記号を使います。</span>
-      <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">出典とライセンス</a>
+    <footer><span>Uses generic OSS symbols for architecture diagrams.</span>
+      <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">Credits and licenses</a>
     </footer>`;
     const input = panel.querySelector<HTMLInputElement>('[type=search]')!;
     const pack = panel.querySelector('select')!;
@@ -57,7 +57,7 @@ export function openIconPicker(signal: AbortSignal, editing: boolean, use: (icon
     const tiles = panel.querySelector<HTMLElement>('.icon-tiles')!;
     const info = panel.querySelector<HTMLElement>('[role=status]')!;
     const more = panel.querySelector<HTMLButtonElement>('.icon-more')!;
-    let group = 'おすすめ';
+    let group = 'Featured';
     let results: DiagramIcon[] = [];
     let offset = 0;
     let generation = 0;
@@ -75,7 +75,7 @@ export function openIconPicker(signal: AbortSignal, editing: boolean, use: (icon
         tile.type = 'button';
         tile.className = 'icon-tile';
         tile.title = title + ' · ' + iconPacks[item.pack] + ' (' + item.key + ')';
-        tile.setAttribute('aria-label', title + ' ・ ' + iconPacks[item.pack]);
+        tile.setAttribute('aria-label', title + ' - ' + iconPacks[item.pack]);
         const glyph = document.createElement('span');
         glyph.setAttribute('aria-hidden', 'true');
         glyph.style.fontFamily = iconFamily(item.pack);
@@ -92,7 +92,7 @@ export function openIconPicker(signal: AbortSignal, editing: boolean, use: (icon
             if (signal.aborted || !dialog.open || current !== generation) return;
           } catch (cause) {
             if (current === generation)
-              info.textContent = cause instanceof Error ? cause.message : 'アイコンの読み込みに失敗しました。もう一度選択してください。';
+              info.textContent = cause instanceof Error ? cause.message : 'Failed to load icon. Please try selecting it again.';
             return;
           } finally {
             tile.disabled = false;
@@ -109,9 +109,9 @@ export function openIconPicker(signal: AbortSignal, editing: boolean, use: (icon
     function filter() {
       generation++;
       const match = iconSearchMatcher(input.value);
-      const all = group === 'すべて';
+      const all = group === 'All';
       results =
-        group === 'おすすめ'
+        group === 'Featured'
           ? featured
           : entries
               .filter(
@@ -119,16 +119,16 @@ export function openIconPicker(signal: AbortSignal, editing: boolean, use: (icon
               )
               .map(({ icon }) => icon);
       for (const button of groups) button.setAttribute('aria-pressed', String(group === button.dataset.group));
-      info.textContent = results.length.toLocaleString('ja-JP') + '件 ／ 全' + icons.size.toLocaleString('ja-JP') + '件';
+      info.textContent = results.length.toLocaleString('en-US') + ' / ' + icons.size.toLocaleString('en-US');
       tiles.replaceChildren();
       if (!results.length)
-        tiles.innerHTML = `<p>「${esc(input.value)}」に一致するアイコンがありません。<br>別の検索語やセットをお試しください。</p>`;
+        tiles.innerHTML = `<p>No icons matched "${esc(input.value)}".<br>Try another search term or icon set.</p>`;
       offset = 0;
       list.scrollTop = 0;
       append();
     }
     input.oninput = pack.onchange = () => {
-      group = input.value.trim() || pack.value ? 'すべて' : 'おすすめ';
+      group = input.value.trim() || pack.value ? 'All' : 'Featured';
       filter();
     };
     for (const button of groups)

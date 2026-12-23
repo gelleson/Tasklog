@@ -27,7 +27,7 @@ export async function stageCopy(env: Env, token: Receipt, source: string, rev: n
       .bind(actor, key)
       .first<{ request_hash: string }>();
     if (prior && prior.request_hash !== hash) return mismatchedRequest();
-    throw new DiagramError('複製の一時ファイルを整理中です。もう一度お試しください', 409, 'COPY_CLEANUP');
+    throw new DiagramError('Temporary copy files are being cleaned up. Please try again.', 409, 'COPY_CLEANUP');
   }
   const id = job.target_id;
   const end = Math.min(job.copied + PAGE, blobs.length);

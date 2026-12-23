@@ -24,6 +24,6 @@ export const GET = defineHandler(async (c) => {
       .where(and(eq(projectWebhooks.id, whId), eq(projectWebhooks.project_id, project.id))),
     db.select().from(webhookDeliveries).where(eq(webhookDeliveries.webhook_id, whId)).orderBy(desc(webhookDeliveries.id)).limit(20),
   ]);
-  if (hook.length === 0) return error('Webhookが見つかりません', 404);
+  if (hook.length === 0) return error('Webhook not found', 404);
   return json({ deliveries });
 });

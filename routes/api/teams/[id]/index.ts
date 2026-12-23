@@ -14,6 +14,6 @@ export const DELETE = defineHandler(async (c) => {
   const res = await orm(c.env.DB)
     .delete(teams)
     .where(eq(teams.id, Number(id)));
-  if (!res.meta.changes) return error('チームが見つかりません', 404, 'NOT_FOUND');
+  if (!res.meta.changes) return error('Team not found', 404, 'NOT_FOUND');
   return json({ ok: true });
 });

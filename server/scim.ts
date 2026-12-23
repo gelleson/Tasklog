@@ -220,7 +220,7 @@ export async function createUser(db: D1Database, changes: UserChanges, request: 
     .run()
     .catch((err: unknown) => recheckEmailConflict(err, db, email));
   if (res instanceof Response) return res;
-  await recordAuditLog(db, { action: 'SCIMでユーザーを作成', category: 'user', target: email, request });
+  await recordAuditLog(db, { action: 'Create user via SCIM', category: 'user', target: email, request });
   return (await findUser(db, String(res.meta.last_row_id)))!;
 }
 
@@ -258,10 +258,10 @@ export async function updateUser(db: D1Database, user: ScimUser, changes: UserCh
   if (res instanceof Response) return res;
   if (deactivate) await orm(db).delete(sessions).where(eq(sessions.user_id, user.id));
   if (status !== user.status) {
-    const action = status === 'active' ? 'SCIMでユーザーを有効化' : 'SCIMでユーザーを無効化';
+    const action = status === 'active' ? 'Activate user via SCIM' : 'Deactivate user via SCIM';
     await recordAuditLog(db, { action, category: 'user', target: email || user.email, request });
   } else if ((email || user.email) !== user.email || name !== user.name) {
-    await recordAuditLog(db, { action: 'SCIMでユーザーを更新', category: 'user', target: email || user.email, request });
+    await recordAuditLog(db, { action: 'Update user via SCIM', category: 'user', target: email || user.email, request });
   }
   return (await findUser(db, String(user.id)))!;
 }
@@ -270,6 +270,6 @@ export async function deleteUser(db: D1Database, user: ScimUser, request: Reques
   if (await lastActiveAdmin(db, user)) return scimError(400, 'The last active admin of the space cannot be deleted.', 'mutability');
   if (await ownsDiagramSpace(db, user.id)) return scimError(409, 'Transfer diagram spaces before deleting their owner.', 'mutability');
   await deleteUserRow(db, user.id);
-  await recordAuditLog(db, { action: 'SCIMでユーザーを削除', category: 'user', target: user.email, request });
+  await recordAuditLog(db, { action: 'Delete user via SCIM', category: 'user', target: user.email, request });
   return null;
 }

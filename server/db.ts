@@ -63,31 +63,31 @@ export type NotificationEmailOutcome = { userId: number } & EmailSendResult;
 export type BackgroundContext = Pick<ExecutionContext, 'waitUntil'> | null | undefined;
 
 export const DEFAULT_ISSUE_TYPES = [
-  { name: 'タスク', color: '#1C7ED6', display_order: 1 },
-  { name: 'バグ', color: '#CE2C31', display_order: 2 },
-  { name: '要望', color: '#8E4EC6', display_order: 3 },
-  { name: 'その他', color: '#687076', display_order: 4 },
+  { name: 'Task', color: '#1C7ED6', display_order: 1 },
+  { name: 'Bug', color: '#CE2C31', display_order: 2 },
+  { name: 'Request', color: '#8E4EC6', display_order: 3 },
+  { name: 'Other', color: '#687076', display_order: 4 },
 ];
 
 export const DEFAULT_STATUSES = [
-  { name: '未対応', color: '#E5484D', display_order: 1, is_closed: 0 },
-  { name: '処理中', color: '#3E63DD', display_order: 2, is_closed: 0 },
-  { name: '処理済み', color: '#F5A524', display_order: 3, is_closed: 0 },
-  { name: '完了', color: '#30A46C', display_order: 4, is_closed: 1 },
+  { name: 'Open', color: '#E5484D', display_order: 1, is_closed: 0 },
+  { name: 'In Progress', color: '#3E63DD', display_order: 2, is_closed: 0 },
+  { name: 'Resolved', color: '#F5A524', display_order: 3, is_closed: 0 },
+  { name: 'Closed', color: '#30A46C', display_order: 4, is_closed: 1 },
 ];
 
 export const PRIORITIES = [
-  { id: 2, name: '高' },
-  { id: 3, name: '中' },
-  { id: 4, name: '低' },
+  { id: 2, name: 'High' },
+  { id: 3, name: 'Normal' },
+  { id: 4, name: 'Low' },
 ];
 
 export const RESOLUTIONS = [
-  { id: 0, name: '対応済み' },
-  { id: 1, name: '対応しない' },
-  { id: 2, name: '無効' },
-  { id: 3, name: '重複' },
-  { id: 4, name: '再現しない' },
+  { id: 0, name: 'Fixed' },
+  { id: 1, name: "Won't Fix" },
+  { id: 2, name: 'Invalid' },
+  { id: 3, name: 'Duplicate' },
+  { id: 4, name: 'Cannot Reproduce' },
 ];
 
 export async function initProjectDefaults(
@@ -115,16 +115,16 @@ export async function initProjectDefaults(
   await db.batch(stmts);
   const welcomeContent = `# ${projectName}
 
-このプロジェクトの目的、進行ルール、よく使うリンクをまとめるトップページです。\`[[ページ名]]\` と書くと同じプロジェクト内の別ページへリンクできます。
+This is the home page for collecting this project's goals, workflows, and frequently used links. Write \`[[Page Name]]\` to link to another page in the same project.
 
-## 目的・ゴール
+## Goals
 
-取り組む内容と完了条件を記入します。
+Describe what the team is working on and what completion looks like.
 
-## リンク・参照先
+## Links and References
 
-- リポジトリや設計ドキュメント
-- 定例メモ・運用手順
+- Repository and design documents
+- Meeting notes and runbooks
 `;
   const wikiRes = await orm(db)
     .insert(wikis)
@@ -132,7 +132,7 @@ export async function initProjectDefaults(
       project_id: projectId,
       name: 'Home',
       content: welcomeContent,
-      tags_json: '["ドキュメント"]',
+      tags_json: '["Documentation"]',
       version: 1,
       created_by: creatorId || null,
       updated_by: creatorId || null,

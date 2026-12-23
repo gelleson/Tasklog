@@ -18,7 +18,7 @@ export const POST = defineHandler(async (c) =>
         .from(teams)
         .where(eq(teams.id, Number(body.team_id)))
         .get();
-      if (!team) return error('チームが見つかりません', 404, 'NOT_FOUND');
+      if (!team) return error('Team not found', 404, 'NOT_FOUND');
       const res = await orm(env.DB)
         .insert(projectMembers)
         .select((qb) =>
@@ -40,10 +40,10 @@ export const POST = defineHandler(async (c) =>
     }
 
     const targetUserId = Number(body.user_id);
-    if (!targetUserId) return error('ユーザーを指定してください', 400);
+    if (!targetUserId) return error('Please specify a user', 400);
     // A project has administrators and members; a space guest joins a project as a member.
     const role = body.role === undefined ? 'member' : body.role;
-    if (role !== 'admin' && role !== 'member') return error('権限は「メンバー」か「プロジェクト管理者」を指定してください', 400);
+    if (role !== 'admin' && role !== 'member') return error('Role must be Member or Project Admin', 400);
     // Only space admins can see accounts that are not active, so anyone else gets the 404 of an unknown id.
     const activeOnly = user.role === 'admin' ? '' : "AND status = 'active'";
     // One statement checks the guest rule and writes, so a user who is made a guest at the same moment is never stored as an administrator.
@@ -58,7 +58,7 @@ export const POST = defineHandler(async (c) =>
       const target = await env.DB.prepare(`SELECT id FROM users WHERE id = ? AND import_staging = 0 ${activeOnly}`)
         .bind(targetUserId)
         .first<Pick<UserRow, 'id'>>();
-      return target ? error('ゲストはプロジェクト管理者にできません', 400) : error('ユーザーが見つかりません', 404, 'NOT_FOUND');
+      return target ? error('Guests cannot be made Project Admins', 400) : error('User not found', 404, 'NOT_FOUND');
     }
     return json({ ok: true }, 201);
   })

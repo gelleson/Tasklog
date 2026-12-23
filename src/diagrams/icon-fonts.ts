@@ -36,7 +36,7 @@ const loaded = new Set<IconPack>();
 export async function loadIconFont(pack: IconPack) {
   if (loaded.has(pack)) return;
   const faces = await document.fonts.load('32px ' + iconFamily(pack));
-  if (!faces.length) throw new Error(iconPacks[pack] + 'のアイコンを読み込めませんでした。');
+  if (!faces.length) throw new Error('Failed to load icons for ' + iconPacks[pack] + '.');
   loaded.add(pack);
 }
 
@@ -48,7 +48,7 @@ export async function prepareIcons(page: Page) {
   const packs = new Set<IconPack>();
   for (const key of keys) {
     const entry = catalog.get(key);
-    if (!entry) throw new Error('図に未対応のアイコンが含まれています。アイコンを変更してください。');
+    if (!entry) throw new Error('The diagram contains an unsupported icon. Please change the icon.');
     packs.add(entry.pack);
   }
   await Promise.all([...packs].map(loadIconFont));

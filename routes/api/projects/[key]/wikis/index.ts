@@ -95,10 +95,10 @@ export const POST = defineHandler(async (c) => {
   const isInternal = parseBoolFlag(body.is_internal);
   const publicOnly = hidesInternal(user, role);
   if (isInternal && publicOnly) {
-    return error('ゲストユーザーは社内限定Wikiを作成できません', 403, 'FORBIDDEN');
+    return error('Guest users cannot create internal wiki pages', 403, 'FORBIDDEN');
   }
   const name = String(body.name || '').trim();
-  if (!name) return error('Wikiページ名を入力してください', 400);
+  if (!name) return error('Please enter a wiki page name', 400);
   const problem = wikiNameProblem(name, publicOnly);
   if (problem) return error(problem, 400);
 
@@ -108,7 +108,7 @@ export const POST = defineHandler(async (c) => {
     .from(wikis)
     .where(and(eq(wikis.project_id, project.id), eq(wikis.name, name)))
     .get();
-  if (exists) return error('同名のWikiページが既に存在します', 409);
+  if (exists) return error('A wiki page with that name already exists', 409);
 
   const tags: string[] = Array.isArray(body.tags)
     ? body.tags.map((t: unknown) => String(t).trim()).filter(Boolean)
@@ -177,7 +177,7 @@ export const POST = defineHandler(async (c) => {
 const missingWiki = defineHandler(async (c) => {
   const { denied } = await requireProject(c);
   if (denied) return denied;
-  return error('Wikiページが見つかりません', 404);
+  return error('Wiki page not found', 404);
 });
 
 export const PUT = missingWiki;

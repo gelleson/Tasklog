@@ -13,20 +13,20 @@ const pageInfo = v.object({
   total_pages: v.optional(count),
 });
 
-const invalid = (path: string) => new UsageError(`Jooto API の応答の形式または件数を確認できません: ${path}`);
+const invalid = (path: string) => new UsageError(`Could not verify format or count of Jooto API response: ${path}`);
 const PAGE_SIZE = 100;
 
 /** Read-only Jooto v1 client. Only the documented host receives the Jooto key, including for file downloads. */
 export function jootoApi(io: Pick<Io, 'env' | 'sleep'>, request: JootoFetch = fetch, now = Date.now) {
   const apiKey = io.env.JOOTO_API_KEY?.trim();
-  if (!apiKey) throw new UsageError('--api には環境変数 JOOTO_API_KEY を設定してください');
+  if (!apiKey) throw new UsageError('Set the JOOTO_API_KEY environment variable when using --api');
   const auth = { 'X-Jooto-Api-Key': apiKey };
   let nextRequest = 0;
   async function get(path: string, binary = false): Promise<Response> {
     const url = new URL(`https://api.jooto.com/v1/${path}`);
     for (let attempt = 0; ; attempt++) {
       const wait = nextRequest - now();
-      if (wait > 120_000) throw new UsageError('Jooto API の利用上限に達しました。時間をおいて再実行してください');
+      if (wait > 120_000) throw new UsageError('Jooto API rate limit reached. Wait and try again later');
       if (wait > 0) await io.sleep(wait);
       let response: Response;
       try {
@@ -37,14 +37,14 @@ export function jootoApi(io: Pick<Io, 'env' | 'sleep'>, request: JootoFetch = fe
           signal: AbortSignal.timeout(60_000),
         });
       } catch {
-        throw new UsageError(`Jooto API に接続できません: ${url.pathname}`);
+        throw new UsageError(`Cannot connect to Jooto API: ${url.pathname}`);
       }
       const reset = Number(response.headers.get('X-RateLimit-Reset')) * 1000;
       if (response.headers.get('X-RateLimit-Remaining') === '0' && Number.isFinite(reset)) nextRequest = Math.max(nextRequest, reset);
       if (response.status === 200) return response;
       await response.body?.cancel();
       if (response.status !== 429 || attempt >= 3)
-        throw new UsageError(`Jooto API の取得に失敗しました（HTTP ${response.status}）: ${url.pathname}`);
+        throw new UsageError(`Jooto API request failed (HTTP ${response.status}): ${url.pathname}`);
       const seconds = Number(response.headers.get('Retry-After'));
       nextRequest = Math.max(nextRequest, Number.isFinite(reset) ? reset : 0, now() + (seconds > 0 ? seconds : 2 ** attempt) * 1000);
     }

@@ -27,7 +27,7 @@ export const POST = defineHandler(async (c) => {
     if_read_version: version,
     is_internal: internal,
   } = await parseBody(request);
-  if (typeof content !== 'string' || !content.trim()) return error('返信を入力してください', 400, 'INVALID_REPLY');
+  if (typeof content !== 'string' || !content.trim()) return error('Please enter a reply', 400, 'INVALID_REPLY');
   if (
     (version !== undefined && (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 0)) ||
     typeof requestId !== 'string' ||
@@ -40,7 +40,7 @@ export const POST = defineHandler(async (c) => {
     previous < 0 ||
     typeof internal !== 'boolean'
   ) {
-    return error('返信ID・返信元の通知・公開範囲を確認してください', 400, 'INVALID_REPLY');
+    return error('Please check the reply ID, parent notification, and visibility', 400, 'INVALID_REPLY');
   }
 
   const db = orm(env.DB);
@@ -82,7 +82,7 @@ export const POST = defineHandler(async (c) => {
       )
     );
   const original = await target.get();
-  if (!original) return error('返信元のコメント通知が見つかりません', 404, 'NOT_FOUND');
+  if (!original) return error('Parent comment notification not found', 404, 'NOT_FOUND');
   const matchesReply = (replyId: number) =>
     exists(
       db
@@ -122,7 +122,7 @@ export const POST = defineHandler(async (c) => {
       undoable: current?.read_version === committed ? undefined : false,
     });
   };
-  const conflict = () => error('返信が変更または削除されています。再読み込みしてください', 409, 'CONFLICT');
+  const conflict = () => error('Reply has been modified or deleted. Please reload', 409, 'CONFLICT');
   if (original.savedId !== null) {
     // A retry can resume delivery but must preserve any later read or unread operation.
     const replyId = original.savedId;
@@ -154,7 +154,7 @@ export const POST = defineHandler(async (c) => {
   }
   if ((original.replyId ?? 0) !== previous) return conflict();
   if (version !== undefined && version !== original.readVersion)
-    return error('既読状態が変更されています。再読み込みしてください', 409, 'CONFLICT');
+    return error('Read state has changed. Please reload', 409, 'CONFLICT');
 
   const result = await applyIssueUpdate(env, ctx, user, issue, { comment: content, is_internal: internal }, url.origin, role, {
     notificationId: id,
@@ -165,11 +165,11 @@ export const POST = defineHandler(async (c) => {
       user,
       request,
       category: 'issue',
-      action: 'コメントに返信',
-      target: `${issue.issue_key} / コメント #${commentId}`,
+      action: 'Replied to comment',
+      target: `${issue.issue_key} / Comment #${commentId}`,
     },
   });
   if (result.error !== null) return error(result.error, result.conflict ? 409 : (result.status ?? 400), result.code ?? 'ERROR');
-  if (result.commentId === null || result.readVersion === undefined) return error('返信の保存を確認できません', 409, 'CONFLICT');
+  if (result.commentId === null || result.readVersion === undefined) return error('Could not verify that the reply was saved', 409, 'CONFLICT');
   return finish(result.commentId, result.readVersion);
 });

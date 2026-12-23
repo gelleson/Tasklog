@@ -19,8 +19,8 @@ function openDrafts(): Promise<IDBDatabase> {
     const req = indexedDB.open('tasklog-diagram-drafts', 1);
     req.onupgradeneeded = () => req.result.createObjectStore('drafts');
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('下書きの保存先を開けません'));
-    req.onblocked = () => reject(new Error('別タブで下書きの保存先が使用中です'));
+    req.onerror = () => reject(req.error ?? new Error('Unable to open draft storage'));
+    req.onblocked = () => reject(new Error('Draft storage is in use by another tab'));
   });
 }
 
@@ -31,8 +31,8 @@ export async function transact<T>(mode: IDBTransactionMode, run: (store: IDBObje
       const tx = db.transaction('drafts', mode);
       const req = run(tx.objectStore('drafts'));
       tx.oncomplete = () => resolve(req.result);
-      tx.onabort = () => reject(tx.error ?? new Error('下書きを保存できません'));
-      tx.onerror = () => reject(tx.error ?? new Error('下書きを保存できません'));
+      tx.onabort = () => reject(tx.error ?? new Error('Unable to save draft'));
+      tx.onerror = () => reject(tx.error ?? new Error('Unable to save draft'));
     });
   } finally {
     db.close();

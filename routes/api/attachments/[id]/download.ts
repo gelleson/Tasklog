@@ -10,12 +10,12 @@ export const GET = defineHandler(async (c) => {
   const { env, request, url } = apiContext(c);
   const { denied, att } = await requireAttachment(c);
   if (denied) return denied;
-  if (att.is_folder || !(await servesFile(c, att))) return error('ファイルが見つかりません', 404);
+  if (att.is_folder || !(await servesFile(c, att))) return error('File not found', 404);
   if (c.get('currentUser')?.connector) {
-    if (!att.is_shared_file) return error('共有ファイルが見つかりません', 404);
+    if (!att.is_shared_file) return error('Shared file not found', 404);
     const offset = Number(url.searchParams.get('offset') ?? 0);
     if (!Number.isSafeInteger(offset) || offset < 0 || (offset > 0 && offset >= att.size_bytes))
-      return error('読み取り位置が範囲外です', 400);
+      return error('Requested range is not satisfiable', 400);
     const limit = 48 * 1024;
     const range =
       att.size_bytes > limit || offset ? new Request(request, { headers: { Range: `bytes=${offset}-${offset + limit - 1}` } }) : request;

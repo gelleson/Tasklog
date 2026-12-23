@@ -11,7 +11,7 @@ export const GET = defineHandler(async (c) => {
   const { request, env, url } = apiContext(c);
   const { refused, open } = await openFileShare(env.DB, request, rawParam(c, 'token'));
   if (refused) return refused;
-  if (!(await isUnlocked(request, open))) return error('パスワードを入力してください', 401, 'PASSWORD_REQUIRED');
+  if (!(await isUnlocked(request, open))) return error('Please enter the password', 401, 'PASSWORD_REQUIRED');
   const id = digitsParam(c, 'id');
   if (id === null) return apiNotFound(c);
   const att = await orm(env.DB)
@@ -20,6 +20,6 @@ export const GET = defineHandler(async (c) => {
     .innerJoin(attachments, eq(attachments.id, fileShareLinkItems.attachment_id))
     .where(linkFiles(open.link, Number(id)))
     .get();
-  if (!att) return error('ファイルが見つかりません', 404);
+  if (!att) return error('File not found', 404);
   return serveAttachment(env, att, request, url.searchParams.get('download') === '1');
 });

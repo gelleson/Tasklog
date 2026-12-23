@@ -54,11 +54,11 @@ export function bindCommentReactions(
           .map(([emoji, label]) => {
             const names = comment.reactions.filter((r) => r.emoji === emoji).map((r) => r.user_name);
             if (!names.length) return '';
-            const title = esc(names.join('、'));
-            return `<button type="button" class="reaction-badge" data-emoji="${emoji}" aria-pressed="${emoji === mine}" title="${title}" aria-label="${title} ・ ${label}${emoji === mine ? '（クリックで取り消し）' : ''}">${emoji} <span>${names.length}</span></button>`;
+            const title = esc(names.join(', '));
+            return `<button type="button" class="reaction-badge" data-emoji="${emoji}" aria-pressed="${emoji === mine}" title="${title}" aria-label="${title} - ${label}${emoji === mine ? ' (click to remove)' : ''}">${emoji} <span>${names.length}</span></button>`;
           })
           .join('');
-        bar.innerHTML = `${badges}<button type="button" class="reaction-add" aria-expanded="false" title="応答を選ぶ" aria-label="応答を選ぶ">${icon('smilePlus', 16)} 応答</button>`;
+        bar.innerHTML = `${badges}<button type="button" class="reaction-add" aria-expanded="false" title="Choose a reaction" aria-label="Choose a reaction">${icon('smilePlus', 16)} React</button>`;
         const add = bar.querySelector<HTMLButtonElement>('.reaction-add')!;
         add.onclick = () => {
           const open = add.getAttribute('aria-expanded') === 'true';
@@ -67,7 +67,7 @@ export function bindCommentReactions(
           else
             bar.insertAdjacentHTML(
               'beforeend',
-              `<div class="reaction-options" role="group" aria-label="応答">${reactionChoices(mine)}</div>`
+              `<div class="reaction-options" role="group" aria-label="Reactions">${reactionChoices(mine)}</div>`
             );
         };
       };
@@ -77,7 +77,7 @@ export function bindCommentReactions(
         if (!bar.isConnected) return;
         if (value) {
           comment.reactions = comment.reactions.filter((r) => !r.mine);
-          if (value !== 'none') comment.reactions.push({ emoji: value, user_name: state.user?.name || '自分', mine: 1 });
+          if (value !== 'none') comment.reactions.push({ emoji: value, user_name: state.user?.name || 'Me', mine: 1 });
           render();
         }
         bar.toggleAttribute('inert', false);

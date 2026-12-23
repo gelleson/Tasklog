@@ -8,7 +8,7 @@ import { clientRateKey, consumeRateLimit, rateLimitError } from '#server/rate-li
 import { mfaChallenges, passwordResetTokens, sessions, users } from '#server/schema.ts';
 
 const invalid = () =>
-  error('このリンクは期限切れか使用済みです。もう一度パスワードの再設定を申請してください。', 400, 'RESET_TOKEN_INVALID');
+  error('This link has expired or already been used. Please request a new password reset.', 400, 'RESET_TOKEN_INVALID');
 
 /**
  * Sets a new password with a reset link's token, uses the token up and ends every session of the account.
@@ -46,7 +46,7 @@ export const POST = defineHandler(async (c) => {
   }
   await recordAuditLog(c.env.DB, {
     user: { id: reset.user_id, name: reset.name, email: reset.email },
-    action: 'パスワードを再設定',
+    action: 'Reset password',
     category: 'security',
     target: reset.email,
     request: c.req.raw,

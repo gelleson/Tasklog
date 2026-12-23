@@ -24,7 +24,7 @@ export const POST = defineHandler(async (c) => {
 
   const body = await parseBody(c.req.raw);
   const name = String(body.name || '').trim();
-  if (!name) return error('テンプレート名を入力してください', 400);
+  if (!name) return error('Please enter a template name', 400);
   const assigneeId = body.default_assignee_id ? Number(body.default_assignee_id) : null;
   const issueTypeId = body.issue_type_id ? Number(body.issue_type_id) : null;
   const db = orm(c.env.DB);
@@ -34,14 +34,14 @@ export const POST = defineHandler(async (c) => {
         .select({ id: projectMembers.user_id })
         .from(projectMembers)
         .where(and(eq(projectMembers.project_id, project.id), eq(projectMembers.user_id, assigneeId))),
-      message: '担当者にはプロジェクトの参加ユーザーを指定してください',
+      message: 'Assignee must be a Member of this Project',
     },
     issueTypeId !== null && {
       query: db
         .select({ id: issueTypes.id })
         .from(issueTypes)
         .where(and(eq(issueTypes.id, issueTypeId), eq(issueTypes.project_id, project.id))),
-      message: '種別にはこのプロジェクトのものを指定してください',
+      message: 'Issue Type must belong to this Project',
     },
   ].filter((ch) => ch !== false);
   if (checks.length > 0) {

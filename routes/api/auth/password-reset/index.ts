@@ -34,20 +34,20 @@ async function mailResetLink(env: Env, request: Request, user: ResetUser): Promi
   const link = `${new URL(request.url).origin}/reset-password?token=${token}`;
   const result = await sendMail(env, env.DB, {
     toEmail: user.email,
-    subject: '[Tasklog] パスワードの再設定',
+    subject: '[Tasklog] Password Reset',
     text: [
-      `${user.name} さん`,
+      `Hello ${user.name},`,
       '',
-      'Tasklog のパスワード再設定を受け付けました。次のリンクを開き、1時間以内に新しいパスワードを設定してください。',
+      'We received a request to reset your Tasklog password. Open the link below to set a new password within 1 hour.',
       '',
       link,
       '',
-      'リンクは1回だけ使えます。心当たりがない場合はこのメールを破棄してください。パスワードは変わりません。',
+      'This link can only be used once. If you did not request this, you can safely ignore this email and your password will not change.',
     ].join('\n'),
   });
   await recordAuditLog(env.DB, {
     user,
-    action: 'パスワード再設定を要求',
+    action: 'Requested password reset',
     category: 'security',
     target: user.email,
     details: { mail: result },
@@ -67,13 +67,13 @@ export const POST = defineHandler(async (c) => {
   const email = String(body.email ?? '')
     .trim()
     .toLowerCase();
-  if (!email) return error('メールアドレスを入力してください', 400);
+  if (!email) return error('Please enter your email address', 400);
   const rl = await consumeRateLimit(env.DB, { key: `pwreset:ip:${clientRateKey(request)}`, limit: 15, windowSec: 900 });
   if (!rl.allowed) return rateLimitError(rl.retryAfterSec);
   const transport = await resolveMailTransport(env, await readMailSettings(env.DB));
   if (!transport.ready) {
     return error(
-      'このスペースではメール送信が設定されていないため、再設定用のリンクを送れません。スペース管理者に連絡してください。',
+      'Email delivery is not configured for this Space, so a reset link cannot be sent. Please contact a Space Admin.',
       503,
       'EMAIL_NOT_CONFIGURED'
     );
@@ -88,6 +88,6 @@ export const POST = defineHandler(async (c) => {
   }
   return json({
     ok: true,
-    message: '入力したメールアドレスのアカウントがあれば、パスワード再設定用のリンクを送信しました。',
+    message: 'If an account exists for that email address, a password reset link has been sent.',
   });
 });

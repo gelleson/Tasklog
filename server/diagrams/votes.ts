@@ -48,7 +48,7 @@ export async function setVote(ctx: DiagramContext) {
   if (diagram.kind === 'personal' || !diagram.voting_enabled) return unavailable();
   if (!diagram.canEdit) return forbidden();
   const body = await inputBody(ctx);
-  if (typeof body.voted !== 'boolean' || Object.keys(body).length !== 1) return invalid('投票の指定が正しくありません');
+  if (typeof body.voted !== 'boolean' || Object.keys(body).length !== 1) return invalid('Invalid vote payload');
   const rev = numberParam(params.rev);
   await validateTarget(ctx, rev);
   const token = await receipt(user.id, 'diagram.vote', key, [id, rev, params.anchor, body.voted]);

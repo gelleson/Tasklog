@@ -1,7 +1,7 @@
 import { api, esc, ICONS, safeColor, toast, type ApiData, type ApiError } from '../api.ts';
 
 const COLOR_STYLE = 'width:46px;height:34px;border:1px solid #ccc;border-radius:4px;';
-const NO_CATEGORIES = '<tr><td colspan="3" class="text-muted">未登録</td></tr>';
+const NO_CATEGORIES = '<tr><td colspan="3" class="text-muted">None registered</td></tr>';
 type ListKind = 'status' | 'cat';
 const LISTS = {
   status: { key: 'statuses', addForm: '#add-status-form' },
@@ -14,8 +14,8 @@ const hex6 = (color: unknown, fallback: string) => {
 };
 
 const colorPicker = (color: string) =>
-  `<input type="color" name="color" value="${esc(color ? hex6(color, '#687076') : '#687076')}" style="${COLOR_STYLE}" aria-label="カラー" />
-   <label class="text-xs flex items-center gap-1" style="cursor:pointer;"><input type="checkbox" name="no_color" ${color ? '' : 'checked'} /> 色なし</label>`;
+  `<input type="color" name="color" value="${esc(color ? hex6(color, '#687076') : '#687076')}" style="${COLOR_STYLE}" aria-label="Color" />
+   <label class="text-xs flex items-center gap-1" style="cursor:pointer;"><input type="checkbox" name="no_color" ${color ? '' : 'checked'} /> No color</label>`;
 
 const field = (data: FormData, name: string) => {
   const value = data.get(name);
@@ -36,18 +36,18 @@ function uncheckNoColorOnPick(form: HTMLFormElement) {
 function rowHtml(kind: ListKind, item: ApiData, n: number): string {
   const grip =
     n > 1
-      ? `<button type="button" class="icon-btn" data-grip title="ドラッグまたは上下キーで並べ替え" aria-label="${esc(item.name)}を上下キーで移動" aria-keyshortcuts="ArrowUp ArrowDown">${ICONS.menu}</button>`
+      ? `<button type="button" class="icon-btn" data-grip title="Drag or use Up/Down keys to reorder" aria-label="Move ${esc(item.name)} with Up/Down keys" aria-keyshortcuts="ArrowUp ArrowDown">${ICONS.menu}</button>`
       : '';
   const cells =
     kind === 'status'
       ? `<td>${grip}<span class="pill pill-status" style="--pill:${safeColor(item.color, '#3E63DD')}">${esc(item.name)}</span></td>
-        <td>${item.is_closed ? 'はい' : '-'}</td>
-        <td><input type="checkbox" data-status-hidden ${item.hidden_on_board ? 'checked' : ''} aria-label="${esc(item.name)}をボードに表示しない" /></td>`
+        <td>${item.is_closed ? 'Yes' : '-'}</td>
+        <td><input type="checkbox" data-status-hidden ${item.hidden_on_board ? 'checked' : ''} aria-label="Hide ${esc(item.name)} on Board" /></td>`
       : `<td>${grip}${item.color ? `<span class="pill pill-status" style="min-width:0;--pill:${safeColor(item.color)}">${esc(item.name)}</span>` : esc(item.name)}</td>
         <td class="text-xs text-muted">${item.color ? `<code>${esc(item.color)}</code>` : '-'}</td>`;
   return `<tr data-row="${kind}:${item.id}">
         ${cells}
-        <td><button type="button" class="btn btn-xs" data-edit>編集</button> <button type="button" class="btn btn-xs" data-del>削除</button></td>
+        <td><button type="button" class="btn btn-xs" data-edit>Edit</button> <button type="button" class="btn btn-xs" data-del>Delete</button></td>
       </tr>`;
 }
 
@@ -56,19 +56,19 @@ const rowsHtml = (kind: ListKind, list: ApiData[]) =>
 
 export function statusTableHtml(statuses: ApiData[]): string {
   return `<table class="data-table" style="max-width:820px;border:1px solid #e5e5e5;">
-      <thead><tr><th>状態</th><th>完了扱い</th><th>ボードに表示しない</th><th style="width:130px;">操作</th></tr></thead>
+      <thead><tr><th>Status</th><th>Closed</th><th>Hide on Board</th><th style="width:130px;">Actions</th></tr></thead>
       <tbody data-list="status">${rowsHtml('status', statuses)}</tbody>
     </table>`;
 }
 
 export function categorySettingsHtml(categories: ApiData[]): string {
   return `<form id="add-cat-form" class="flex gap-2 mb-3 items-center" style="flex-wrap:wrap;max-width:600px;">
-      <input class="form-control" name="name" required placeholder="カテゴリー名（例: フロントエンド / API）" style="flex:1;min-width:200px;" />
+      <input class="form-control" name="name" required placeholder="Category name (e.g., Frontend / API)" style="flex:1;min-width:200px;" />
       ${colorPicker('')}
-      <button type="submit" class="btn btn-primary">追加</button>
+      <button type="submit" class="btn btn-primary">Add</button>
     </form>
     <table class="data-table" style="max-width:720px;border:1px solid #e5e5e5;">
-      <thead><tr><th>カテゴリー名</th><th>カラー</th><th style="width:130px;">操作</th></tr></thead>
+      <thead><tr><th>Category Name</th><th>Color</th><th style="width:130px;">Actions</th></tr></thead>
       <tbody data-list="cat">${rowsHtml('cat', categories)}</tbody>
     </table>`;
 }
@@ -190,7 +190,7 @@ function patch(list: List, row: HTMLElement, fields: Record<string, unknown>) {
   save(list, row, async () => {
     await send(list, `/${idOf(row)}`, 'PATCH', fields);
     row.querySelector('[data-edit-form]')?.remove();
-    return '更新しました';
+    return 'Updated';
   });
 }
 
@@ -204,7 +204,7 @@ function move(list: List, id: number, destination: { step: number } | { target: 
     ids.splice(from, 1);
     ids.splice(to, 0, id);
     await send(list, '/order', 'PUT', { ids });
-    return '並び順を変更しました';
+    return 'Order updated';
   });
 }
 
@@ -248,7 +248,7 @@ function startDrag(list: List, body: HTMLElement, e: PointerEvent) {
 function remove(list: List, row: HTMLElement) {
   save(list, row, async () => {
     await send(list, `/${idOf(row)}`, 'DELETE');
-    return '削除しました';
+    return 'Deleted';
   });
 }
 
@@ -264,7 +264,7 @@ function add(list: List, form: HTMLFormElement) {
     await send(list, '', 'POST', fields);
     // What was typed for the next one while this save waited stays.
     if (JSON.stringify(read()) === JSON.stringify(fields)) form.reset();
-    return '追加しました';
+    return 'Added';
   });
 }
 
@@ -273,12 +273,12 @@ function edit(list: List, row: HTMLElement, item: ApiData) {
   const isStatus = list.kind === 'status';
   const origColor = isStatus ? hex6(item.color, '#3E63DD') : item.color ? hex6(item.color, '') : '';
   const fields = isStatus
-    ? `<input type="color" name="color" value="${esc(origColor)}" style="${COLOR_STYLE}" aria-label="カラー" />
-       <label class="text-xs flex items-center gap-1" style="cursor:pointer;"><input type="checkbox" name="is_closed" ${item.is_closed ? 'checked' : ''} /> 完了扱い</label>`
+    ? `<input type="color" name="color" value="${esc(origColor)}" style="${COLOR_STYLE}" aria-label="Color" />
+       <label class="text-xs flex items-center gap-1" style="cursor:pointer;"><input type="checkbox" name="is_closed" ${item.is_closed ? 'checked' : ''} /> Closed</label>`
     : colorPicker(item.color || '');
   row.innerHTML = `<td colspan="${row.children.length}"><form class="flex gap-2 items-center" style="flex-wrap:wrap;" data-edit-form>
-      <input class="form-control" name="name" value="${esc(item.name)}" required style="flex:1;min-width:180px;" aria-label="${isStatus ? '状態名' : 'カテゴリー名'}" />
-      ${fields}<button type="submit" class="btn btn-primary btn-xs">保存</button><button type="button" class="btn btn-xs" data-edit-cancel>キャンセル</button>
+      <input class="form-control" name="name" value="${esc(item.name)}" required style="flex:1;min-width:180px;" aria-label="${isStatus ? 'Status name' : 'Category name'}" />
+      ${fields}<button type="submit" class="btn btn-primary btn-xs">Save</button><button type="button" class="btn btn-xs" data-edit-cancel>Cancel</button>
     </form></td>`;
   const form = row.querySelector<HTMLFormElement>('[data-edit-form]')!;
   const close = () => {
@@ -299,7 +299,7 @@ function edit(list: List, row: HTMLElement, item: ApiData) {
     if (isStatus) {
       const isClosed = data.get('is_closed') !== null;
       if (isClosed !== Boolean(item.is_closed)) {
-        if (!confirm('完了扱いを変えると、この状態の課題の期限切れ表示と未完了の件数が変わります。変更しますか？')) return;
+        if (!confirm('Changing whether this status counts as closed affects overdue indicators and open issue counts. Continue?')) return;
         changed.is_closed = isClosed;
       }
     }
@@ -336,7 +336,7 @@ export function bindSettingsLists(container: HTMLElement, projectKey: string, pr
       const item = row && itemsOf(list).find((entry) => entry.id === idOf(row));
       if (!btn || !row || !item) return;
       if ('edit' in btn.dataset) edit(list, row, item);
-      else if ('del' in btn.dataset && confirm('削除しますか？')) remove(list, row);
+      else if ('del' in btn.dataset && confirm('Delete this item?')) remove(list, row);
     };
     uncheckNoColorOnPick(addForm);
     addForm.onsubmit = (e) => {

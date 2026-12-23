@@ -37,7 +37,7 @@ export function pngData(bytes: Uint8Array, publishing = false) {
       }
       if (!/^[A-Za-z]{4}$/.test(type) || (/^[A-Z]/.test(type) && !/^(?:IHDR|IEND|PLTE)$/.test(type))) return invalid();
       // A published crop must reproduce transparency and orientation without guessing.
-      if (publishing && /^(?:tRNS|eXIf|acTL|fcTL|fdAT)$/.test(type)) return invalid('静止画のRGBまたはRGBAのPNGを使用してください');
+      if (publishing && /^(?:tRNS|eXIf|acTL|fcTL|fdAT)$/.test(type)) return invalid('Use a static RGB or RGBA PNG');
     }
     offset = end + 4;
   }
@@ -107,6 +107,6 @@ export async function validatePngData(bytes: Uint8Array, { width, height }: { wi
     if (!(err instanceof Error)) throw err;
     // The stream can already be errored after a zlib checksum failure.
     await reader.cancel().catch(() => undefined);
-    return invalid('PNGの画素データが正しくありません');
+    return invalid('Invalid PNG pixel data');
   }
 }

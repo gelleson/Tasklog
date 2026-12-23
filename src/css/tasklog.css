@@ -1364,7 +1364,7 @@ textarea:focus-visible {
   color: #fff;
 }
 
-/* Segmented Toggle ([シンプルな検索 | 高度な検索]) */
+/* Segmented Toggle ([Simple Search | Advanced Search]) */
 .segmented-toggle {
   display: inline-flex;
   border: 1px solid #cccccc;
@@ -3714,7 +3714,7 @@ textarea.form-control {
   margin-top: 6px;
 }
 .md-body [data-tasklog-diagram-src][aria-busy='true']::after {
-  content: '図を読み込み中…';
+  content: 'Loading diagram...';
   display: block;
   color: var(--text-muted);
   font-size: 12px;
@@ -4275,7 +4275,7 @@ dialog.lightbox-dialog::backdrop {
   display: block;
 }
 
-/* Pending signups: the count next to 組織管理 and its ユーザー section, and the admin's dashboard banner. */
+/* Pending signups: the count next to Organization and its Users section, and the admin's dashboard banner. */
 .nav-count-badge {
   display: inline-flex;
   align-items: center;

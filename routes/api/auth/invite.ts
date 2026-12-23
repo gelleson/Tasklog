@@ -26,7 +26,7 @@ async function findInvitee(db: D1Database, token: unknown) {
 }
 
 const invalid = () =>
-  error('この招待リンクは期限切れか使用済みのため使えません。スペース管理者に再発行を頼んでください。', 404, 'INVITE_INVALID');
+  error('This invite link has expired or already been used. Please ask a Space Admin to issue a new one.', 404, 'INVITE_INVALID');
 
 /** Who an invite link is for, so the invite page can greet them before they set a password. */
 export const GET = defineHandler(async (c) => {
@@ -52,7 +52,7 @@ export const POST = defineHandler(async (c) => {
     .set({ password_hash, status: 'active', invite_token_hash: null, invite_expires_at: null, updated_at: nowSql() })
     .where(and(eq(users.id, invitee.id), eq(users.status, 'invited')));
   if (!res.meta.changes) return invalid();
-  await recordAuditLog(c.env.DB, { user: invitee, action: '招待を受諾', category: 'security', target: invitee.email, request: c.req.raw });
+  await recordAuditLog(c.env.DB, { user: invitee, action: 'Accepted invitation', category: 'security', target: invitee.email, request: c.req.raw });
   const session = await createSession(c.env.DB, invitee.id);
   return json({ ok: true }, 200, { 'Set-Cookie': session.cookie });
 });

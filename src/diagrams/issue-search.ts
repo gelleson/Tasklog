@@ -18,28 +18,28 @@ function candidateLabel(issue: Candidate, project: boolean) {
 export function mountIssueSearch(host: HTMLElement, diagram: DiagramInfo, signal: AbortSignal, link: (id: number) => Promise<boolean>) {
   const project = diagram.kind === 'project';
   const hint = project
-    ? 'このプロジェクトの課題を検索できます。'
+    ? 'Search issues in this project.'
     : diagram.kind === 'personal'
-      ? '紐付けても個人図は共有されません。'
-      : '図と課題の両方を開ける人にだけ表示されます。';
+      ? 'Linking does not share a personal diagram.'
+      : 'Visible only to people who can access both the diagram and the issue.';
   const form = document.createElement('form');
   form.dataset.linkForm = '';
   form.className = 'diagram-issue-search';
   form.innerHTML = `<div data-query>
-    <label for="diagram-issue-query">課題を検索</label>
+    <label for="diagram-issue-query">Search issues</label>
     <div class="diagram-query-field">${icon('search', 17)}
-      <input class="form-control" id="diagram-issue-query" type="search" placeholder="件名・課題キーで検索"
+      <input class="form-control" id="diagram-issue-query" type="search" placeholder="Search by Summary or issue key"
         maxlength="200" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
         aria-controls="diagram-issue-results" aria-describedby="diagram-search-hint">
     </div><p class="diagram-panel-note" id="diagram-search-hint">${hint}</p>
     <output aria-live="polite"></output>
-    <ul id="diagram-issue-results" role="listbox" aria-label="課題の候補" hidden></ul>
-    <button class="btn btn-sm" type="button" data-more hidden>さらに表示</button>
+    <ul id="diagram-issue-results" role="listbox" aria-label="Issue suggestions" hidden></ul>
+    <button class="btn btn-sm" type="button" data-more hidden>Show more</button>
     </div>
     <div data-choice hidden>
-      <div class="diagram-panel-heading"><strong>紐付ける課題</strong><button type="button" class="btn btn-sm" data-change>選び直す</button></div>
+      <div class="diagram-panel-heading"><strong>Issue to link</strong><button type="button" class="btn btn-sm" data-change>Change</button></div>
       <div class="diagram-chosen-issue"></div>
-      <button type="button" class="btn btn-primary" data-link-confirm>${icon('link')}この課題を紐付ける</button>
+      <button type="button" class="btn btn-primary" data-link-confirm>${icon('link')}Link this issue</button>
     </div>`;
   host.prepend(form);
   const query = form.querySelector<HTMLElement>('[data-query]')!;
@@ -79,19 +79,19 @@ export function mountIssueSearch(host: HTMLElement, diagram: DiagramInfo, signal
     confirm.onclick = async () => {
       if (!active() || confirm.disabled) return;
       change.disabled = confirm.disabled = true;
-      confirm.textContent = '紐付け中…';
+      confirm.textContent = 'Linking...';
       try {
         const created = await link(issue.id);
         if (!active()) return;
-        toast(issue.issue_key + (created ? ' を紐付けました' : ' はこの場所に紐付け済みです'));
+        toast(issue.issue_key + (created ? ' linked' : ' is already linked at this location'));
         input.value = '';
         choice.hidden = true;
         query.hidden = false;
       } catch (err) {
-        if (active()) toast(err instanceof Error ? err.message : '課題を紐付けられませんでした。', 'error');
+        if (active()) toast(err instanceof Error ? err.message : 'Could not link issue.', 'error');
       } finally {
         change.disabled = confirm.disabled = false;
-        confirm.innerHTML = icon('link') + 'この課題を紐付ける';
+        confirm.innerHTML = icon('link') + 'Link this issue';
       }
     };
   }
@@ -114,7 +114,7 @@ export function mountIssueSearch(host: HTMLElement, diagram: DiagramInfo, signal
     request?.abort();
     const controller = (request = new AbortController());
     more.disabled = true;
-    status.textContent = '検索中…';
+    status.textContent = 'Searching...';
     try {
       const page: { items: Candidate[]; next_offset: number | null } = await api(diagramsPath(diagram.id) + '/links?' + params, {
         signal: controller.signal,
@@ -136,9 +136,9 @@ export function mountIssueSearch(host: HTMLElement, diagram: DiagramInfo, signal
       input.setAttribute('aria-expanded', String(!list.hidden));
       status.textContent = list.hidden
         ? key
-          ? '該当する課題がありません。'
-          : '紐付けられる課題がありません。'
-        : (key ? '検索結果' : '最近更新された課題') + ' · ' + candidates.length + '件' + (page.next_offset != null ? 'を表示中' : '');
+          ? 'No matching issues found.'
+          : 'No issues available to link.'
+        : (key ? 'Search results' : 'Recently updated issues') + ' · ' + candidates.length + (page.next_offset != null ? ' shown' : '');
       if (!offset && document.activeElement === input && !list.hidden) {
         const viewport = window.visualViewport;
         const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
@@ -158,7 +158,7 @@ export function mountIssueSearch(host: HTMLElement, diagram: DiagramInfo, signal
       }
     } catch (err) {
       if (!active() || controller.signal.aborted) return;
-      status.textContent = err instanceof Error ? err.message : '課題を検索できませんでした。';
+      status.textContent = err instanceof Error ? err.message : 'Could not search issues.';
     } finally {
       if (request === controller) {
         request = undefined;

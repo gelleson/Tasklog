@@ -116,7 +116,7 @@ export function checkCustomFields(fields: CustomFieldRow[], input: unknown, curr
   const fail = (message: string) => ({ values: null, fields: null, error: message });
   const given = input ?? {};
   if (typeof given !== 'object' || Array.isArray(given))
-    return fail('custom_fields はカスタム属性IDをキーにしたオブジェクトで指定してください');
+    return fail('custom_fields must be an object keyed by custom field ID');
 
   const merged: CustomFieldValues = {};
   for (const field of fields) {
@@ -124,9 +124,9 @@ export function checkCustomFields(fields: CustomFieldRow[], input: unknown, curr
   }
   for (const [key, raw] of Object.entries(given as Record<string, unknown>)) {
     const field = fields.find((f) => String(f.id) === key);
-    if (!field) return fail(`このプロジェクトにないカスタム属性です: ${key}`);
+    if (!field) return fail(`Custom field does not belong to this project: ${key}`);
     if (raw !== null && typeof raw === 'object') {
-      return fail(`「${field.name}」の値が正しくありません`);
+      return fail(`Invalid value for "${field.name}"`);
     }
     const rawText = asText(raw);
     if (!rawText.trim()) {
@@ -136,21 +136,21 @@ export function checkCustomFields(fields: CustomFieldRow[], input: unknown, curr
     const text = rawText.trim();
     if (field.field_type === 'number') {
       const n = Number(text);
-      if (!Number.isFinite(n)) return fail(`「${field.name}」には数値を入力してください`);
+      if (!Number.isFinite(n)) return fail(`Enter a numeric value for "${field.name}"`);
       merged[key] = n;
     } else if (field.field_type === 'date') {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return fail(`「${field.name}」には YYYY-MM-DD 形式の日付を入力してください`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return fail(`Enter a date in YYYY-MM-DD format for "${field.name}"`);
       merged[key] = text;
     } else if (field.field_type === 'select') {
       const options: unknown[] = safeJsonParse(field.options_json, []);
-      if (!options.map(String).includes(text)) return fail(`「${field.name}」の選択肢にない値です: ${text}`);
+      if (!options.map(String).includes(text)) return fail(`Value is not a valid option for "${field.name}": ${text}`);
       merged[key] = text;
     } else {
       merged[key] = field.field_type === 'textarea' ? rawText : text;
     }
   }
   const missing = fields.find((f) => f.required && merged[f.id] === undefined);
-  if (missing) return fail(`「${missing.name}」は必須です`);
+  if (missing) return fail(`"${missing.name}" is required`);
   return { values: merged, fields, error: null };
 }
 
@@ -173,17 +173,17 @@ export async function parentIssueError(
       .from(issues)
       .where(eq(issues.id, parentId)),
   ]);
-  if (!project?.subtasking_enabled) return 'このプロジェクトでは親子課題を使用しない設定になっています';
-  if (!parent || parent.project_id !== projectId) return '親課題には同じプロジェクトの課題を指定してください';
+  if (!project?.subtasking_enabled) return 'Subtasks are disabled for this project';
+  if (!parent || parent.project_id !== projectId) return 'Parent issue must belong to the same project';
   if (childId !== null && (parent.id === childId || parent.parent_issue_id === childId))
-    return 'この課題自身やその子課題は親課題にできません';
+    return 'An issue or its subtask cannot be set as its own parent issue';
   return null;
 }
 
 const PROJECT_OWNED = [
-  { field: 'status_id', table: 'statuses', label: '状態' },
-  { field: 'issue_type_id', table: 'issue_types', label: '種別' },
-  { field: 'milestone_id', table: 'milestones', label: 'マイルストーン' },
+  { field: 'status_id', table: 'statuses', label: 'Status' },
+  { field: 'issue_type_id', table: 'issue_types', label: 'Issue type' },
+  { field: 'milestone_id', table: 'milestones', label: 'Milestone' },
 ] as const;
 
 /**
@@ -206,7 +206,7 @@ async function issueReferenceError(
     if (id !== null && id !== current?.[field]) {
       checks.push({
         stmt: db.prepare(`SELECT 1 FROM ${table} WHERE id = ? AND project_id = ?`).bind(id, projectId),
-        message: `${label}にはこのプロジェクトのものを指定してください`,
+        message: `${label} must belong to this project`,
       });
     }
   }
@@ -217,7 +217,7 @@ async function issueReferenceError(
           'SELECT 1 WHERE (SELECT COUNT(*) FROM categories WHERE project_id = ?1 AND id IN (SELECT value FROM json_each(?2))) = json_array_length(?2)'
         )
         .bind(projectId, JSON.stringify(newCategoryIds)),
-      message: 'カテゴリーにはこのプロジェクトのものを指定してください',
+      message: 'Category must belong to this project',
     });
   }
   if (checks.length > 0) {
@@ -287,7 +287,7 @@ export async function requireIssue(c: CloudContext): Promise<IssueGuard> {
   const issue = await getIssueByKeyOrId(env.DB, decodeURIComponent(rawParam(c, 'key')));
   const role = issue ? await projectRole(env.DB, user, issue.project_id) : null;
   if (!issue || !role) {
-    return { denied: error('課題が見つかりません', 404, 'NOT_FOUND'), user: null, issue: null, role: null };
+    return { denied: error('Issue not found', 404, 'NOT_FOUND'), user: null, issue: null, role: null };
   }
   return { denied: null, user, issue, role };
 }
@@ -396,27 +396,27 @@ export type IssueUpdateResult =
 type LookupTable = 'statuses' | 'issue_types' | 'users' | 'categories' | 'milestones';
 
 const FK_FIELD_SPECS: { field: keyof IssueRow; label: string; table?: LookupTable }[] = [
-  { field: 'status_id', label: '状態', table: 'statuses' },
-  { field: 'issue_type_id', label: '種別', table: 'issue_types' },
-  { field: 'milestone_id', label: 'マイルストーン', table: 'milestones' },
-  { field: 'parent_issue_id', label: '親課題' },
+  { field: 'status_id', label: 'Status', table: 'statuses' },
+  { field: 'issue_type_id', label: 'Issue type', table: 'issue_types' },
+  { field: 'milestone_id', label: 'Milestone', table: 'milestones' },
+  { field: 'parent_issue_id', label: 'Parent issue' },
 ];
 
 const TEXT_FIELD_SPECS: { field: keyof IssueRow; label: string }[] = [
-  { field: 'summary', label: '件名' },
-  { field: 'description', label: '詳細' },
-  { field: 'start_date', label: '開始日' },
-  { field: 'start_time', label: '開始時刻' },
-  { field: 'due_date', label: '期限日' },
-  { field: 'due_time', label: '期限時刻' },
+  { field: 'summary', label: 'Summary' },
+  { field: 'description', label: 'Description' },
+  { field: 'start_date', label: 'Start date' },
+  { field: 'start_time', label: 'Start time' },
+  { field: 'due_date', label: 'Due date' },
+  { field: 'due_time', label: 'Due time' },
 ];
 
 const FIELDS_BEFORE_CATEGORY = new Set<keyof IssueRow>([...TEXT_FIELD_SPECS.map((spec) => spec.field), 'status_id', 'issue_type_id']);
 
 const NULLABLE_NUM_FIELDS: { field: keyof IssueRow; label: string; format?: (v: unknown) => unknown }[] = [
-  { field: 'resolution_id', label: '完了理由', format: (v) => (v == null ? '未設定' : RESOLUTION_MAP[v as number] || asText(v)) },
-  { field: 'estimated_hours', label: '予定時間' },
-  { field: 'actual_hours', label: '実績時間' },
+  { field: 'resolution_id', label: 'Resolution', format: (v) => (v == null ? 'Unset' : RESOLUTION_MAP[v as number] || asText(v)) },
+  { field: 'estimated_hours', label: 'Estimated hours' },
+  { field: 'actual_hours', label: 'Actual hours' },
 ];
 
 /**
@@ -439,7 +439,7 @@ export async function applyIssueUpdate(
     const guest = role ? isGuestRole(user, role) : await isProjectGuest(env.DB, user, issue.project_id);
     if (guest) {
       return {
-        error: 'ゲストユーザーは社内メモを投稿できません',
+        error: 'Guest users cannot post internal notes',
         status: 403,
         code: 'FORBIDDEN',
         issue: null,
@@ -513,7 +513,7 @@ export async function applyIssueUpdate(
     if (v === undefined) continue;
     // An empty value of any type clears the field, as it always did. Anything else has to be text.
     if (v && typeof v !== 'string') {
-      return { error: `${label}は文字列で指定してください`, issue: null, changeLog: null, commentId: null };
+      return { error: `${label} must be a string`, issue: null, changeLog: null, commentId: null };
     }
     const next = v || '';
     stageChange(field, label, next, next);
@@ -532,7 +532,7 @@ export async function applyIssueUpdate(
   }
   if (body.priority_id !== undefined) {
     const p = Number(body.priority_id);
-    stageChange('priority_id', '優先度', p, p, { format: (v) => PRIORITY_MAP[v as number] || '未設定' });
+    stageChange('priority_id', 'Priority', p, p, { format: (v) => PRIORITY_MAP[v as number] || 'Unset' });
   }
   for (const { field, label, format } of NULLABLE_NUM_FIELDS) {
     if (body[field] !== undefined) {
@@ -562,7 +562,7 @@ export async function applyIssueUpdate(
       const before = current[field.id] ?? null;
       const after = merged.values[field.id] ?? null;
       if (String(before ?? '') !== String(after ?? '')) {
-        extraCustomLogs.push({ field: 'custom_fields_json', label: field.name, old: before ?? '未設定', new: after ?? '未設定' });
+        extraCustomLogs.push({ field: 'custom_fields_json', label: field.name, old: before ?? 'Unset', new: after ?? 'Unset' });
       }
     }
     if (JSON.stringify(merged.values) !== JSON.stringify(current)) {
@@ -610,7 +610,7 @@ export async function applyIssueUpdate(
   if (assigneesChanged) {
     peopleChangeLogs.push({
       field: 'assignee_id',
-      label: '担当者',
+      label: 'Assignee',
       old: formatUserNames(currentPeople.assigneeIds, userNames),
       new: formatUserNames(nextAssigneeIds, userNames),
     });
@@ -618,7 +618,7 @@ export async function applyIssueUpdate(
   if (reviewersChanged) {
     peopleChangeLogs.push({
       field: 'reviewer_ids',
-      label: '確認者',
+      label: 'Reviewer',
       old: formatUserNames(currentPeople.reviewerIds, userNames),
       new: formatUserNames(nextReviewerIds, userNames),
     });
@@ -626,20 +626,20 @@ export async function applyIssueUpdate(
   if (ballChanged) {
     peopleChangeLogs.push({
       field: 'ball_holder_id',
-      label: 'ボール持ち',
+      label: 'Ball holder',
       old:
-        currentPeople.ballHolderId !== null ? (userNames.get(currentPeople.ballHolderId) ?? String(currentPeople.ballHolderId)) : '未設定',
-      new: nextBallHolderId !== null ? (userNames.get(nextBallHolderId) ?? String(nextBallHolderId)) : '未設定',
+        currentPeople.ballHolderId !== null ? (userNames.get(currentPeople.ballHolderId) ?? String(currentPeople.ballHolderId)) : 'Unset',
+      new: nextBallHolderId !== null ? (userNames.get(nextBallHolderId) ?? String(nextBallHolderId)) : 'Unset',
     });
   }
 
-  const resolveFk = (table: LookupTable, v: unknown) => (v ? (nameMap.get(`${table}:${asText(v)}`) ?? asText(v)) : '未設定');
+  const resolveFk = (table: LookupTable, v: unknown) => (v ? (nameMap.get(`${table}:${asText(v)}`) ?? asText(v)) : 'Unset');
   const changeLog: ChangeLogEntry[] = [
     ...pendingChanges.map((ch) => ({
       field: ch.field,
       label: ch.label,
-      old: ch.table ? resolveFk(ch.table, ch.oldVal) : ch.format ? ch.format(ch.oldVal) : (ch.oldVal ?? '未設定'),
-      new: ch.table ? resolveFk(ch.table, ch.newVal) : ch.format ? ch.format(ch.newVal) : (ch.newVal ?? '未設定'),
+      old: ch.table ? resolveFk(ch.table, ch.oldVal) : ch.format ? ch.format(ch.oldVal) : (ch.oldVal ?? 'Unset'),
+      new: ch.table ? resolveFk(ch.table, ch.newVal) : ch.format ? ch.format(ch.newVal) : (ch.newVal ?? 'Unset'),
       ...(ch.field === 'status_id' || ch.field === 'milestone_id'
         ? {
             old_id: typeof ch.oldVal === 'number' ? ch.oldVal : null,
@@ -863,7 +863,7 @@ export async function applyIssueUpdate(
 
     if (!isInternal && !inboxReply) {
       const statusName =
-        changeLog.find((c) => c.field === 'status_id')?.new || (statusIdForWebhook ? resolveFk('statuses', statusIdForWebhook) : '未設定');
+        changeLog.find((c) => c.field === 'status_id')?.new || (statusIdForWebhook ? resolveFk('statuses', statusIdForWebhook) : 'Unset');
       dispatchProjectWebhooks(
         env,
         ctx,

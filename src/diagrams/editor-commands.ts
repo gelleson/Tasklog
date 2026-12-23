@@ -6,21 +6,21 @@ import { add, center, overlaps, pad, rotate, subtract, union } from './editor-ge
 import type { BoxShape, CreationTool, PageIndex } from './editor-geometry.ts';
 
 export const labels = {
-  rect: '長方形',
-  ellipse: '楕円',
-  diamond: 'ひし形',
-  text: 'テキスト',
-  note: '付箋',
-  pen: 'ペン',
-  image: '画像',
-  connector: 'コネクタ',
-  group: 'グループ',
-  frame: 'フレーム',
+  rect: 'Rectangle',
+  ellipse: 'Ellipse',
+  diamond: 'Diamond',
+  text: 'Text',
+  note: 'Sticky note',
+  pen: 'Pen',
+  image: 'Image',
+  connector: 'Connector',
+  group: 'Group',
+  frame: 'Frame',
 } satisfies Record<Shape['kind'], string>;
 
 export function shapeName(shape: Shape) {
   if (shape.kind === 'image') return shape.alt || labels.image;
-  if (shape.kind === 'rect' && shape.icon && !shape.text?.trim()) return 'アイコン ' + shape.icon.split(':')[1];
+  if (shape.kind === 'rect' && shape.icon && !shape.text?.trim()) return 'Icon ' + shape.icon.split(':')[1];
   return ('text' in shape && shape.text?.trim().slice(0, 64)) || labels[shape.kind];
 }
 
@@ -39,7 +39,7 @@ export function createShape(kind: CreationTool, box: Box, parentId?: string): Ex
     case 'note':
       return { ...shape, style: { fill: '#fff1ab', stroke: '#665515', width: 1 } };
     case 'frame':
-      return { ...shape, style: { stroke: '#94a3b8', width: 1, fontSize: 13, align: 'start' }, text: 'フレーム' };
+      return { ...shape, style: { stroke: '#94a3b8', width: 1, fontSize: 13, align: 'start' }, text: 'Frame' };
     case 'text':
       return { ...shape, style: { width: 0, align: 'start' } };
     default:
@@ -116,7 +116,7 @@ export function removeFrom(page: Page, ids: string[]) {
 
 export function duplicatePage(source: Page): Page {
   const ids = source.elements.map((s) => s.id);
-  return { id: createId('p'), name: source.name.slice(0, 94) + ' のコピー', elements: copySelection(source, ids, [0, 0]) };
+  return { id: createId('p'), name: source.name.slice(0, 94) + ' copy', elements: copySelection(source, ids, [0, 0]) };
 }
 
 export function topLevel(elements: Shape[]): string[] {
@@ -189,7 +189,7 @@ function fitLayout(moves: Array<{ shape: Shape; delta: Point }>) {
       if ('point' in shape.to) include(shape.to.point);
     }
   }
-  if (low[0] > high[0] || low[1] > high[1]) throw new Error('配置結果が座標の上限を超えます。対象を減らして再試行してください。');
+  if (low[0] > high[0] || low[1] > high[1]) throw new Error('Layout exceeds coordinate limits. Select fewer shapes and try again.');
   const shift: Point = [Math.min(high[0], Math.max(0, low[0])), Math.min(high[1], Math.max(0, low[1]))];
   const changes: Shape[] = [];
   for (const { shape, delta } of moves) {
@@ -296,7 +296,7 @@ export function noteGrid(text: string, start: Point) {
       if (!label.trim()) continue;
       const [x, y] = add(start, [j * 160, i * 160]);
       cells.push({ ...createShape('note', [x, y, 144, 144]), text: label });
-      if (cells.length > 500) throw new Error('付箋は一度に500枚まで貼り付けられます。');
+      if (cells.length > 500) throw new Error('You can paste up to 500 sticky notes at once.');
     }
   return cells;
 }

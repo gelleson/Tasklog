@@ -80,7 +80,7 @@ async function readAt(handle: FileHandle, position: number, length: number): Pro
   let offset = 0;
   while (offset < length) {
     const { bytesRead } = await handle.read(buffer, offset, length - offset, position + offset);
-    if (!bytesRead) throw new ZipError('ファイルが途中で終わっています');
+    if (!bytesRead) throw new ZipError('Unexpected end of file');
     offset += bytesRead;
   }
   return buffer;
@@ -105,7 +105,7 @@ async function centralDirectory(handle: FileHandle, fileSize: number): Promise<{
       break;
     }
   }
-  if (at === -1) throw new ZipError('ZIP ファイルとして読めません（終端の記録がありません）');
+  if (at === -1) throw new ZipError('Cannot read as a ZIP file (missing end-of-central-directory record)');
   let count = tail.readUInt16LE(at + 10);
   let size = tail.readUInt32LE(at + 12);
   let offset = tail.readUInt32LE(at + 16);
@@ -114,20 +114,20 @@ async function centralDirectory(handle: FileHandle, fileSize: number): Promise<{
   const locatorAt = at - 20;
   if (locatorAt >= 0 && tail.readUInt32LE(locatorAt) === ZIP64_LOCATOR) {
     const recordOffset = Number(tail.readBigUInt64LE(locatorAt + 8));
-    if (!Number.isSafeInteger(recordOffset) || recordOffset + 56 > end - 20) throw new ZipError('ZIP64 の終端の記録が壊れています');
+    if (!Number.isSafeInteger(recordOffset) || recordOffset + 56 > end - 20) throw new ZipError('Corrupted ZIP64 end-of-central-directory record');
     end = recordOffset;
     const record = await readAt(handle, recordOffset, 56);
-    if (record.readUInt32LE(0) !== ZIP64_EOCD) throw new ZipError('ZIP64 の終端の記録が壊れています');
+    if (record.readUInt32LE(0) !== ZIP64_EOCD) throw new ZipError('Corrupted ZIP64 end-of-central-directory record');
     count = Number(record.readBigUInt64LE(32));
     size = Number(record.readBigUInt64LE(40));
     offset = Number(record.readBigUInt64LE(48));
   } else if (count === MAX16 || size === MAX32 || offset === MAX32) {
-    throw new ZipError('ZIP64 の記録が見つかりません');
+    throw new ZipError('Missing ZIP64 record');
   }
   if (![offset, size, count].every(Number.isSafeInteger) || offset + size > end || count > Math.floor(size / 46))
-    throw new ZipError('ZIP の中央ディレクトリの範囲が壊れています');
+    throw new ZipError('Corrupted ZIP central directory range');
   if (size > MAX_DIRECTORY_BYTES || count > MAX_DIRECTORY_ENTRIES)
-    throw new ZipError('ZIP の中央ディレクトリが 64 MiB または 25 万件を超えています。ZIP を展開してフォルダを指定してください');
+    throw new ZipError('ZIP central directory exceeds 64 MiB or 250,000 entries. Extract the ZIP and specify the folder');
   return { offset, size, count };
 }
 
@@ -135,7 +135,7 @@ function parseCentral(directory: Buffer, count: number): ZipEntry[] {
   const entries: ZipEntry[] = [];
   let at = 0;
   for (let n = 0; n < count; n++) {
-    if (at + 46 > directory.length || directory.readUInt32LE(at) !== CENTRAL) throw new ZipError('ZIP の中央ディレクトリが壊れています');
+    if (at + 46 > directory.length || directory.readUInt32LE(at) !== CENTRAL) throw new ZipError('Corrupted ZIP central directory');
     const flags = directory.readUInt16LE(at + 8);
     const method = directory.readUInt16LE(at + 10);
     let compressedSize = directory.readUInt32LE(at + 20);
@@ -145,7 +145,7 @@ function parseCentral(directory: Buffer, count: number): ZipEntry[] {
     const commentLength = directory.readUInt16LE(at + 32);
     let localOffset = directory.readUInt32LE(at + 42);
     if (at + 46 + nameLength + extraLength + commentLength > directory.length)
-      throw new ZipError('ZIP の中央ディレクトリが途中で終わっています');
+      throw new ZipError('Truncated ZIP central directory');
     const nameBytes = directory.subarray(at + 46, at + 46 + nameLength);
     const extra = directory.subarray(at + 46 + nameLength, at + 46 + nameLength + extraLength);
 
@@ -156,9 +156,9 @@ function parseCentral(directory: Buffer, count: number): ZipEntry[] {
       if (id === 0x0001) {
         let field = e + 4;
         const next = (): number => {
-          if (field + 8 > e + 4 + length || field + 8 > extra.length) throw new ZipError('ZIP64 の拡張情報が壊れています');
+          if (field + 8 > e + 4 + length || field + 8 > extra.length) throw new ZipError('Corrupted ZIP64 extra field');
           const value = Number(extra.readBigUInt64LE(field));
-          if (!Number.isSafeInteger(value)) throw new ZipError('ZIP64 のサイズが大きすぎます');
+          if (!Number.isSafeInteger(value)) throw new ZipError('ZIP64 size is too large');
           field += 8;
           return value;
         };
@@ -226,7 +226,7 @@ async function readmePreview(archive: ExportArchive, entries: readonly ExportEnt
   if (bytes.length <= README_PREVIEW_BYTES) return bytes.toString('utf8');
   // Leave any partial UTF-8 character at the boundary in the decoder.
   const prefix = new TextDecoder().decode(bytes.subarray(0, README_PREVIEW_BYTES), { stream: true });
-  return `${prefix}\n…（README は先頭 64 KiB のみ表示しています）`;
+  return `${prefix}\n... (only the first 64 KiB of README is shown)`;
 }
 
 /** The folders an export keeps its attachment files in: next to its `export.sqlite`. */
@@ -283,7 +283,7 @@ class ZipArchive implements ExportArchive {
     this.list = list;
     this.byPath = new Map();
     for (const entry of list) {
-      if (this.byPath.has(entry.path)) throw new ZipError(`ZIP に重複するパスがあります: ${entry.path}`);
+      if (this.byPath.has(entry.path)) throw new ZipError(`Duplicate path in ZIP: ${entry.path}`);
       this.byPath.set(entry.path, entry);
     }
   }
@@ -294,17 +294,17 @@ class ZipArchive implements ExportArchive {
 
   private entry(locator: string): ZipEntry {
     const entry = this.byPath.get(normalizePath(locator));
-    if (!entry || entry.isDirectory) throw new ZipError(`ZIP に見つかりません: ${locator}`);
-    if ((entry.flags & 0x1) !== 0) throw new ZipError(`暗号化されたファイルは読めません: ${entry.path}`);
+    if (!entry || entry.isDirectory) throw new ZipError(`Not found in ZIP: ${locator}`);
+    if ((entry.flags & 0x1) !== 0) throw new ZipError(`Encrypted files are not supported: ${entry.path}`);
     if (entry.method !== 0 && entry.method !== 8)
-      throw new ZipError(`対応していない圧縮方式（${entry.method}）のファイルです: ${entry.path}。無圧縮と deflate だけ読めます`);
+      throw new ZipError(`Unsupported compression method (${entry.method}): ${entry.path}. Only store and deflate are supported`);
     return entry;
   }
 
   /** Offset of an entry's payload bytes after checking its local header signature. */
   private async dataStart(entry: ZipEntry): Promise<number> {
     const local = await readAt(this.handle, entry.localOffset, 30);
-    if (local.readUInt32LE(0) !== LOCAL) throw new ZipError(`ZIP のファイルの見出しが壊れています: ${entry.path}`);
+    if (local.readUInt32LE(0) !== LOCAL) throw new ZipError(`Corrupted ZIP local file header: ${entry.path}`);
     // The local header's own name and extra lengths can differ from the central directory's.
     return entry.localOffset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28);
   }
@@ -328,12 +328,12 @@ class ZipArchive implements ExportArchive {
     let crc = 0;
     for await (const chunk of stream as AsyncIterable<Buffer>) {
       length += chunk.length;
-      if (length > entry.size) throw new ZipError(`ZIP の大きさが合いません: ${entry.path}`);
+      if (length > entry.size) throw new ZipError(`ZIP entry size mismatch: ${entry.path}`);
       crc = zlib.crc32(chunk, crc);
       yield chunk;
     }
-    if (length !== entry.size) throw new ZipError(`ZIP の大きさが合いません: ${entry.path}`);
-    if (crc !== entry.crc) throw new ZipError(`ZIP の CRC-32 が一致しません: ${entry.path}`);
+    if (length !== entry.size) throw new ZipError(`ZIP entry size mismatch: ${entry.path}`);
+    if (crc !== entry.crc) throw new ZipError(`ZIP CRC-32 mismatch: ${entry.path}`);
   }
 
   async read(locator: string, start = 0, end?: number): Promise<Buffer> {
@@ -347,23 +347,23 @@ class ZipArchive implements ExportArchive {
     if (stop <= start) return NodeBuffer.alloc(0);
     if (entry.method === 0 && start >= 0) {
       const dataStart = await this.dataStart(entry);
-      if (stop > entry.compressedSize) throw new ZipError(`ZIP のファイルが壊れています（大きさが合いません）: ${entry.path}`);
+      if (stop > entry.compressedSize) throw new ZipError(`Corrupted ZIP entry (size mismatch): ${entry.path}`);
       return readAt(this.handle, dataStart + start, stop - start);
     }
     const bytes = await slice(await this.stream(entry), start, stop);
-    if (bytes.length !== stop - start) throw new ZipError(`ZIP のファイルが壊れています（大きさが合いません）: ${entry.path}`);
+    if (bytes.length !== stop - start) throw new ZipError(`Corrupted ZIP entry (size mismatch): ${entry.path}`);
     return bytes;
   }
 
   sqlitePath(): Promise<string> {
     this.extracted ??= (async () => {
       const entry = findByName(this.list, ['export.sqlite']);
-      if (!entry) throw new ZipError('ZIP に export.sqlite がありません。Jooto の「組織情報のエクスポート」の ZIP か確かめてください');
+      if (!entry) throw new ZipError('export.sqlite not found in ZIP. Verify this is a Jooto organization export ZIP');
       if (entry.size > MAX_TEMP_DB_BYTES)
-        throw new ZipError('export.sqlite が 4 GiB を超えています。ZIP を展開してフォルダを指定してください');
+        throw new ZipError('export.sqlite exceeds 4 GiB. Extract the ZIP and specify the folder');
       const { bavail, bsize } = await statfs(tmpdir());
       if (entry.size > bavail * bsize * 0.9)
-        throw new ZipError('一時領域の空き容量が不足しています。別の場所に ZIP を展開してフォルダを指定してください');
+        throw new ZipError('Insufficient temporary disk space. Extract the ZIP elsewhere and specify the folder');
       this.tempDir = await mkdtemp(path.join(tmpdir(), 'tasklog-jooto-'));
       // The file gets a fixed name: a path from inside the ZIP never decides where anything is written.
       const target = path.join(this.tempDir, 'export.sqlite');
@@ -403,7 +403,7 @@ class FolderArchive implements ExportArchive {
   private resolve(locator: string): string {
     const relative = normalizePath(locator);
     const target = path.resolve(this.root, relative);
-    if (!target.startsWith(`${path.resolve(this.root)}${path.sep}`)) throw new ZipError(`フォルダの外を指しています: ${locator}`);
+    if (!target.startsWith(`${path.resolve(this.root)}${path.sep}`)) throw new ZipError(`Path escapes folder: ${locator}`);
     return target;
   }
 
@@ -423,7 +423,7 @@ class FolderArchive implements ExportArchive {
     const entry = findByName(this.list, ['export.sqlite']);
     if (!entry)
       return Promise.reject(
-        new ZipError('フォルダに export.sqlite がありません。組織情報のエクスポートを展開したフォルダか確かめてください')
+        new ZipError('export.sqlite not found in folder. Verify this is an unpacked organization export folder')
       );
     return Promise.resolve(this.resolve(entry.path));
   }
@@ -464,7 +464,7 @@ export async function openExport(input: string): Promise<ExportArchive> {
     const info = await handle.stat();
     if (info.isFile() && isSqlitePath(input)) {
       if (info.size < 16 || (await readAt(handle, 0, 16)).toString() !== 'SQLite format 3\0')
-        throw new ZipError('SQLite ファイルとして読めません');
+        throw new ZipError('Cannot read as a SQLite file');
       await handle.close();
       return new FolderArchive(path.dirname(input), await sqliteEntries(input, info.size), input);
     }

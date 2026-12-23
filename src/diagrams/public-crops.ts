@@ -9,18 +9,18 @@ type Listing = { items: Grant[]; links: (Link & { generation: string })[] };
 
 const label = (link: Link) =>
   link.kind === 'issue'
-    ? `課題 ${link.issue_key ?? ''}（共有 #${link.id}）`
-    : `プロジェクト共有 #${link.id}${link.has_password ? '・パスワードあり' : ''}${link.created_at ? '・' + link.created_at + ' UTC' : ''}`;
-const message = (err: unknown) => (err instanceof Error ? err.message : '操作できませんでした。再試行してください。');
+    ? `Issue ${link.issue_key ?? ''} (Share #${link.id})`
+    : `Project share #${link.id}${link.has_password ? ' - Password protected' : ''}${link.created_at ? ' - ' + link.created_at + ' UTC' : ''}`;
+const message = (err: unknown) => (err instanceof Error ? err.message : 'Operation failed. Please try again.');
 
 /** Manager-only, lazy panel. The entire preview remains inside the private editor. */
 export async function mountPublicCrops(container: HTMLElement, diagramId: string, revision: number, page?: PageRef): Promise<void> {
   const base = `/api/diagrams/${encodeURIComponent(diagramId)}`;
   const endpoint = base + '/public-crops';
   const panel = document.createElement('section');
-  panel.setAttribute('aria-label', '図の範囲を外部共有');
-  panel.innerHTML = `<h3>版${esc(String(revision))} の範囲を外部共有</h3>
-    <p role="status" aria-live="polite">共有先を読み込み中です…</p>`;
+  panel.setAttribute('aria-label', 'Share diagram region externally');
+  panel.innerHTML = `<h3>Share region from revision ${esc(String(revision))} externally</h3>
+    <p role="status" aria-live="polite">Loading share targets...</p>`;
   container.replaceChildren(panel);
   const status = panel.querySelector('p')!;
   let listing: Listing;
@@ -42,7 +42,7 @@ export async function mountPublicCrops(container: HTMLElement, diagramId: string
     grants.replaceChildren();
     if (!listing.items.length) return;
     const heading = document.createElement('strong');
-    heading.textContent = '共有設定';
+    heading.textContent = 'Share settings';
     grants.append(heading);
     for (const row of listing.items) {
       const grant = listing.links.find((link) => link.kind === row.share.kind && link.id === row.share.id) ?? row.share;
@@ -50,7 +50,7 @@ export async function mountPublicCrops(container: HTMLElement, diagramId: string
       const stop = document.createElement('button');
       stop.type = 'button';
       stop.className = 'btn btn-sm';
-      stop.textContent = '共有を解除';
+      stop.textContent = 'Stop sharing';
       stop.onclick = async () => {
         stop.disabled = true;
         const key = actions.get(row.id) ?? crypto.randomUUID();
@@ -59,45 +59,45 @@ export async function mountPublicCrops(container: HTMLElement, diagramId: string
           await api(endpoint + '/' + encodeURIComponent(row.id), { method: 'DELETE', headers: { 'Idempotency-Key': key } });
           listing.items = listing.items.filter((entry) => entry.id !== row.id);
           renderList();
-          status.textContent = '共有を解除しました。';
+          status.textContent = 'Stopped sharing.';
         } catch (err) {
           status.textContent = message(err);
           stop.disabled = false;
         }
       };
-      item.append(`${label(grant)}・版${row.rev}（${row.width} × ${row.height} px） `, stop);
+      item.append(`${label(grant)} - Rev ${row.rev} (${row.width} x ${row.height} px) `, stop);
       grants.append(item);
     }
   }
   renderList();
   const current = page ? pages.find((p) => p.page_id === page.page_id) : pages[0];
   if (!listing.links.length) {
-    status.textContent = '先に同じプロジェクトの課題またはプロジェクトで共有リンクを作成してください。';
+    status.textContent = 'Create a share link for an issue in the same project or for the project first.';
     return;
   }
   if (!current?.preview_url || !current.preview_url.startsWith(`${base}/revisions/${revision}/blobs/b_p_`)) {
-    status.textContent = 'このページはプレビューの確定後に共有できます。';
+    status.textContent = 'This page can be shared after its preview is finalized.';
     return;
   }
   const { world_bounds: bounds, pixel_width: pw, pixel_height: ph } = current;
   if (pw * ph > MAX_PUBLIC_SOURCE_PIXELS || Math.max(pw, ph) > 4096) {
-    status.textContent = '共有可能なプレビューは合計419万画素以内、長辺4096ピクセル以内です。';
+    status.textContent = 'Shareable previews are limited to 4.19 megapixels total and 4096 px on the longest side.';
     return;
   }
-  review.innerHTML = `<p>「${esc(current.name)}」の画像をドラッグして範囲を選択するか、座標を入力してください。</p>
+  review.innerHTML = `<p>Drag on the image of "${esc(current.name)}" to select a region, or enter coordinates.</p>
     <div style="position:relative;overflow:hidden;max-width:100%">
-      <img alt="版${revision}の非公開プレビュー" draggable="false" style="display:block;width:100%;touch-action:none;cursor:crosshair">
+      <img alt="Private preview of revision ${revision}" draggable="false" style="display:block;width:100%;touch-action:none;cursor:crosshair">
       <div data-box hidden style="position:absolute;pointer-events:none;outline:2px solid #007375;box-shadow:0 0 0 9999px #14272a80"></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0">
-      ${['左端 X', '上端 Y', '幅', '高さ'].map((text) => `<label>${text}<input type="number" step="any" class="form-control" style="width:100%"></label>`).join('')}
+      ${['Left X', 'Top Y', 'Width', 'Height'].map((text) => `<label>${text}<input type="number" step="any" class="form-control" style="width:100%"></label>`).join('')}
     </div>
-    <label>共有先<select class="form-control" style="width:100%"><option value="">選択してください</option>
+    <label>Share target<select class="form-control" style="width:100%"><option value="">Select target</option>
       ${listing.links.map((link, i) => `<option value="${i}">${esc(label(link))}</option>`).join('')}</select></label>
     <p data-hint aria-live="polite"></p>
-    <canvas hidden aria-label="公開する部分のプレビュー" style="max-width:100%;height:auto;background:white"></canvas>
-    <p><label><input type="checkbox"> この範囲の画像を、選択したリンクを知る人に公開します。解除しても保存済みの画像は回収できません。</label></p>
-    <button type="button" class="btn btn-primary" disabled>この範囲を共有</button>`;
+    <canvas hidden aria-label="Preview of public region" style="max-width:100%;height:auto;background:white"></canvas>
+    <p><label><input type="checkbox"> This cropped image will be visible to anyone with the selected link. Stopping sharing cannot retrieve already saved copies.</label></p>
+    <button type="button" class="btn btn-primary" disabled>Share this region</button>`;
   const image = review.querySelector('img')!;
   const box = review.querySelector<HTMLElement>('[data-box]')!;
   const inputs = Array.from(review.querySelectorAll<HTMLInputElement>('input[type=number]'));
@@ -123,7 +123,7 @@ export async function mountPublicCrops(container: HTMLElement, diagramId: string
     if (!ready) return;
     const rect = insidePixels(bounds, pw, ph, selected());
     if (!rect) {
-      hint.textContent = 'ページ内の一部を選んでください。';
+      hint.textContent = 'Select a region within the page.';
       return;
     }
     const { left, top, width, height } = rect;
@@ -135,19 +135,19 @@ export async function mountPublicCrops(container: HTMLElement, diagramId: string
     });
     box.hidden = false;
     if (width * height > MAX_PUBLIC_CROP_PIXELS) {
-      hint.textContent = '範囲を合計104万画素以内に縮めてください。';
+      hint.textContent = 'Reduce the selected region to 1.04 megapixels or less.';
       return;
     }
     output.width = width;
     output.height = height;
     const drawing = output.getContext('2d');
     if (!drawing) {
-      hint.textContent = '画像を確認できません。';
+      hint.textContent = 'Could not preview image.';
       return;
     }
     drawing.drawImage(image, left, top, width, height, 0, 0, width, height);
     output.hidden = false;
-    hint.textContent = `公開する画像（${width} × ${height} px）`;
+    hint.textContent = `Public image (${width} x ${height} px)`;
     valid = true;
     updateButton();
   }
@@ -196,11 +196,11 @@ export async function mountPublicCrops(container: HTMLElement, diagramId: string
   };
   image.onload = () => {
     ready = image.naturalWidth === pw && image.naturalHeight === ph;
-    status.textContent = ready ? '画像は選択した版に固定されます。' : 'プレビューの寸法が一致しません。';
+    status.textContent = ready ? 'The image is pinned to the selected revision.' : 'Preview dimensions do not match.';
     update();
   };
   image.onerror = () => {
-    status.textContent = 'プレビューを読み込めませんでした。';
+    status.textContent = 'Could not load preview.';
   };
   image.src = current.preview_url;
   send.onclick = async () => {
@@ -217,7 +217,7 @@ export async function mountPublicCrops(container: HTMLElement, diagramId: string
       renderList();
       destination.value = '';
       update();
-      status.textContent = label(link) + ' に選択範囲を共有しました。';
+      status.textContent = 'Shared selected region with ' + label(link) + '.';
     } catch (err) {
       status.textContent = message(err);
     } finally {

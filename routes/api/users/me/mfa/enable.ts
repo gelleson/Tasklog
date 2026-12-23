@@ -17,10 +17,10 @@ export const POST = defineHandler(async (c) => {
   const body = await parseBody(c.req.raw);
   const account = await loadMfaAccount(c.env.DB, user.id);
   if (!account?.mfa_secret || mfaState(account) !== 'pending') {
-    return error('2段階認証の設定を最初からやり直してください。', 409, 'MFA_NOT_PENDING');
+    return error('Please restart Two-Factor Authentication (2FA) setup.', 409, 'MFA_NOT_PENDING');
   }
   const counter = await matchTotp(account.mfa_secret, String(body.code ?? ''), Date.now());
-  if (counter === null) return error('確認コードが正しくありません', 400, 'MFA_CODE_INVALID');
+  if (counter === null) return error('Invalid verification code', 400, 'MFA_CODE_INVALID');
 
   const { codes, hashesJson } = await newRecoveryCodes();
   const db = orm(c.env.DB);
@@ -28,11 +28,11 @@ export const POST = defineHandler(async (c) => {
     .update(users)
     .set({ mfa_enabled_at: nowSql(), mfa_recovery_json: hashesJson, mfa_last_counter: counter })
     .where(and(eq(users.id, user.id), eq(users.mfa_secret, account.mfa_secret), isNull(users.mfa_enabled_at)));
-  if (!res.meta.changes) return error('2段階認証の設定を最初からやり直してください。', 409, 'MFA_NOT_PENDING');
+  if (!res.meta.changes) return error('Please restart Two-Factor Authentication (2FA) setup.', 409, 'MFA_NOT_PENDING');
 
   // Sessions opened with the password alone end here; this one stays signed in.
   const session = await requestSession(c.req.raw, c.env.DB, user.id);
   await db.delete(sessions).where(and(eq(sessions.user_id, user.id), ne(sessions.id, session?.id ?? 0)));
-  await recordAuditLog(c.env.DB, { user, action: '2段階認証を有効化', category: 'security', target: user.email, request: c.req.raw });
+  await recordAuditLog(c.env.DB, { user, action: 'Enabled Two-Factor Authentication (2FA)', category: 'security', target: user.email, request: c.req.raw });
   return json({ enabled: true, recovery_codes: codes });
 });

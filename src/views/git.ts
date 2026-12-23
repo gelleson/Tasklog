@@ -10,34 +10,34 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
 
   function openAddRepoModal() {
     openModal(
-      'GitHubリポジトリを連携',
+      'Connect GitHub Repository',
       `
         <form id="gh-add-repo-form">
           <div class="form-group">
-            <label class="form-label">GitHubリポジトリ（owner/repo または URL）*</label>
-            <input class="form-control" name="full_name" required placeholder="例: your-org/your-repo" />
+            <label class="form-label">GitHub Repository (owner/repo or URL) *</label>
+            <input class="form-control" name="full_name" required placeholder="e.g. your-org/your-repo" />
           </div>
           <div class="form-group">
-            <label class="form-label">デフォルトブランチ</label>
+            <label class="form-label">Default Branch</label>
             <input class="form-control" name="default_branch" value="main" />
           </div>
           <div class="form-group">
-            <label class="form-label">GitHub Personal Access Token（プライベートリポジトリの場合）</label>
-            <input class="form-control" type="password" name="access_token" placeholder="ghp_... または github_pat_...（スペース管理者は空欄可。スペース共通トークンを使います）" />
+            <label class="form-label">GitHub Personal Access Token (for private repositories)</label>
+            <input class="form-control" type="password" name="access_token" placeholder="ghp_... or github_pat_... (Space admins may leave blank to use the shared token)" />
           </div>
           <div class="form-group">
-            <label class="form-label">Webhook Secret（必須。GITHUB_WEBHOOK_SECRET を設定した環境のスペース管理者だけ省略可）</label>
-            <input class="form-control" name="webhook_secret" placeholder="GitHub Webhook設定と一致させるシークレット文字列" />
+            <label class="form-label">Webhook Secret (required; optional only for space admins when GITHUB_WEBHOOK_SECRET is configured)</label>
+            <input class="form-control" name="webhook_secret" placeholder="Secret string matching your GitHub Webhook settings" />
           </div>
           <div class="form-group">
             <label class="flex items-center gap-2" style="cursor:pointer;">
               <input type="checkbox" name="auto_close_issues" checked />
-              コミット/PRの <code>fixes ${esc(projectKey)}-123</code> で課題を自動完了する
+              Automatically close issues with <code>fixes ${esc(projectKey)}-123</code> in commits/PRs
             </label>
           </div>
           <div class="modal-footer" style="padding:12px 0 0;border:none;">
-            <button type="button" class="btn" id="gh-cancel">キャンセル</button>
-            <button type="submit" class="btn btn-primary">連携する</button>
+            <button type="button" class="btn" id="gh-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Connect</button>
           </div>
         </form>
       `,
@@ -55,7 +55,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
             toast((err as Error).message, 'error');
             return;
           }
-          toast(`GitHubリポジトリ ${res.repo.owner}/${res.repo.repo} を連携しました`);
+          toast(`Connected GitHub repository ${res.repo.owner}/${res.repo.repo}`);
           selectedRepoId = res.repo.id;
           close();
           await refreshView(load);
@@ -66,36 +66,36 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
 
   function openEditRepoModal(repo: ApiData) {
     openModal(
-      `${repo.owner}/${repo.repo} の連携設定`,
+      `Integration Settings for ${repo.owner}/${repo.repo}`,
       `
         <form id="gh-edit-repo-form">
           <div class="form-group">
-            <label class="form-label">表示名</label>
+            <label class="form-label">Display Name</label>
             <input class="form-control" name="display_name" value="${esc(repo.display_name || '')}" placeholder="${esc(repo.owner)}/${esc(repo.repo)}" />
           </div>
           <div class="form-group">
-            <label class="form-label">デフォルトブランチ</label>
+            <label class="form-label">Default Branch</label>
             <input class="form-control" name="default_branch" value="${esc(repo.default_branch || 'main')}" />
           </div>
           <div class="form-group">
-            <label class="form-label">GitHub Personal Access Token（${repo.has_token ? '設定済み' : '未設定'}）</label>
-            <input class="form-control" type="password" name="access_token" autocomplete="off" placeholder="${repo.has_token ? '変更する場合のみ入力' : 'ghp_... または github_pat_...'}" />
-            ${repo.has_token ? '<label class="flex items-center gap-2 text-sm mt-2" style="cursor:pointer;"><input type="checkbox" name="clear_access_token" /> 設定済みのトークンを削除する</label>' : ''}
+            <label class="form-label">GitHub Personal Access Token (${repo.has_token ? 'configured' : 'not set'})</label>
+            <input class="form-control" type="password" name="access_token" autocomplete="off" placeholder="${repo.has_token ? 'Enter only to change' : 'ghp_... or github_pat_...'}" />
+            ${repo.has_token ? '<label class="flex items-center gap-2 text-sm mt-2" style="cursor:pointer;"><input type="checkbox" name="clear_access_token" /> Remove configured token</label>' : ''}
           </div>
           <div class="form-group">
-            <label class="form-label">Webhook Secret（${repo.has_webhook_secret ? '設定済み' : '未設定'}）</label>
-            <input class="form-control" type="password" name="webhook_secret" autocomplete="off" placeholder="${repo.has_webhook_secret ? '変更する場合のみ入力' : 'GitHub Webhook設定と一致させるシークレット文字列'}" />
-            ${repo.has_webhook_secret ? '<label class="flex items-center gap-2 text-sm mt-2" style="cursor:pointer;"><input type="checkbox" name="clear_webhook_secret" /> 設定済みの Secret を削除する</label>' : ''}
+            <label class="form-label">Webhook Secret (${repo.has_webhook_secret ? 'configured' : 'not set'})</label>
+            <input class="form-control" type="password" name="webhook_secret" autocomplete="off" placeholder="${repo.has_webhook_secret ? 'Enter only to change' : 'Secret string matching your GitHub Webhook settings'}" />
+            ${repo.has_webhook_secret ? '<label class="flex items-center gap-2 text-sm mt-2" style="cursor:pointer;"><input type="checkbox" name="clear_webhook_secret" /> Remove configured Secret</label>' : ''}
           </div>
           <div class="form-group">
             <label class="flex items-center gap-2" style="cursor:pointer;">
               <input type="checkbox" name="auto_close_issues" ${repo.auto_close_issues ? 'checked' : ''} />
-              コミット/PRの <code>fixes ${esc(projectKey)}-123</code> で課題を自動完了する
+              Automatically close issues with <code>fixes ${esc(projectKey)}-123</code> in commits/PRs
             </label>
           </div>
           <div class="modal-footer" style="padding:12px 0 0;border:none;">
-            <button type="button" class="btn" id="gh-edit-cancel">キャンセル</button>
-            <button type="submit" class="btn btn-primary">保存する</button>
+            <button type="button" class="btn" id="gh-edit-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save</button>
           </div>
         </form>
       `,
@@ -121,7 +121,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
             toast((err as Error).message, 'error');
             return;
           }
-          toast('連携設定を保存しました');
+          toast('Integration settings saved');
           close();
           await refreshView(load);
         };
@@ -137,9 +137,9 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
       const webhookUrl = `${location.origin}/api/webhooks/github`;
       bodyEl.innerHTML = `
         <div class="card">
-          <div class="card-header"><span>GitHub Webhook 連携設定</span></div>
+          <div class="card-header"><span>GitHub Webhook Configuration</span></div>
           <div class="card-body">
-            <p>GitHubリポジトリの <strong>Settings → Webhooks → Add webhook</strong> に以下を設定すると、Push・Pull Request と課題を紐付け、正式版の公開時にリリースを記録できます。</p>
+            <p>Configure the following under <strong>Settings -> Webhooks -> Add webhook</strong> in your GitHub repository to link pushes and pull requests to issues, and record releases when published.</p>
             <div class="form-group">
               <label class="form-label">Payload URL</label>
               <input class="form-control" readonly value="${esc(webhookUrl)}" data-select-on-click />
@@ -150,10 +150,10 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
             </div>
             <div class="form-group">
               <label class="form-label">Events</label>
-              <div class="text-sm text-muted">「Pushes」「Pull requests」を選択してください。公開した正式版も取り込む場合は「Releases」を追加します。</div>
+              <div class="text-sm text-muted">Select "Pushes" and "Pull requests". To import published releases as well, also select "Releases".</div>
             </div>
             <div class="auth-hint">
-              <strong>課題の自動リンク記法:</strong> コミットメッセージやPRタイトルに <code>${esc(projectKey)}-12</code> を含めると自動で課題にリンクされます。デフォルトブランチへのコミットや、デフォルトブランチへマージされたプルリクエストに <code>fixes ${esc(projectKey)}-12</code> または <code>closes ${esc(projectKey)}-12</code> を含めると、課題が完了扱いの状態へ自動で更新されます（連携の「課題の自動完了」が有効な場合）。
+              <strong>Auto-linking syntax:</strong> Including <code>${esc(projectKey)}-12</code> in a commit message or PR title automatically links it to the issue. Including <code>fixes ${esc(projectKey)}-12</code> or <code>closes ${esc(projectKey)}-12</code> in a commit to the default branch or a PR merged into the default branch automatically moves the issue to a closed status (when auto-close is enabled for the integration).
             </div>
           </div>
         </div>
@@ -162,7 +162,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
       return;
     }
 
-    bodyEl.innerHTML = '<div class="card"><div class="empty-state">GitHubからデータを取得しています...</div></div>';
+    bodyEl.innerHTML = '<div class="card"><div class="empty-state">Fetching data from GitHub...</div></div>';
     try {
       let endpoint = `/api/projects/${encodeURIComponent(projectKey)}/git/repos/${repo.id}/${activeTab}`;
       if (activeTab === 'pulls') endpoint += `?state=${prState}`;
@@ -172,10 +172,10 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
       const res = await api(endpoint);
       const notice = res.github_error
         ? `<div style="padding:8px 12px;background:var(--brand-tint);border:1px solid color-mix(in srgb, var(--brand-primary) 25%, #fff);border-radius:4px;color:var(--link-hover);font-size:12px;margin-bottom:12px;">
-            GitHubからデータを取得できませんでした（${esc(res.github_error)}）。${
+            Could not fetch data from GitHub (${esc(res.github_error)}). ${
               res.source === 'local_cache'
-                ? 'GitHub Webhookで受信済みのイベントを表示しています。'
-                : 'リポジトリ名とアクセストークン（プライベートリポジトリの場合）を確認してください。'
+                ? 'Showing events received via GitHub Webhooks.'
+                : 'Check the repository name and access token (for private repositories).'
             }
           </div>`
         : '';
@@ -188,20 +188,20 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
             <div class="filter-pills">
               <button class="filter-pill ${prState === 'open' ? 'active' : ''}" data-pr-state="open">Open</button>
               <button class="filter-pill ${prState === 'closed' ? 'active' : ''}" data-pr-state="closed">Closed / Merged</button>
-              <button class="filter-pill ${prState === 'all' ? 'active' : ''}" data-pr-state="all">すべて</button>
+              <button class="filter-pill ${prState === 'all' ? 'active' : ''}" data-pr-state="all">All</button>
             </div>
-            <a href="https://github.com/${esc(repo.owner)}/${esc(repo.repo)}/pulls" target="_blank" rel="noopener" class="btn btn-xs">GitHubで開く ${ICONS.externalLink}</a>
+            <a href="https://github.com/${esc(repo.owner)}/${esc(repo.repo)}/pulls" target="_blank" rel="noopener" class="btn btn-xs">Open in GitHub ${ICONS.externalLink}</a>
           </div>
           <div class="card">
             <table class="data-table">
               <thead>
                 <tr>
                   <th style="width:64px;">#</th>
-                  <th>件名</th>
-                  <th style="width:130px;">関連課題</th>
-                  <th style="width:120px;">登録者</th>
-                  <th style="width:90px;">状態</th>
-                  <th style="width:150px;">更新日</th>
+                  <th>Title</th>
+                  <th style="width:130px;">Related Issues</th>
+                  <th style="width:120px;">Author</th>
+                  <th style="width:90px;">Status</th>
+                  <th style="width:150px;">Updated</th>
                 </tr>
               </thead>
               <tbody>
@@ -231,7 +231,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
                           `;
                         })
                         .join('')
-                    : '<tr><td colspan="6"><div class="empty-state">プルリクエストはありません</div></td></tr>'
+                    : '<tr><td colspan="6"><div class="empty-state">No pull requests</div></td></tr>'
                 }
               </tbody>
             </table>
@@ -252,10 +252,10 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
               <thead>
                 <tr>
                   <th style="width:90px;">SHA</th>
-                  <th>コミットメッセージ</th>
-                  <th style="width:130px;">関連課題</th>
-                  <th style="width:120px;">作成者</th>
-                  <th style="width:150px;">日時</th>
+                  <th>Commit Message</th>
+                  <th style="width:130px;">Related Issues</th>
+                  <th style="width:120px;">Author</th>
+                  <th style="width:150px;">Date</th>
                 </tr>
               </thead>
               <tbody>
@@ -277,7 +277,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
                           `;
                         })
                         .join('')
-                    : '<tr><td colspan="5"><div class="empty-state">コミット履歴はありません</div></td></tr>'
+                    : '<tr><td colspan="5"><div class="empty-state">No commit history</div></td></tr>'
                 }
               </tbody>
             </table>
@@ -289,7 +289,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
           ${notice}
           <div class="card">
             <table class="data-table">
-              <thead><tr><th>名前</th><th>コミットSHA</th></tr></thead>
+              <thead><tr><th>Name</th><th>Commit SHA</th></tr></thead>
               <tbody>
                 ${
                   items.length
@@ -299,7 +299,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
                             `<tr><td><strong>${esc(x.name)}</strong></td><td><code>${esc((x.commit?.sha || '').slice(0, 10))}</code></td></tr>`
                         )
                         .join('')
-                    : `<tr><td colspan="2"><div class="empty-state">データがありません（GitHubトークンを設定するとプライベートリポジトリも閲覧できます）</div></td></tr>`
+                    : `<tr><td colspan="2"><div class="empty-state">No data (set a GitHub token to view private repositories)</div></td></tr>`
                 }
               </tbody>
             </table>
@@ -313,10 +313,10 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
             const bytes = Uint8Array.from(atob(items.content.replace(/\n/g, '')), (ch) => ch.charCodeAt(0));
             decoded = new TextDecoder('utf-8').decode(bytes);
           } catch {
-            decoded = '（ファイルをデコードできませんでした）';
+            decoded = '(Could not decode file)';
           }
           bodyEl.innerHTML = `
-            <div class="mb-2"><a href="#" id="gh-back-dir" style="display:inline-flex;align-items:center;gap:4px;">${ICONS.chevronLeft} フォルダ一覧に戻る</a> / <strong>${esc(items.path)}</strong></div>
+            <div class="mb-2"><a href="#" id="gh-back-dir" style="display:inline-flex;align-items:center;gap:4px;">${ICONS.chevronLeft} Back to folder listing</a> / <strong>${esc(items.path)}</strong></div>
             <div class="card"><pre style="margin:0;padding:14px;overflow:auto;font-size:12px;"><code>${esc(decoded)}</code></pre></div>
           `;
           bodyEl.querySelector<HTMLElement>('#gh-back-dir')!.onclick = (e: MouseEvent) => {
@@ -331,7 +331,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
             <div class="card">
               <div class="card-header">
                 <span>${esc(repo.owner)}/${esc(repo.repo)} / ${esc(currentPath || '')}</span>
-                ${currentPath ? `<button class="btn btn-xs" id="gh-up-dir">${ICONS.arrowUp} 上へ</button>` : ''}
+                ${currentPath ? `<button class="btn btn-xs" id="gh-up-dir">${ICONS.arrowUp} Up</button>` : ''}
               </div>
               <table class="data-table">
                 <tbody>
@@ -348,7 +348,7 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
                       `
                           )
                           .join('')
-                      : '<tr><td><div class="empty-state">ファイル一覧を取得できませんでした（GitHub連携設定を確認してください）</div></td></tr>'
+                      : '<tr><td><div class="empty-state">Could not fetch file list (check your GitHub integration settings)</div></td></tr>'
                   }
                 </tbody>
               </table>
@@ -394,9 +394,9 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
           }
         </div>
         <div class="flex gap-2">
-          ${activeRepo ? `<button class="btn btn-xs" id="gh-edit-repo">連携設定</button>` : ''}
-          ${activeRepo ? `<button class="btn btn-xs" id="gh-del-repo" style="color:#D9534F;">連携解除</button>` : ''}
-          <button class="btn btn-primary btn-sm" id="gh-add-repo-btn">+ GitHubリポジトリを連携</button>
+          ${activeRepo ? `<button class="btn btn-xs" id="gh-edit-repo">Integration Settings</button>` : ''}
+          ${activeRepo ? `<button class="btn btn-xs" id="gh-del-repo" style="color:#D9534F;">Disconnect</button>` : ''}
+          <button class="btn btn-primary btn-sm" id="gh-add-repo-btn">+ Connect GitHub Repository</button>
         </div>
       </div>
 
@@ -404,21 +404,21 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
         activeRepo
           ? `
             <div class="tabs-bar">
-              <button class="tab-btn ${activeTab === 'files' ? 'active' : ''}" data-git-tab="files">ファイル</button>
-              <button class="tab-btn ${activeTab === 'commits' ? 'active' : ''}" data-git-tab="commits">コミット履歴</button>
-              <button class="tab-btn ${activeTab === 'branches' ? 'active' : ''}" data-git-tab="branches">ブランチ</button>
-              <button class="tab-btn ${activeTab === 'tags' ? 'active' : ''}" data-git-tab="tags">タグ</button>
-              <button class="tab-btn ${activeTab === 'pulls' ? 'active' : ''}" data-git-tab="pulls">プルリクエスト</button>
-              <button class="tab-btn ${activeTab === 'webhook' ? 'active' : ''}" data-git-tab="webhook">Webhook設定</button>
+              <button class="tab-btn ${activeTab === 'files' ? 'active' : ''}" data-git-tab="files">Files</button>
+              <button class="tab-btn ${activeTab === 'commits' ? 'active' : ''}" data-git-tab="commits">Commits</button>
+              <button class="tab-btn ${activeTab === 'branches' ? 'active' : ''}" data-git-tab="branches">Branches</button>
+              <button class="tab-btn ${activeTab === 'tags' ? 'active' : ''}" data-git-tab="tags">Tags</button>
+              <button class="tab-btn ${activeTab === 'pulls' ? 'active' : ''}" data-git-tab="pulls">Pull Requests</button>
+              <button class="tab-btn ${activeTab === 'webhook' ? 'active' : ''}" data-git-tab="webhook">Webhook Settings</button>
             </div>
             <div id="git-tab-body"></div>
           `
           : `
             <div class="card">
               <div class="empty-state">
-                <p style="font-size:15px;font-weight:700;color:#333;">GitHubリポジトリがまだ連携されていません</p>
-                <p>ご自身のGitHubリポジトリを連携すると、ファイル閲覧・コミット履歴・プルリクエスト確認・課題の自動クローズが行えます。</p>
-                <button class="btn btn-primary" id="gh-add-repo-empty">+ GitHubリポジトリを連携する</button>
+                <p style="font-size:15px;font-weight:700;color:#333;">No GitHub repository is connected yet</p>
+                <p>Connect your GitHub repository to browse files, view commit history, track pull requests, and auto-close issues.</p>
+                <button class="btn btn-primary" id="gh-add-repo-empty">+ Connect GitHub Repository</button>
               </div>
             </div>
           `
@@ -442,9 +442,9 @@ export async function renderGit(container: HTMLElement, projectKey: string) {
     const delBtn = container.querySelector<HTMLElement>('#gh-del-repo');
     if (delBtn && activeRepo) {
       delBtn.onclick = async () => {
-        if (!confirm(`${activeRepo.owner}/${activeRepo.repo} の連携を解除しますか？`)) return;
+        if (!confirm(`Disconnect ${activeRepo.owner}/${activeRepo.repo}?`)) return;
         await api(`/api/projects/${encodeURIComponent(projectKey)}/git/repos/${activeRepo.id}`, { method: 'DELETE' });
-        toast('連携を解除しました');
+        toast('Disconnected repository');
         selectedRepoId = null;
         await load();
       };

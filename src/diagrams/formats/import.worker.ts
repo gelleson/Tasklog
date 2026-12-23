@@ -25,6 +25,6 @@ async function readFile(file: Blob, format: DiagramFormat) {
     const result = await readDiagramSource(format, source);
     worker.postMessage({ result }, [source.buffer, ...result.assets.map((asset) => asset.bytes.buffer)]);
   } catch (error) {
-    worker.postMessage({ error: error instanceof Error ? error.message : '図を読み込めませんでした' });
+    worker.postMessage({ error: error instanceof Error ? error.message : 'Could not load diagram' });
   }
 }

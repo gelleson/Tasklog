@@ -40,7 +40,7 @@ export const PATCH = defineHandler(async (c) => {
     const times = settleItemTimes(set, current);
     if (times.error !== null) return error(times.error, 400, times.code);
     if (set.assignee_id && set.assignee_id !== current.assignee_id && assigneeRes.results.length === 0) {
-      return error('担当者にはこのプロジェクトのメンバーを指定してください', 400);
+      return error('Assignee must be a Member of this Project', 400);
     }
   }
   const { sql, values } = assignments({ ...set, updated_at: nowSql() });
@@ -63,7 +63,7 @@ export const PATCH = defineHandler(async (c) => {
   if (changes === 0) {
     if (!item) return apiNotFound(c);
     if (datesNeeded.some((date) => !item[date])) return conflict(item);
-    return error('担当者にはこのプロジェクトのメンバーを指定してください', 400);
+    return error('Assignee must be a Member of this Project', 400);
   }
   return json({ item, checklists });
 });

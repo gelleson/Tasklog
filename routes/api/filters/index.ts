@@ -27,9 +27,9 @@ export const POST = defineHandler(async (c) => {
   const { denied, user } = requireAuth(c.get('currentUser'));
   if (denied) return denied;
   const body = await parseBody(request);
-  if (!body.name) return error('フィルタ名を入力してください', 400);
+  if (!body.name) return error('Please enter a filter name', 400);
   const projectId = body.project_id ? Number(body.project_id) : null;
-  if (projectId !== null && !(await projectRole(env.DB, user, projectId))) return error('プロジェクトが見つかりません', 404, 'NOT_FOUND');
+  if (projectId !== null && !(await projectRole(env.DB, user, projectId))) return error('Project not found', 404, 'NOT_FOUND');
   const [{ id }] = await orm(env.DB)
     .insert(savedFilters)
     .values({ user_id: user.id, project_id: projectId, name: String(body.name).trim(), query_json: JSON.stringify(body.query || {}) })

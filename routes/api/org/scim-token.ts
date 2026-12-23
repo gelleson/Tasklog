@@ -16,6 +16,6 @@ export const POST = defineHandler(async (c) => {
     .update(orgSettings)
     .set({ scim_enabled: 1, scim_token_hash: hash, scim_token_prefix: prefix, updated_at: nowSql() })
     .where(eq(orgSettings.id, 1));
-  await recordAuditLog(c.env.DB, { user, action: 'SCIMプロビジョニングトークンを発行', category: 'security', request: c.req.raw });
+  await recordAuditLog(c.env.DB, { user, action: 'Issued SCIM provisioning token', category: 'security', request: c.req.raw });
   return json({ token: rawToken, prefix }, 201);
 });

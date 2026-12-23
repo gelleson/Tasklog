@@ -25,7 +25,7 @@ export const GET = defineHandler(async (c) => {
   if (id === null) return apiNotFound(c);
 
   const document = await findDocument(apiContext(c).env.DB, Number(id), project.id);
-  if (!document) return error('ドキュメントが見つかりません', 404, 'NOT_FOUND');
+  if (!document) return error('Document not found', 404, 'NOT_FOUND');
   return json({ document });
 });
 
@@ -51,7 +51,7 @@ export const PATCH = defineHandler(async (c) => {
 
   const body = await parseBody(request);
   const existing = await findDocument(env.DB, docId, project.id);
-  if (!existing) return error('ドキュメントが見つかりません', 404);
+  if (!existing) return error('Document not found', 404);
   const expectedUpdatedAt =
     typeof body.expected_updated_at === 'string' && body.expected_updated_at.length > 0 ? body.expected_updated_at : null;
   if (expectedUpdatedAt !== null && existing.updated_at !== expectedUpdatedAt) {
@@ -62,7 +62,7 @@ export const PATCH = defineHandler(async (c) => {
   if (parentId !== existing.parent_id) {
     // Where a document sits decides what deleting the one above takes with it.
     if (user.role === 'guest' && existing.created_by !== user.id) {
-      return error('ゲストは他のメンバーが作成したドキュメントを移動できません', 403);
+      return error('Guests cannot move documents created by other Members', 403);
     }
     const problem = parentId === null ? null : await parentProblem(env.DB, project.id, parentId, docId);
     if (problem) return error(problem, 400);
@@ -120,9 +120,9 @@ export const DELETE = defineHandler(async (c) => {
     connectorWriteWhere(user, project.id)
   );
   const existing = await db.select({ id: documents.id, created_by: documents.created_by }).from(documents).where(target).get();
-  if (!existing) return error('ドキュメントが見つかりません', 404);
+  if (!existing) return error('Document not found', 404);
   if (user.role === 'guest' && existing.created_by !== user.id) {
-    return error('ゲストは他のメンバーが作成したドキュメントを削除できません', 403);
+    return error('Guests cannot delete documents created by other Members', 403);
   }
   if (user.connector) {
     // Check in the DELETE itself so a concurrent move cannot turn one deletion into a subtree deletion.
@@ -131,11 +131,11 @@ export const DELETE = defineHandler(async (c) => {
       .delete(documents)
       .where(and(target, notExists(children)))
       .run();
-    if (!meta.changes) return error('ドキュメントが変更されたか、子ドキュメントがあるため削除できません。', 409);
+    if (!meta.changes) return error('Document has been modified or has child documents and cannot be deleted.', 409);
   } else if (user.role !== 'guest') {
     await db.delete(documents).where(target);
   } else if (!(await deleteAsGuest(env.DB, docId, user.id))) {
-    return error('配下に他のメンバーが作成したドキュメントがあるため、ゲストは削除できません', 403);
+    return error('Guests cannot delete a document that has child documents created by other Members', 403);
   }
   await pruneProjectDocumentSearchIndex(env.DB, project.id);
   return json({ ok: true });

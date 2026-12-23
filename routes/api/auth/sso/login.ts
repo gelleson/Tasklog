@@ -10,7 +10,7 @@ export const GET = defineHandler(async (c) => {
   const sso = await loadReadySso(env.DB);
   if (!sso) {
     return error(
-      'SSO が有効になっていないか、設定が足りません。組織設定のシングルサインオンを確認してください。',
+      'SSO is not enabled or its configuration is incomplete. Please check Single Sign-On in Organization settings.',
       503,
       'SSO_NOT_CONFIGURED'
     );

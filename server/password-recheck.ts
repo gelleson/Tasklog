@@ -24,13 +24,13 @@ export async function recheckPassword(
     taken.push({ key: rule.key, resetAt: used.resetAt });
     if (!used.allowed) {
       await refundRateLimits(db, taken);
-      return rateLimitError(used.retryAfterSec, 'パスワードの確認に続けて失敗しました。しばらく待ってから再試行してください。');
+      return rateLimitError(used.retryAfterSec, 'Too many failed password verification attempts. Please wait and try again.');
     }
   }
   if (await verifyPassword(password, storedHash)) {
     await refundRateLimits(db, taken);
     return null;
   }
-  await recordAuditLog(db, { user, action: 'パスワードの再確認に失敗', category: 'security', target: refusal.purpose, request });
+  await recordAuditLog(db, { user, action: 'Password re-verification failed', category: 'security', target: refusal.purpose, request });
   return error(refusal.message, 400, 'INVALID_PASSWORD');
 }

@@ -25,7 +25,7 @@ function askHidden(question: string): Promise<string> {
     function onData(chunk: string) {
       for (const char of chunk) {
         if (char === '\r' || char === '\n') return finish(() => resolve(answer));
-        if (char === '\u0003') return finish(() => reject(new UsageError('中止しました')));
+        if (char === '\u0003') return finish(() => reject(new UsageError('Cancelled')));
         answer = char === '\u007f' || char === '\b' ? answer.slice(0, -1) : answer + char;
       }
     }
@@ -83,7 +83,7 @@ export function printable(text: string): string {
 function run(program: string, args: readonly string[], capture: boolean, env?: Readonly<Record<string, string>>, input?: string): Ran {
   // Windows starts npx through a shell, which would split an argument at its spaces.
   if (process.platform === 'win32')
-    throw new UsageError('このコマンドは macOS と Linux で使えます（Windows では WSL から実行してください）');
+    throw new UsageError('This command is supported on macOS and Linux (on Windows, run it from WSL)');
   const output = capture ? 'pipe' : 'inherit';
   const options = { encoding: 'utf8' as const, env: { ...process.env, ...env } };
   // Node's stdio pipe can be a socket on Linux. Wrangler reopens /dev/stdin by path, so give it a POSIX pipe.
@@ -96,7 +96,7 @@ function run(program: string, args: readonly string[], capture: boolean, env?: R
           input,
           stdio: ['pipe', output, output],
         });
-  if (ran.error) throw new UsageError(`${program} を実行できません: ${ran.error.message}`);
+  if (ran.error) throw new UsageError(`Cannot execute ${program}: ${ran.error.message}`);
   return { status: ran.status ?? 1, stdout: ran.stdout, stderr: ran.stderr };
 }
 

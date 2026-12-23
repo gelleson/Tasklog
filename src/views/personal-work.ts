@@ -17,7 +17,7 @@ type Task = {
 };
 export function projectSelect(label: string, selected = '') {
   return `<label class="work-project">${icon('folder', 15)}
-   <select aria-label="${esc(label)}"><option value="">全プロジェクト</option>
+   <select aria-label="${esc(label)}"><option value="">All Projects</option>
     ${state.projects.map((p) => `<option value="${esc(p.project_key)}" ${selected === p.project_key ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
    </select></label>`;
 }
@@ -29,14 +29,14 @@ export function refreshPersonalWork(detail: { project?: string; reveal?: number 
 function row(task: Task, waiting: boolean) {
   const done = !!task.completed;
   const link = '/view/' + encodeURIComponent(task.issue_key);
-  const text = done ? 'やることに戻す' : '自分の対応を完了する';
-  const pin = task.pinned ? 'ピン留めを外す' : '自分の仕事にピン留め';
+  const text = done ? 'Move back to To Do' : 'Mark my part done';
+  const pin = task.pinned ? 'Unpin' : 'Pin to My Work';
   return `<div class="work-row" data-work-id="${task.id}">
    ${waiting ? icon('clock', 16) : `<button type="button" data-complete title="${text}" aria-label="${esc(task.issue_key)} ${text}">${icon(done ? 'checkSquare' : 'square', 18)}</button>`}
    <a href="${link}" data-nav="${link}">
     <strong>${esc(task.summary)}</strong>
     <span><b style="color:${safeColor(task.icon_color)}">${esc(task.issue_key)}</b> · ${esc(task.project_name)}
-     ${waiting ? ' · ' + esc(task.holder_name || '担当者') + ' の対応待ち' : ''}</span>
+     ${waiting ? ' · Waiting on ' + esc(task.holder_name || 'assignee') : ''}</span>
    </a>
    ${!done && (task.pinned || waiting) ? `<button type="button" data-pin aria-pressed="${!!task.pinned}" aria-label="${esc(task.issue_key)} ${pin}" title="${pin}">${icon('pin', 15)}</button>` : ''}
    ${task.due_date && !done ? `<time class="${isOverdue(task.due_date, task.is_closed) ? 'late' : ''}" datetime="${esc(task.due_date)}">${icon('calendar', 13)} ${esc(formatMonthDayJa(task.due_date))}</time>` : ''}
@@ -50,7 +50,7 @@ export function mountPersonalWork(root: HTMLElement) {
   let version = 0;
   let reveal = Number(new URLSearchParams(window.location.search).get('work')) || 0;
   const current = document.querySelector<HTMLSelectElement>('.global-inbox select')?.value;
-  root.innerHTML = `<div class="work-title"><h2>自分の仕事</h2>${projectSelect('仕事をプロジェクトで絞り込む', current)}</div><div class="work-content" aria-live="polite"></div>`;
+  root.innerHTML = `<div class="work-title"><h2>My Work</h2>${projectSelect('Filter work by project', current)}</div><div class="work-content" aria-live="polite"></div>`;
   const select = root.querySelector('select')!;
   const content = root.querySelector<HTMLElement>('.work-content')!;
   function draw() {
@@ -60,27 +60,27 @@ export function mountPersonalWork(root: HTMLElement) {
     const done = issues.filter((x) => x.completed);
     function group(name: string, items: Task[], symbol: 'pin' | 'clock' | 'check' | 'user') {
       return items.length
-        ? `<div class="work-group"><h3>${icon(symbol, 16)} ${name} <span>${items.length}</span>${symbol === 'pin' ? '<small>自分だけに表示</small>' : ''}</h3>
+        ? `<div class="work-group"><h3>${icon(symbol, 16)} ${name} <span>${items.length}</span>${symbol === 'pin' ? '<small>Only visible to you</small>' : ''}</h3>
        <div class="work-table">${items.map((i) => row(i, symbol === 'clock')).join('')}</div></div>`
         : '';
     }
     const groups =
       active === 'todo'
-        ? group('自分の番', mine, 'user') + group('ピン留め', pins, 'pin')
+        ? group('My Turn', mine, 'user') + group('Pinned', pins, 'pin')
         : active === 'waiting'
-          ? group('相手の対応待ち', waiting, 'clock')
-          : group('対応済み', done, 'check');
+          ? group('Waiting on Others', waiting, 'clock')
+          : group('Done', done, 'check');
     content.innerHTML = `<div class="work-tabs">${[
-      ['todo', 'やること', mine.length + pins.length],
-      ['waiting', '相手待ち', waiting.length],
-      ['done', '対応済み', done.length],
+      ['todo', 'To Do', mine.length + pins.length],
+      ['waiting', 'Waiting', waiting.length],
+      ['done', 'Done', done.length],
     ]
       .map(
         ([key, label, count]) =>
           `<button type="button" data-tab="${key}" aria-pressed="${active === key}">${label} <span>${count}</span></button>`
       )
       .join('')}</div>
-     ${groups || `<p class="work-empty">${active === 'todo' ? '自分の番の課題や、お知らせからピン留めした課題がここに並びます。' : active === 'waiting' ? '相手の対応を待っている課題はありません。' : '対応済みの課題はありません。'}</p>`}`;
+     ${groups || `<p class="work-empty">${active === 'todo' ? 'Issues waiting on your action and issues pinned from Notifications appear here.' : active === 'waiting' ? 'No issues are waiting on someone else.' : 'No completed items yet.'}</p>`}`;
     if (reveal) {
       const target = content.querySelector<HTMLElement>(`[data-work-id="${reveal}"]`);
       target?.classList.add('just-pinned');
@@ -98,7 +98,7 @@ export function mountPersonalWork(root: HTMLElement) {
       draw();
     } catch (err) {
       if (request !== version) return;
-      content.innerHTML = `<p class="work-empty">${esc((err as Error).message)} <button type="button" class="btn" data-retry>再試行</button></p>`;
+      content.innerHTML = `<p class="work-empty">${esc((err as Error).message)} <button type="button" class="btn" data-retry>Retry</button></p>`;
     } finally {
       if (request === version) content.removeAttribute('aria-busy');
     }
@@ -149,11 +149,11 @@ export function mountPersonalWork(root: HTMLElement) {
       toast(
         pin
           ? task.pinned
-            ? 'ピン留めを外しました'
-            : '自分の仕事にピン留めしました'
+            ? 'Unpinned from My Work'
+            : 'Pinned to My Work'
           : task.completed
-            ? '対応済みを取り消しました'
-            : '自分の対応を完了しました'
+            ? 'Moved back to To Do'
+            : 'Marked as done'
       );
       document.querySelector('.global-inbox')?.dispatchEvent(new window.CustomEvent('workchanged', { detail: task.id }));
     } catch (err) {

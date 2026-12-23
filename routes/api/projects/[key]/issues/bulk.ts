@@ -17,7 +17,7 @@ export const POST = defineHandler(async (c) => {
 
   const body = await parseBody(request);
   const ids: number[] = Array.isArray(body.issueIds) ? body.issueIds.map(Number).filter(Boolean) : [];
-  if (ids.length === 0) return error('対象の課題を選択してください', 400);
+  if (ids.length === 0) return error('Please select target issues', 400);
   const selected = JSON.stringify(ids);
   if (body.action === 'delete') {
     // Keep the project boundary on every statement. The file queue, history,
@@ -61,7 +61,7 @@ export const POST = defineHandler(async (c) => {
   for (const key of BULK_FIELDS) {
     if (body[key] !== undefined && body[key] !== '__keep__') changes[key] = body[key];
   }
-  if (Object.keys(changes).length === 0) return error('変更する項目を選択してください', 400);
+  if (Object.keys(changes).length === 0) return error('Please select fields to update', 400);
 
   let updated = 0;
   for (const issue of issues) {

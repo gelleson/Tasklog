@@ -31,7 +31,7 @@ export const POST = defineHandler(async (c) => {
   if (denied) return denied;
 
   const body = await parseBody(request);
-  const title = String(body.title || '').trim() || '無題のドキュメント';
+  const title = String(body.title || '').trim() || 'Untitled Document';
   const parentId = body.parent_id ? Number(body.parent_id) : null;
   const problem = parentId === null ? null : await parentProblem(env.DB, project.id, parentId);
   if (problem) return error(problem, 400);

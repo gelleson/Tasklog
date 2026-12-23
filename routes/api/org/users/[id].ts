@@ -35,7 +35,7 @@ export const PATCH = defineHandler(async (c) => {
   const { denied, user, targetId } = requireAdminAndTarget(c);
   if (denied) return denied;
   const visible = await env.DB.prepare('SELECT id FROM users WHERE id = ? AND import_staging = 0').bind(targetId).first();
-  if (!visible) return error('ユーザーが見つかりません', 404, 'NOT_FOUND');
+  if (!visible) return error('User not found', 404, 'NOT_FOUND');
   const body = await parseBody(request);
   let mail: ReturnType<typeof describeMailResult> | undefined;
   if (body.status === 'active') {
@@ -45,7 +45,7 @@ export const PATCH = defineHandler(async (c) => {
       .bind(nowSql(), targetId)
       .run();
     if (res.meta.changes) {
-      await recordAuditLog(env.DB, { user, action: 'ユーザー登録を承認', category: 'user', target: `user#${targetId}`, request });
+      await recordAuditLog(env.DB, { user, action: 'Approved user registration', category: 'user', target: `user#${targetId}`, request });
       // A row deleted in between still fails on null.
       const approved = ((await orm(env.DB)
         .select({ name: users.name, email: users.email })
@@ -60,7 +60,7 @@ export const PATCH = defineHandler(async (c) => {
         .bind(nowSql(), targetId)
         .run();
       if (resumed.meta.changes) {
-        await recordAuditLog(env.DB, { user, action: 'ユーザーの停止を解除', category: 'user', target: `user#${targetId}`, request });
+        await recordAuditLog(env.DB, { user, action: 'Unsuspended user', category: 'user', target: `user#${targetId}`, request });
       }
     }
   }
@@ -77,7 +77,7 @@ export const PATCH = defineHandler(async (c) => {
       }
       await recordAuditLog(env.DB, {
         user,
-        action: 'ユーザー権限を変更',
+        action: 'Changed user role',
         category: 'user',
         target: `user#${targetId} -> ${body.role}`,
         request,
@@ -89,7 +89,7 @@ export const PATCH = defineHandler(async (c) => {
   )
     .bind(targetId)
     .first<Pick<UserRow, 'id' | 'user_id' | 'email' | 'name' | 'role' | 'avatar_color' | 'created_at'>>();
-  if (!updated) return error('ユーザーが見つかりません', 404, 'NOT_FOUND');
+  if (!updated) return error('User not found', 404, 'NOT_FOUND');
   return json({ user: updated, mail });
 });
 
@@ -97,22 +97,22 @@ export const DELETE = defineHandler(async (c) => {
   const { request, env } = apiContext(c);
   const { denied, user, targetId } = requireAdminAndTarget(c);
   if (denied) return denied;
-  if (targetId === user.id) return error('自分自身は削除できません', 400);
+  if (targetId === user.id) return error('You cannot delete yourself', 400);
   const target = await env.DB.prepare('SELECT email FROM users WHERE id = ? AND import_staging = 0')
     .bind(targetId)
     .first<Pick<UserRow, 'email'>>();
-  if (!target) return error('ユーザーが見つかりません', 404, 'NOT_FOUND');
+  if (!target) return error('User not found', 404, 'NOT_FOUND');
   const owned = await ownsDiagramSpace(env.DB, targetId);
   if (owned && new URL(request.url).searchParams.get('transfer_diagrams_to') !== String(user.id))
-    return error('所有者本人が図のスペースを移管するか、削除時に管理者が引き継いでください', 409, 'DIAGRAM_SPACE_OWNER');
+    return error('The owner must transfer the diagram space first, or an Admin must take it over upon deletion', 409, 'DIAGRAM_SPACE_OWNER');
   const refresh = await snapshotRooms(apiContext(c), { user: targetId });
   if (owned) {
-    if (!(await deleteOwnerWithHandoff(env.DB, targetId, user.id))) return error('削除できませんでした', 409);
+    if (!(await deleteOwnerWithHandoff(env.DB, targetId, user.id))) return error('Could not delete user', 409);
   } else await deleteUserRow(env.DB, targetId);
   refresh?.();
   await recordAuditLog(env.DB, {
     user,
-    action: owned ? '図の所有権を引き継いでユーザーを削除' : 'ユーザーを削除',
+    action: owned ? 'Deleted user and took over diagram ownership' : 'Deleted user',
     category: 'user',
     target: target.email,
     request,

@@ -6,34 +6,34 @@ import { displayWidth } from './output.ts';
 
 /** What each command noun manages, in the order the overview lists them. */
 export const NOUNS: Readonly<Record<string, string>> = {
-  diagram: '図',
-  issue: '課題',
-  project: 'プロジェクト',
+  diagram: 'Diagrams',
+  issue: 'Issues',
+  project: 'Projects',
   wiki: 'Wiki',
-  document: 'ドキュメント',
-  file: '共有ファイル',
-  repo: 'プロジェクトに連携した GitHub リポジトリ',
-  notification: 'お知らせ',
-  member: 'プロジェクトのメンバー',
-  category: 'カテゴリー',
-  milestone: 'マイルストーン',
-  release: 'リリース',
-  status: '状態',
-  'issue-type': '種別',
-  webhook: 'Webhook',
-  user: 'ユーザー',
-  team: 'チーム',
-  space: 'スペース',
+  document: 'Documents',
+  file: 'Shared files',
+  repo: 'Linked GitHub repositories',
+  notification: 'Notifications',
+  member: 'Project members',
+  category: 'Categories',
+  milestone: 'Milestones',
+  release: 'Releases',
+  status: 'Statuses',
+  'issue-type': 'Issue types',
+  webhook: 'Webhooks',
+  user: 'Users',
+  team: 'Teams',
+  space: 'Space',
 };
 
 /** Commands the CLI implements itself, next to the ones derived from the catalogue. */
 export const BUILT_IN: readonly { cli: string; summary: string; usage: string }[] = [
   {
     cli: 'file upload',
-    summary: 'ファイルをアップロードする',
-    usage: 'tasklog file upload [-p <project>] <ファイル>... [--folder <フォルダ>] [--issue <課題キー>]',
+    summary: 'Upload files',
+    usage: 'tasklog file upload [-p <project>] <file>... [--folder <folder>] [--issue <issue-key>]',
   },
-  { cli: 'file download', summary: 'ファイルをダウンロードする', usage: 'tasklog file download <ファイルID> [-o <保存先>]' },
+  { cli: 'file download', summary: 'Download a file', usage: 'tasklog file download <file-id> [-o <path>]' },
 ];
 
 export const flagName = (name: string): string => name.replaceAll('_', '-');
@@ -52,11 +52,11 @@ function columns(rows: readonly (readonly [string, string])[]): string[] {
 }
 
 function placeholder(field: Field): string {
-  if (field.enum) return '<値>';
-  if (field.lookup) return field.type === 'integer' ? '<名前|ID>' : '<名前|ID,...>';
+  if (field.enum) return '<value>';
+  if (field.lookup) return field.type === 'integer' ? '<name|ID>' : '<name|ID,...>';
   if (field.type === 'string[]' || field.type === 'integer[]') return '<a,b,...>';
   if (field.type === 'object' || field.type === 'object[]') return '<JSON>';
-  return field.type === 'string' ? '<文字列>' : '<数値>';
+  return field.type === 'string' ? '<string>' : '<number>';
 }
 
 function usageOf(op: Operation): string {
@@ -65,26 +65,26 @@ function usageOf(op: Operation): string {
   for (const { name, field, in: where } of positionalArguments(op))
     parts.push(where === 'path' || field.required ? `<${name}>` : `[${name}]`);
   if (argumentsOf(op).some((argument) => !positionalArguments(op).includes(argument) && argument.name !== 'project'))
-    parts.push('[オプション]');
+    parts.push('[options]');
   return parts.join(' ');
 }
 
 const COMMON_OPTIONS: readonly (readonly [string, string])[] = [
-  ['    --json', 'JSON で出力する'],
-  ['    --fields <a,b,...>', '出力する項目を選ぶ（* ですべて）。入れ子の項目は a.b と書く'],
-  ['-y, --yes', '削除などの確認を省略する'],
-  ['-h, --help', 'ヘルプを表示する'],
+  ['    --json', 'Output as JSON'],
+  ['    --fields <a,b,...>', 'Select output fields (* for all). Use a.b for nested fields'],
+  ['-y, --yes', 'Skip confirmation prompts for destructive actions'],
+  ['-h, --help', 'Show help'],
 ];
 
 export function commandHelp(op: Operation): string {
   const positional = positionalArguments(op);
   const options = argumentsOf(op).filter((argument) => !positional.includes(argument));
-  const lines = [op.description ? `${op.summary}。${op.description}` : op.summary, '', '使い方:', `  ${usageOf(op)}`];
+  const lines = [op.description ? `${op.summary}. ${op.description}` : op.summary, '', 'Usage:', `  ${usageOf(op)}`];
   if (positional.length > 0) {
     lines.push(
       '',
-      '引数:',
-      ...columns(positional.map(({ name, field }) => [name, field.lookup ? `${field.description}（名前または ID）` : field.description]))
+      'Arguments:',
+      ...columns(positional.map(({ name, field }) => [name, field.lookup ? `${field.description} (name or ID)` : field.description]))
     );
   }
   const rows = options.map(({ name, field }): [string, string] => {
@@ -92,13 +92,13 @@ export function commandHelp(op: Operation): string {
     const flag = field.type === 'boolean' ? `--[no-]${flagName(name)}` : `--${flagName(name)} ${placeholder(field)}`;
     const notes = [
       field.enum ? field.enum.join(' / ') : '',
-      name === 'project' ? '省略時は TASKLOG_PROJECT' : field.required ? '必須' : '',
+      name === 'project' ? 'defaults to TASKLOG_PROJECT' : field.required ? 'required' : '',
     ].filter(Boolean);
-    return [`${short}${flag}`, `${field.description}${notes.map((note) => `（${note}）`).join('')}`];
+    return [`${short}${flag}`, `${field.description}${notes.map((note) => ` (${note})`).join('')}`];
   });
-  lines.push('', 'オプション:', ...columns([...rows, ...COMMON_OPTIONS]));
+  lines.push('', 'Options:', ...columns([...rows, ...COMMON_OPTIONS]));
   if (options.some(({ field }) => field.type === 'string' && !field.lookup))
-    lines.push('', '文字列の値に - を指定すると、標準入力から読み込みます。');
+    lines.push('', 'Pass - for a string value to read it from stdin.');
   lines.push('', `API: ${op.method} ${op.path}`);
   return lines.join('\n');
 }
@@ -113,15 +113,15 @@ export function commandsOf(noun: string): { cli: string; summary: string }[] {
 
 export function nounHelp(noun: string): string {
   return [
-    `${NOUNS[noun] ?? noun}を操作します。`,
+    `Manage ${NOUNS[noun] ?? noun}.`,
     '',
-    '使い方:',
-    `  tasklog ${noun} <サブコマンド> [引数] [オプション]`,
+    'Usage:',
+    `  tasklog ${noun} <subcommand> [arguments] [options]`,
     '',
-    'サブコマンド:',
+    'Subcommands:',
     ...columns(commandsOf(noun).map(({ cli, summary }) => [cli.slice(noun.length + 1), summary])),
     '',
-    `各サブコマンドの引数とオプションは tasklog ${noun} <サブコマンド> --help で確認できます。`,
+    `Run tasklog ${noun} <subcommand> --help for arguments and options.`,
   ].join('\n');
 }
 
@@ -129,48 +129,48 @@ export function mainHelp(): string {
   const single = OPERATIONS.filter((op) => op.cli && !op.cli.includes(' ')).map((op): [string, string] => [op.cli!, op.summary]);
   const nouns = Object.entries(NOUNS).map(([noun, label]): [string, string] => [
     noun,
-    `${label}（${commandsOf(noun)
+    `${label} (${commandsOf(noun)
       .map(({ cli }) => cli.slice(noun.length + 1))
-      .join(' / ')}）`,
+      .join(' / ')})`,
   ]);
   return [
-    'Tasklog をコマンドラインから操作します。',
+    'Interact with Tasklog from the command line.',
     '',
-    '使い方:',
-    '  tasklog <コマンド> [サブコマンド] [引数] [オプション]',
+    'Usage:',
+    '  tasklog <command> [subcommand] [arguments] [options]',
     '',
-    'コマンド:',
+    'Commands:',
     ...columns([...nouns, ...single]),
     '',
-    'そのほかのコマンド:',
+    'Other commands:',
     ...columns([
-      ['auth', '接続先と API キーを設定する（login / status / logout）'],
-      ['api', '任意の API を呼び出す'],
-      ['mcp', 'AI エージェント向けの MCP サーバーを標準入出力で起動する'],
-      ['update', '既存の Tasklog にワンクリック更新を設定する'],
-      ['deploy', '同梱した Tasklog を自分の Cloudflare アカウントにデプロイ・更新する'],
-      ['import', '外部サービスのデータを変換して取り込む（backlog、jooto）'],
+      ['auth', 'Configure server URL and API key (login / status / logout)'],
+      ['api', 'Call an arbitrary API endpoint'],
+      ['mcp', 'Start an MCP server for AI agents over stdio'],
+      ['update', 'Configure one-click updates on an existing Tasklog'],
+      ['deploy', 'Deploy or update the bundled Tasklog on your Cloudflare account'],
+      ['import', 'Convert and import data from external services (backlog, jooto)'],
     ]),
     '',
-    '共通のオプション:',
+    'Common options:',
     ...columns([
-      ['-p, --project <キー>', 'プロジェクトを指定する（省略時は TASKLOG_PROJECT）'],
+      ['-p, --project <key>', 'Project key (defaults to TASKLOG_PROJECT)'],
       ...COMMON_OPTIONS,
-      ['    --version', 'バージョンを表示する'],
+      ['    --version', 'Show version'],
     ]),
     '',
-    '環境変数:',
+    'Environment variables:',
     ...columns([
-      ['TASKLOG_URL', 'Tasklog の URL（例: https://tasklog.example.com）'],
-      ['TASKLOG_API_KEY', 'API キー（画面右上のメニュー「個人設定・APIキー」で確認できる）'],
-      ['TASKLOG_PROJECT', '-p を省略したときに使うプロジェクトキー'],
+      ['TASKLOG_URL', 'Tasklog URL (e.g. https://tasklog.example.com)'],
+      ['TASKLOG_API_KEY', 'API key (found under "Personal Settings / API Keys" in the top-right menu)'],
+      ['TASKLOG_PROJECT', 'Default project key used when -p is omitted'],
     ]),
     '',
-    '例:',
+    'Examples:',
     '  tasklog auth login --url https://tasklog.example.com',
-    '  tasklog issue list -p TASK --status 未対応,処理中 --assignee me',
-    '  tasklog issue create -p TASK --summary "ログインできない" --priority 高 --assignee me',
-    '  tasklog issue comment TASK-12 --body "対応しました" --status 完了',
+    '  tasklog issue list -p TASK --status Open,InProgress --assignee me',
+    '  tasklog issue create -p TASK --summary "Login fails" --priority High --assignee me',
+    '  tasklog issue comment TASK-12 --body "Fixed" --status Done',
     '  tasklog issue view TASK-12 --json',
   ].join('\n');
 }

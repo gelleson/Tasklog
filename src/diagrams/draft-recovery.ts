@@ -27,7 +27,7 @@ export function showOtherDrafts(
   list.className = 'diagram-menu';
   const summary = document.createElement('summary');
   summary.className = 'btn';
-  summary.textContent = '端末の下書き';
+  summary.textContent = 'Local drafts';
   const panel = document.createElement('div');
   panel.className = 'diagram-menu-panel diagram-drafts';
   list.append(summary, panel);
@@ -35,9 +35,9 @@ export function showOtherDrafts(
     const same = row.base === base && row.epoch === epoch;
     const item = document.createElement('div');
     const title = document.createElement('strong');
-    title.textContent = row.title || '無題の図';
+    title.textContent = row.title || 'Untitled diagram';
     const description = document.createElement('small');
-    description.textContent = new Date(row.changed).toLocaleString('ja-JP') + (same ? '' : ' ・ 別の版から編集');
+    description.textContent = new Date(row.changed).toLocaleString('en-US') + (same ? '' : ' - Edited from another revision');
     const actions = document.createElement('div');
     actions.className = 'diagrams-bar';
     const button = (label: string, action: () => void) => {
@@ -49,28 +49,28 @@ export function showOtherDrafts(
       actions.append(b);
     };
     if (same)
-      button('編集を再開', () => {
+      button('Resume editing', () => {
         try {
           restore(checkedDraft(row));
         } catch (err) {
           console.warn('Invalid local diagram draft', err instanceof Error ? err.name : 'Error');
-          description.textContent = '下書きを読み込めません。JSONを取得してください。';
+          description.textContent = 'Could not load draft. Please download the JSON.';
         }
       });
-    button('JSONを取得', () => download(row));
-    button('破棄', () => {
-      if (!window.confirm('この端末の下書きだけを破棄しますか？')) return;
+    button('Download JSON', () => download(row));
+    button('Discard', () => {
+      if (!window.confirm('Discard only the local draft on this device?')) return;
       void removeDraftVersion(row)
         .then((removed) => {
           if (!removed) {
-            description.textContent = '別の画面で下書きが更新されました。開き直してください。';
+            description.textContent = 'The draft was updated in another window. Please reopen it.';
             return;
           }
           item.remove();
           if (!panel.childElementCount) list.remove();
         })
         .catch(() => {
-          description.textContent = '下書きを削除できませんでした。';
+          description.textContent = 'Failed to delete draft.';
         });
     });
     item.append(title, description, actions);

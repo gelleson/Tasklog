@@ -20,11 +20,11 @@ export function withListedItems(issue: ApiData, checklists?: ApiData[]): ApiData
 export function checklistBadgeHtml(issue: ApiData, style = ''): string {
   const total = Number(issue.checklist_total || 0);
   if (total === 0) return '';
-  return `<span class="subtask-badge"${style ? ` style="${style}"` : ''} title="チェックリスト（完了 / 全体）">${ICONS.itemDone} ${Number(issue.checklist_done || 0)}/${total}</span>`;
+  return `<span class="subtask-badge"${style ? ` style="${style}"` : ''} title="Checklist (done / total)">${ICONS.itemDone} ${Number(issue.checklist_done || 0)}/${total}</span>`;
 }
 
 export const expandSubjectLabel = (hasChildren: boolean, hasItems: boolean): string =>
-  hasItems ? (hasChildren ? '子課題とチェックリスト' : 'チェックリスト') : '子課題';
+  hasItems ? (hasChildren ? 'Subtasks and Checklist' : 'Checklist') : 'Subtasks';
 
 export function checklistItemRowsHtml(
   checklists: ApiData[] | undefined,

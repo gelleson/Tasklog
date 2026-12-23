@@ -85,9 +85,9 @@ function requestLimit(maxBytes: number, message: string) {
   return { maxBytes, reject, limiter: bodyLimit({ maxSize: maxBytes, onError: reject }) };
 }
 
-const defaultBodyLimit = requestLimit(2 * 1024 * 1024, 'リクエストサイズが大きすぎます（上限 2MB）');
-const largeBodyLimit = requestLimit(50 * 1024 * 1024, 'アップロードサイズが大きすぎます（上限 50MB）');
-const diagramBodyLimit = requestLimit(MAX_BUNDLE_REQUEST_BYTES, '図の一括保存サイズが大きすぎます（ファイル合計の上限 4MB）');
+const defaultBodyLimit = requestLimit(2 * 1024 * 1024, 'Request body is too large (limit 2MB)');
+const largeBodyLimit = requestLimit(50 * 1024 * 1024, 'Upload size is too large (limit 50MB)');
+const diagramBodyLimit = requestLimit(MAX_BUNDLE_REQUEST_BYTES, 'Diagram bundle size is too large (total file limit 4MB)');
 
 function isCsrfExemptPath(pathname: string): boolean {
   return (
@@ -155,10 +155,10 @@ async function enforceCsrf(c: Context, next: () => Promise<unknown>): Promise<Re
 
   // Direct non-browser clients (CLI, tests) omit both Origin and Sec-Fetch-Site; browsers always attach at least one on mutations.
   if (origin !== null && !isTrustedOrigin(origin, request.url)) {
-    return error('クロスサイトからの不正なリクエストは拒否されました', 403, 'CSRF_REJECTED');
+    return error('Cross-site request rejected', 403, 'CSRF_REJECTED');
   }
   if (secFetchSite !== null && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
-    return error('クロスサイトからの不正なリクエストは拒否されました', 403, 'CSRF_REJECTED');
+    return error('Cross-site request rejected', 403, 'CSRF_REJECTED');
   }
 
   if (origin !== null || secFetchSite !== null) {
@@ -166,7 +166,7 @@ async function enforceCsrf(c: Context, next: () => Promise<unknown>): Promise<Re
       await honoCsrf(c, async () => {});
     } catch (err) {
       if (err instanceof HTTPException && err.status === 403) {
-        return error('クロスサイトからの不正なリクエストは拒否されました', 403, 'CSRF_REJECTED');
+        return error('Cross-site request rejected', 403, 'CSRF_REJECTED');
       }
       throw err;
     }

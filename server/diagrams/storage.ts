@@ -13,7 +13,7 @@ const kinds = { source: 's', preview: 'p', manifest: 'm', asset: 'a' } as const;
 export type BlobPurpose = keyof typeof kinds;
 export function blobPurpose(input: unknown): BlobPurpose {
   if (input === 'source' || input === 'preview' || input === 'manifest' || input === 'asset') return input;
-  return invalid('ファイルの用途が正しくありません');
+  return invalid('Invalid file purpose');
 }
 
 const dimension = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MAX_DIMENSION));
@@ -58,7 +58,7 @@ export type ManifestPage = DiagramManifest['pages'][number];
 
 export function parseManifest(input: unknown, allowPending = false): DiagramManifest {
   const parsed = v.safeParse(manifestSchema, input, { abortEarly: true });
-  if (!parsed.success) return invalid('図の表示データが正しくありません');
+  if (!parsed.success) return invalid('Invalid diagram display data');
   const pages = new Set<string>();
   for (const page of parsed.output.pages) {
     if (
@@ -68,7 +68,7 @@ export function parseManifest(input: unknown, allowPending = false): DiagramMani
     )
       return invalid();
     pages.add(page.pageId);
-    if (new Set(page.elements.map((e) => e.id)).size !== page.elements.length) return invalid('表示データの図形IDが重複しています');
+    if (new Set(page.elements.map((e) => e.id)).size !== page.elements.length) return invalid('Duplicate shape IDs in display data');
   }
   return parsed.output;
 }
@@ -80,16 +80,16 @@ export async function sha256(input: Uint8Array | string): Promise<string> {
 }
 
 export function blobId(purpose: BlobPurpose, hash: string) {
-  if (!/^[0-9a-f]{64}$/.test(hash)) return invalid('ファイルのハッシュが正しくありません');
+  if (!/^[0-9a-f]{64}$/.test(hash)) return invalid('Invalid file hash');
   return `b_${kinds[purpose]}_${hash}`;
 }
 export function verifiedBlobId(input: unknown, purpose: BlobPurpose): string {
-  if (typeof input !== 'string' || input !== blobId(purpose, input.slice(4))) return invalid('ファイルIDが正しくありません');
+  if (typeof input !== 'string' || input !== blobId(purpose, input.slice(4))) return invalid('Invalid file ID');
   return input;
 }
 export function objectKey(id: string, blob: string) {
   const parts = /^b_([spam])_([0-9a-f]{64})$/.exec(blob);
-  if (!parts || !/^d_[A-Za-z0-9_-]{1,126}$/.test(id)) return invalid('ファイルIDが正しくありません');
+  if (!parts || !/^d_[A-Za-z0-9_-]{1,126}$/.test(id)) return invalid('Invalid file ID');
   const [, kind, sha] = parts;
   const path =
     kind === 's' ? `sources/${sha}` : kind === 'p' ? `previews/${sha}.png` : kind === 'm' ? `manifests/${sha}.json` : `assets/${sha}`;
@@ -125,7 +125,7 @@ export async function limitedBytes(request: Request, limit: number) {
     }
     chunks.push(value);
   }
-  if (!size || (length !== null && Number(length) !== size)) return invalid('ファイルサイズが一致しません');
+  if (!size || (length !== null && Number(length) !== size)) return invalid('File size does not match');
   const data = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) {
@@ -139,7 +139,7 @@ function decode(input: Uint8Array) {
   try {
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(input);
   } catch (err) {
-    if (err instanceof TypeError) return invalid('UTF-8のファイルを選択してください');
+    if (err instanceof TypeError) return invalid('Select a valid UTF-8 file');
     throw err;
   }
 }
@@ -147,7 +147,7 @@ function jsonValue(input: Uint8Array): unknown {
   try {
     return JSON.parse(decode(input));
   } catch (err) {
-    if (err instanceof SyntaxError) return invalid('JSONが正しくありません');
+    if (err instanceof SyntaxError) return invalid('Invalid JSON');
     throw err;
   }
 }
@@ -155,7 +155,7 @@ export function sceneValue(input: unknown): Scene {
   try {
     return parseScene(input);
   } catch (err) {
-    if (err instanceof Error) return invalid('対応するバージョンの図を選択してください');
+    if (err instanceof Error) return invalid('Select a supported diagram version');
     throw err;
   }
 }
@@ -170,7 +170,7 @@ export async function sourceScene(bytes: Uint8Array, format: Diagram['format']):
       }
     } catch (err) {
       if (!(err instanceof Error)) throw err;
-      return invalid('draw.io の原本を確認してください');
+      return invalid('Check the draw.io source file');
     }
   } else {
     const text = decode(bytes).trim();
@@ -183,15 +183,15 @@ const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 const readTag = (bytes: Uint8Array, start: number) => String.fromCharCode(...bytes.subarray(start, start + 4));
 function checkImageSize(width: number, height: number) {
   if (width <= 0 || height <= 0 || width > MAX_DIMENSION || height > MAX_DIMENSION || width * height > MAX_PIXELS)
-    return invalid('画像の寸法が上限を超えています');
+    return invalid('Image dimensions exceed the limit');
   return { width, height };
 }
 /** Read the actual PNG header and chunk boundaries, not the filename or content type. */
 export function pngSize(bytes: Uint8Array) {
-  if (bytes.length < 57 || !pngSignature.every((b, i) => bytes[i] === b)) return invalid('PNG画像が必要です');
+  if (bytes.length < 57 || !pngSignature.every((b, i) => bytes[i] === b)) return invalid('A PNG image is required');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (view.getUint32(8) !== 13 || readTag(bytes, 12) !== 'IHDR' || bytes[26] !== 0 || bytes[27] !== 0 || bytes[28] > 1)
-    return invalid('PNGのヘッダーが正しくありません');
+    return invalid('Invalid PNG header');
   const dims = checkImageSize(view.getUint32(16), view.getUint32(20));
   let data = false;
   for (let i = 33; i + 12 <= bytes.length;) {
@@ -202,7 +202,7 @@ export function pngSize(bytes: Uint8Array) {
     if (tag === 'IDAT' && size > 0) data = true;
     if (tag === 'IEND' && data && size === 0 && i === bytes.length) return dims;
   }
-  return invalid('PNGのデータが正しくありません');
+  return invalid('Invalid PNG data');
 }
 export function imageType(bytes: Uint8Array): string {
   if (bytes[0] === 137) {
@@ -232,7 +232,7 @@ export function imageType(bytes: Uint8Array): string {
       i += 2 + size;
     }
   }
-  return invalid('素材は PNG・JPEG・WebP に対応しています');
+  return invalid('Assets must be PNG, JPEG, or WebP');
 }
 
 export async function validateBlob(bytes: Uint8Array, purpose: BlobPurpose, format: Diagram['format']) {
@@ -253,7 +253,7 @@ export async function storeBlob(storage: R2Bucket, id: string, blob: string, byt
     if (written.size !== bytes.length) return missingObject();
   } catch (err) {
     if (err instanceof DiagramError) throw err;
-    throw new DiagramError('ファイルを保存できません。下書きを残したまま再試行してください', 503, 'DIAGRAM_STORAGE_UNAVAILABLE');
+    throw new DiagramError('Could not save the file. Keep your draft and try again.', 503, 'DIAGRAM_STORAGE_UNAVAILABLE');
   }
 }
 
@@ -304,7 +304,7 @@ export async function validateGrants(db: D1Database, id: string, actor: number, 
     )
     .bind(JSON.stringify(blobs), id, actor, room ? 1 : 0, id)
     .first();
-  if (missing) return invalid('この図に保存していないファイルが含まれています');
+  if (missing) return invalid('Contains a file not saved to this diagram');
 }
 export async function validateSceneAssets(db: D1Database, diagramId: string, actor: number, scene: Scene) {
   await validateGrants(db, diagramId, actor, sceneAssets(scene), true);

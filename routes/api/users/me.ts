@@ -20,14 +20,14 @@ async function newPasswordHash(
   body: RequestBody
 ): Promise<{ hash: string } | { denied: Response }> {
   const current = String(body.current_password ?? '');
-  if (!current) return { denied: error('現在のパスワードを入力してください', 400, 'CURRENT_PASSWORD_REQUIRED') };
+  if (!current) return { denied: error('Please enter your current password', 400, 'CURRENT_PASSWORD_REQUIRED') };
   const password = String(body.password);
   const weak = await passwordPolicyError(db, password);
   if (weak) return { denied: weak };
   const row = await orm(db).select({ password_hash: users.password_hash }).from(users).where(eq(users.id, user.id)).get();
   const wrong = await recheckPassword(db, request, user, current, row?.password_hash, {
-    purpose: 'パスワード変更',
-    message: '現在のパスワードが正しくありません',
+    purpose: 'Change password',
+    message: 'Current password is incorrect',
   });
   if (wrong) return { denied: wrong };
   return { hash: await hashPassword(password) };
@@ -62,7 +62,7 @@ export const PATCH = defineHandler(async (c) => {
   if (body.name) updates.name = String(body.name).trim();
   if (body.avatar_color !== undefined) {
     const color = String(body.avatar_color).trim();
-    if (!isValidHexColor(color)) return error('アイコン色は #RRGGBB 形式で指定してください', 400);
+    if (!isValidHexColor(color)) return error('Icon color must be in #RRGGBB format', 400);
     updates.avatar_color = color;
   }
   if (passwordChange) updates.password_hash = passwordChange.hash;
@@ -77,10 +77,10 @@ export const PATCH = defineHandler(async (c) => {
     await orm(env.DB)
       .delete(sessions)
       .where(and(eq(sessions.user_id, user.id), ne(sessions.id, session?.id ?? 0)));
-    await recordAuditLog(env.DB, { user, action: 'パスワードを変更', category: 'security', target: user.email, request });
+    await recordAuditLog(env.DB, { user, action: 'Changed password', category: 'security', target: user.email, request });
   }
   if (profileChanges.length > 0) {
-    await recordAuditLog(env.DB, { user, action: 'プロフィールを更新', category: 'user', target: profileChanges.join(', '), request });
+    await recordAuditLog(env.DB, { user, action: 'Updated profile', category: 'user', target: profileChanges.join(', '), request });
   }
   const { id, user_id, email, name, role, avatar_color, avatar_url, email_notifications, created_at } = users;
   const updated = await orm(env.DB)

@@ -11,24 +11,24 @@ export function drawioPreviewPanel(host: HTMLElement, imported: DiagramImport, s
   host.classList.add('drawio-review');
   host.innerHTML = `<div class="drawio-preview">
     <div class="drawio-toolbar">
-      <h2>変換後のプレビュー</h2>
+      <h2>Converted preview</h2>
       <span data-page-name></span>
-      <select class="form-control" aria-label="プレビューするページ" data-page></select>
-      <button class="btn" type="button" data-zoom aria-pressed="false">${icon('search', 14)}<span>拡大</span></button>
+      <select class="form-control" aria-label="Page to preview" data-page></select>
+      <button class="btn" type="button" data-zoom aria-pressed="false">${icon('search', 14)}<span>Zoom in</span></button>
     </div>
     <div class="diagrams-compare">
-      <figure hidden><figcaption>原本のPNG</figcaption><div data-original></div></figure>
-      <figure><figcaption hidden>変換後の標準図</figcaption><div data-converted></div></figure>
+      <figure hidden><figcaption>Original PNG</figcaption><div data-original></div></figure>
+      <figure><figcaption hidden>Converted standard diagram</figcaption><div data-converted></div></figure>
     </div>
     <div class="drawio-attachment">
       <div>
-        <strong>原本のプレビュー画像</strong> <span>任意</span>
-        <p>draw.ioから書き出したPNGを追加すると、変換後の図と見比べられます。</p>
+        <strong>Original preview image</strong> <span>Optional</span>
+        <p>Add a PNG exported from draw.io to compare it with the converted diagram.</p>
       </div>
       <div class="diagrams-bar">
-        <button class="btn" type="button" data-pick>${icon('image')}<span>PNGを追加</span></button>
+        <button class="btn" type="button" data-pick>${icon('image')}<span>Add PNG</span></button>
         <input type="file" hidden accept=".png,image/png" data-png-file>
-        <button class="btn" type="button" data-remove>PNGを外す</button>
+        <button class="btn" type="button" data-remove>Remove PNG</button>
       </div>
       <p role="status"></p>
       <p role="alert"></p>
@@ -42,7 +42,7 @@ export function drawioPreviewPanel(host: HTMLElement, imported: DiagramImport, s
   zoom.onclick = () => {
     const expanded = compare.classList.toggle('is-zoomed');
     zoom.setAttribute('aria-pressed', String(expanded));
-    zoom.querySelector('span')!.textContent = expanded ? '全体表示' : '拡大';
+    zoom.querySelector('span')!.textContent = expanded ? 'Fit view' : 'Zoom in';
   };
   const file = host.querySelector<HTMLInputElement>('[data-png-file]')!;
   const pick = host.querySelector<HTMLButtonElement>('[data-pick]')!;
@@ -84,19 +84,19 @@ export function drawioPreviewPanel(host: HTMLElement, imported: DiagramImport, s
   function attachments() {
     const current = files.get(select.selectedIndex);
     remove.hidden = !current;
-    pick.querySelector('span')!.textContent = current ? 'PNGを選び直す' : 'PNGを追加';
+    pick.querySelector('span')!.textContent = current ? 'Replace PNG' : 'Add PNG';
     clear(original);
     original.parentElement!.hidden = caption.hidden = !current?.image;
-    if (current?.image) image(original, current.image.blob, '原本のプレビュー ' + pages[select.selectedIndex].name);
+    if (current?.image) image(original, current.image.blob, 'Original preview ' + pages[select.selectedIndex].name);
     const invalid = [...files].find(([, item]) => item.error);
     const checking = [...files.values()].some((item) => !item.image && !item.error);
     const partial = files.size > 0 && files.size !== pages.length;
     const info = current ? [current.name] : [];
-    if (pages.length > 1) info.push(`PNG ${files.size} / ${pages.length}ページ`);
-    if (checking) info.push('画像を確認中…');
-    else if (partial && !invalid) info.push('残りのページにもPNGを追加するか、追加したPNGを外してください。');
-    status.textContent = info.join(' ・ ');
-    alert.textContent = invalid ? (pages.length > 1 ? `${invalid[0] + 1}ページ目：` : '') + invalid[1].error : '';
+    if (pages.length > 1) info.push(`PNG ${files.size} / ${pages.length} pages`);
+    if (checking) info.push('Checking image...');
+    else if (partial && !invalid) info.push('Add PNGs for the remaining pages, or remove the added PNGs.');
+    status.textContent = info.join(' - ');
+    alert.textContent = invalid ? (pages.length > 1 ? `Page ${invalid[0] + 1}: ` : '') + invalid[1].error : '';
     ready(!checking && !partial && !invalid);
   }
   function show() {
@@ -104,17 +104,17 @@ export function drawioPreviewPanel(host: HTMLElement, imported: DiagramImport, s
     const current = generation;
     const page = pages[select.selectedIndex];
     attachments();
-    converted.textContent = 'プレビューを作成中…';
+    converted.textContent = 'Creating preview...';
     void renderPreview(new PageIndex(page), async (id) => {
       const asset = assets.get(id);
-      if (!asset) throw new Error('画像がありません。');
+      if (!asset) throw new Error('Image not found.');
       return new Blob([asset.bytes], { type: asset.mime });
     })
       .then(({ blob }) => {
-        if (generation === current) image(converted, blob, '変換後の標準図 ' + page.name);
+        if (generation === current) image(converted, blob, 'Converted standard diagram ' + page.name);
       })
       .catch(() => {
-        if (generation === current) converted.textContent = 'プレビューを表示できません。原本はそのまま保存できます。';
+        if (generation === current) converted.textContent = 'Could not display preview. The original file can still be saved as is.';
       });
   }
   file.onchange = async () => {
@@ -129,7 +129,7 @@ export function drawioPreviewPanel(host: HTMLElement, imported: DiagramImport, s
       item.image = await drawioPreview(png);
     } catch (error) {
       item.error =
-        error instanceof Error && !(error instanceof DOMException) ? error.message : '画像を読み込めません。別のPNGを選択してください。';
+        error instanceof Error && !(error instanceof DOMException) ? error.message : 'Could not load image. Please select another PNG.';
     }
     if (!signal.aborted && files.get(index) === item) attachments();
   };
@@ -144,7 +144,7 @@ export function drawioPreviewPanel(host: HTMLElement, imported: DiagramImport, s
     if (!files.size) return [];
     return pages.map((_, index) => {
       const image = files.get(index)?.image;
-      if (!image) throw new Error(`${index + 1}ページ目のPNGを確認してください。`);
+      if (!image) throw new Error(`Please check the PNG for page ${index + 1}.`);
       return image;
     });
   }

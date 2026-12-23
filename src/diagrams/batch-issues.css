@@ -76,7 +76,7 @@
   color: #ac2727;
 }
 
-.diagram-batch [data-label='必須項目'] {
+.diagram-batch [data-label='Required'] {
   min-width: 15rem;
 }
 

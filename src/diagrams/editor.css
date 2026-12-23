@@ -131,7 +131,7 @@
     gap: 6px;
   }
   .tld-head > .tld-btn:last-child::after {
-    content: 'プロパティ';
+    content: 'Properties';
   }
   .tld-palette {
     place-self: center;

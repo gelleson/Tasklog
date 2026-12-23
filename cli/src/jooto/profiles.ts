@@ -202,12 +202,12 @@ export function readSchema(db: DatabaseSync): Schema {
     .prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name")
     .all();
   for (const { name } of tables) {
-    if (typeof name !== 'string') throw new Error('テーブル名を取得できません');
+    if (typeof name !== 'string') throw new Error('Could not read table name');
     const columns = db.prepare(`PRAGMA table_info(${quoteName(name)})`).all();
     schema.set(
       name,
       columns.map((column) => {
-        if (typeof column.name !== 'string' || typeof column.type !== 'string') throw new Error(`カラム情報を取得できません: ${name}`);
+        if (typeof column.name !== 'string' || typeof column.type !== 'string') throw new Error(`Could not read column info for table: ${name}`);
         return { name: column.name, type: column.type };
       })
     );
@@ -217,17 +217,17 @@ export function readSchema(db: DatabaseSync): Schema {
 
 /** Why no profile fits the database, with the tables and columns it has, for the report a person sends back. */
 export function mismatchMessage(schema: Schema, input: string): string {
-  const lines = ['export.sqlite の形が、この CLI の知っているどの形とも合いません。何も取り込んでいません。'];
+  const lines = ['The shape of export.sqlite does not match any profile supported by this CLI. Nothing was imported.'];
   const profile = profileFor(schema);
   const missing = missingFor(profile, schema);
-  lines.push(`プロファイル ${profile.id} に足りないもの:`);
-  if (missing.tables.length > 0) lines.push(`  テーブル: ${missing.tables.join(', ')}`);
-  for (const [table, columns] of Object.entries(missing.columns)) lines.push(`  ${table} の列: ${columns.join(', ')}`);
-  lines.push('export.sqlite にあるテーブルと列:');
+  lines.push(`Missing for profile ${profile.id}:`);
+  if (missing.tables.length > 0) lines.push(`  Tables: ${missing.tables.join(', ')}`);
+  for (const [table, columns] of Object.entries(missing.columns)) lines.push(`  Columns of ${table}: ${columns.join(', ')}`);
+  lines.push('Tables and columns present in export.sqlite:');
   for (const [table, columns] of schema) lines.push(`  ${table}: ${columns.map((column) => column.name).join(', ')}`);
   lines.push(
-    `tasklog import jooto --inspect -- '${input.replaceAll("'", "'\"'\"'")}' の出力を添えて、Tasklog の開発元に知らせてください。`,
-    'その出力は、データベースの値を含みません。入力のファイル名、最上位のファイル名とフォルダ名、README の本文はそのまま出るので、共有する前に氏名やメールアドレスが無いか確かめてください。'
+    `Please share the output of tasklog import jooto --inspect -- '${input.replaceAll("'", "'\"'\"'")}' with the Tasklog maintainers.`,
+    'That output does not include database values. However, the input filename, top-level filenames/folder names, and README text are shown verbatim, so check them for personal names or email addresses before sharing.'
   );
   return lines.join('\n');
 }

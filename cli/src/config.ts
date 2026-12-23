@@ -32,7 +32,7 @@ export function loadConfig(env: Env): Config {
     throw err;
   }
   const result = v.safeParse(Config, text);
-  if (!result.success) throw new UsageError(`設定ファイルの形式が正しくありません: ${file}`);
+  if (!result.success) throw new UsageError(`Invalid configuration file format: ${file}`);
   return result.output;
 }
 
@@ -63,7 +63,7 @@ export function requireConnection(env: Env): Connection {
   const { url, apiKey } = resolveSettings(env);
   if (!url || !apiKey) {
     throw new UsageError(
-      '接続先が設定されていません。tasklog auth login を実行するか、環境変数 TASKLOG_URL と TASKLOG_API_KEY を設定してください'
+      'No server configured. Run tasklog auth login or set TASKLOG_URL and TASKLOG_API_KEY'
     );
   }
   return { url, apiKey };

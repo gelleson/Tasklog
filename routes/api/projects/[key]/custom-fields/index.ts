@@ -10,12 +10,12 @@ const FIELD_TYPES = ['text', 'textarea', 'number', 'date', 'select'];
 export const POST = defineHandler(async (c) =>
   withProjectBody(c, await requireProjectAdmin(c, 'NOT_FOUND'), async ({ env, project, body }) => {
     const name = String(body.name || '').trim();
-    if (!name) return error('カスタム属性名を入力してください', 400);
-    if (body.field_type !== undefined && !FIELD_TYPES.includes(body.field_type)) return error('カスタム属性の種類が不正です', 400);
+    if (!name) return error('Please enter a Custom Field name', 400);
+    if (body.field_type !== undefined && !FIELD_TYPES.includes(body.field_type)) return error('Invalid Custom Field type', 400);
     const fieldType = body.field_type ?? 'text';
     const rawOptions: unknown[] = Array.isArray(body.options) ? body.options : String(body.options ?? '').split(/\r?\n/);
     const options = fieldType === 'select' ? [...new Set(rawOptions.map((o) => String(o).trim()).filter(Boolean))] : [];
-    if (fieldType === 'select' && options.length === 0) return error('選択リストには選択肢を1つ以上入力してください', 400);
+    if (fieldType === 'select' && options.length === 0) return error('Select fields must have at least one option', 400);
     const required = [true, 'on', '1', 1].includes(body.required) ? 1 : 0;
     const [{ id }] = await orm(env.DB)
       .insert(customFields)

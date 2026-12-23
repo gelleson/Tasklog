@@ -5,7 +5,7 @@ import { IssueValidationError, checkIssueInput, createIssue, mergeCustomFields }
 import type { CheckedIssueInput } from '#server/issues.ts';
 import { requireProject } from '#server/projects.ts';
 
-// Batch create multiple issues ("一括登録")
+// Batch create multiple issues
 export const POST = defineHandler(async (c) => {
   const { request, env, ctx } = apiContext(c);
   const { denied, user, project } = await requireProject(c);
@@ -17,17 +17,17 @@ export const POST = defineHandler(async (c) => {
     .filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object' && !Array.isArray(item))
     .map((item) => ({ ...item, summary: typeof item.summary === 'string' ? item.summary.trim() : '' }))
     .filter((item) => item.summary !== '');
-  if (rows.length === 0) return error('登録する課題を入力してください', 400);
+  if (rows.length === 0) return error('Please provide issues to create', 400);
   // Required custom fields cannot be filled in from the batch form, so the batch is refused before anything is added.
   const customFields = await mergeCustomFields(env.DB, project.id, {}, {});
   if (customFields.error !== null)
-    return error(`${customFields.error}。一括登録では入力できないため、課題の追加画面から登録してください`, 400);
+    return error(`${customFields.error}. These cannot be set via batch create; please use the Create Issue screen`, 400);
 
   // Every row is checked before the first one is added, so a refused batch adds nothing.
   const inputs: CheckedIssueInput[] = [];
   for (const [index, item] of rows.entries()) {
     const checked = await checkIssueInput(env.DB, project.id, item);
-    if (checked.error !== null) return error(`${index + 1}行目: ${checked.error}`, 400);
+    if (checked.error !== null) return error(`Row ${index + 1}: ${checked.error}`, 400);
     inputs.push(checked.input);
   }
 
@@ -37,7 +37,7 @@ export const POST = defineHandler(async (c) => {
       const issue = await createIssue(env, ctx, user, project, item, new URL(request.url).origin);
       createdKeys.push(issue.issue_key);
     } catch (err) {
-      if (err instanceof IssueValidationError) return error(`${createdKeys.length + 1}行目: ${err.message}`, 400);
+      if (err instanceof IssueValidationError) return error(`Row ${createdKeys.length + 1}: ${err.message}`, 400);
       throw err;
     }
   }

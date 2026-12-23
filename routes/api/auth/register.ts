@@ -24,9 +24,9 @@ export const POST = defineHandler(async (c) => {
     .slice(0, 32);
 
   if (!email || !name) {
-    return error('メールアドレスと氏名を入力してください', 400);
+    return error('Please enter your email address and name', 400);
   }
-  if (!validEmail(email)) return error('メールアドレスの形式が正しくありません', 400);
+  if (!validEmail(email)) return error('Invalid email address format', 400);
 
   const rl = await consumeRateLimit(env.DB, { key: `register:ip:${clientRateKey(request)}`, limit: 20, windowSec: 3600 });
   if (!rl.allowed) return rateLimitError(rl.retryAfterSec);
@@ -44,20 +44,20 @@ export const POST = defineHandler(async (c) => {
 
   const policy = accountPolicyFromOrg(orgRes.results[0] as PolicyOrgRow | undefined);
   if (password.length < policy.passwordMinLength) {
-    return error(`パスワードは${policy.passwordMinLength}文字以上で入力してください`, 400, 'PASSWORD_TOO_SHORT');
+    return error(`Password must be at least ${policy.passwordMinLength} characters`, 400, 'PASSWORD_TOO_SHORT');
   }
   const isFirst = ((countRes.results[0] as { cnt: number } | undefined)?.cnt || 0) === 0;
   if (isFirst && env.SETUP_TOKEN && !constantTimeEqual(String(body.setup_token ?? ''), env.SETUP_TOKEN)) {
-    return error('初期セットアップ用のトークンが正しくありません', 403, 'SETUP_TOKEN_INVALID');
+    return error('Invalid initial setup token', 403, 'SETUP_TOKEN_INVALID');
   }
   const space = spaceRes.results[0] as Pick<SpaceSettingsRow, 'allow_signup'> | undefined;
   if (!isFirst && !space?.allow_signup) {
-    return error('現在新規ユーザー登録は無効になっています', 403);
+    return error('New user registration is currently disabled', 403);
   }
   // A self-registered account signs in with its password, which enforced SSO refuses to everyone but admins.
   if (!isFirst && policy.ssoEnforced) return ssoRequiredError();
   if (existsRes.results.length > 0) {
-    return error('そのメールアドレスまたはユーザーIDは既に登録されています', 409);
+    return error('That email address or user ID is already registered', 409);
   }
 
   const pwHash = await hashPassword(password);
@@ -74,19 +74,19 @@ export const POST = defineHandler(async (c) => {
   )
     .bind(rawUserId, email, name, pwHash, role, status, avatarColor, isFirst ? 1 : 0)
     .first<AuthUser>();
-  if (!created) return error('初期管理者は既に作成されています。ログインしてください。', 409, 'ALREADY_SET_UP');
+  if (!created) return error('The initial Admin account has already been created. Please log in.', 409, 'ALREADY_SET_UP');
 
   const newUserId = created.id;
   await recordAuditLog(env.DB, {
     user: { id: newUserId, name, email },
-    action: isFirst ? '初期管理者を登録' : 'ユーザー登録を申請',
+    action: isFirst ? 'Registered initial Admin' : 'Requested user registration',
     category: 'security',
     target: email,
     request,
   });
   if (status === 'pending') {
     await notifyAdminsOfPendingSignup(env, new URL(request.url).origin, { name, email, user_id: rawUserId });
-    return json({ pending: true, message: '登録を受け付けました。スペース管理者が承認するとログインできます。' }, 202);
+    return json({ pending: true, message: 'Your registration has been received. You will be able to log in once a Space Admin approves it.' }, 202);
   }
   const session = await createSession(env.DB, newUserId);
 

@@ -18,7 +18,7 @@ export const PATCH = defineHandler(async (c) => {
   const body = await parseBody(c.req.raw);
   const mode = parseNotificationMode(body.mode);
   if (!mode) {
-    return error("mode は 'all' または 'mentions_only' を指定してください", 400, 'INVALID_BODY');
+    return error("mode must be 'all' or 'mentions_only'", 400, 'INVALID_BODY');
   }
   await setUserNotificationMode(c.env.DB, user.id, mode);
   return json({ mode });

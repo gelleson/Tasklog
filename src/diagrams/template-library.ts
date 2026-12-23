@@ -28,9 +28,9 @@ type LibraryOptions = {
 const recent: TemplateName[] = [];
 
 export function templateCard([key, title]: DiagramTemplate) {
-  return `<button class="diagram-template" type="button" data-template="${key}" aria-label="${title}をプレビュー">
+  return `<button class="diagram-template" type="button" data-template="${key}" aria-label="Preview ${title}">
     <canvas aria-hidden="true" width="480" height="288"></canvas>
-    ${premiumTemplates.has(key) ? '<small class="template-badge">' + icon('sparkle', 12) + 'プレミアム</small>' : ''}
+    ${premiumTemplates.has(key) ? '<small class="template-badge">' + icon('sparkle', 12) + 'Premium</small>' : ''}
     <span>${title}${icon('chevronRight', 14)}</span></button>`;
 }
 
@@ -38,21 +38,21 @@ export function openTemplateLibrary(host: HTMLElement, options: LibraryOptions) 
   if (options.signal.aborted || !host.isConnected || host.querySelector('dialog.template-library')) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'template-library';
-  dialog.setAttribute('aria-label', 'テンプレート一覧');
+  dialog.setAttribute('aria-label', 'Templates');
   dialog.setAttribute('closedby', 'any');
-  const categories = ['すべて', 'プレミアム', '最近使った', ...templateCategories];
-  dialog.innerHTML = `<button class="template-close" type="button" aria-label="閉じる">${icon('close', 19)}</button>
+  const categories = ['All', 'Premium', 'Recent', ...templateCategories];
+  dialog.innerHTML = `<button class="template-close" type="button" aria-label="Close">${icon('close', 19)}</button>
     <div class="template-browse">
-      <aside><h2>テンプレート一覧</h2>
-        <label class="diagram-search">${icon('search')}<input autofocus type="search" class="form-control" aria-label="テンプレートを検索" placeholder="テンプレートを検索"></label>
-        <nav aria-label="テンプレートのカテゴリ">${categories.map((label, index) => `<button type="button" data-category="${index}" aria-pressed="${!index}">${index === 1 ? icon('sparkle', 15) : index === 2 ? icon('clock', 15) : ''}${label}</button>`).join('')}</nav>
-        ${options.onBlank ? `<button type="button" class="btn" data-blank>${icon('plus')}白紙から作成</button>` : ''}
+      <aside><h2>Templates</h2>
+        <label class="diagram-search">${icon('search')}<input autofocus type="search" class="form-control" aria-label="Search templates" placeholder="Search templates"></label>
+        <nav aria-label="Template categories">${categories.map((label, index) => `<button type="button" data-category="${index}" aria-pressed="${!index}">${index === 1 ? icon('sparkle', 15) : index === 2 ? icon('clock', 15) : ''}${label}</button>`).join('')}</nav>
+        ${options.onBlank ? `<button type="button" class="btn" data-blank>${icon('plus')}Start blank</button>` : ''}
       </aside>
       <div class="template-results">
         <h2 aria-live="polite"></h2>
-        <small data-premium-note hidden>すべて追加料金なしで使えます。</small>
+        <small data-premium-note hidden>All available at no extra cost.</small>
         <div class="template-grid">${diagramTemplates.map(templateCard).join('')}</div>
-        <p hidden></p><button type="button" class="btn" data-clear hidden>絞り込みを解除</button>
+        <p hidden></p><button type="button" class="btn" data-clear hidden>Clear filters</button>
       </div>
     </div><div class="template-preview" hidden></div>`;
   const browse = dialog.querySelector<HTMLElement>('.template-browse')!;
@@ -77,10 +77,10 @@ export function openTemplateLibrary(host: HTMLElement, options: LibraryOptions) 
     if (!count)
       empty.textContent =
         category === 2 && !recent.length
-          ? 'このタブで使ったテンプレートがここに表示されます。'
-          : '一致するテンプレートがありません。別の言葉やカテゴリでお試しください。';
-    const title = category ? categories[category] : term ? '検索結果' : 'すべてのテンプレート';
-    heading.textContent = title + '（' + count + '）';
+          ? 'Templates you use in this tab will appear here.'
+          : 'No matching templates. Try a different keyword or category.';
+    const title = category ? categories[category] : term ? 'Search results' : 'All templates';
+    heading.textContent = title + ' (' + count + ')';
     results.querySelector<HTMLElement>('[data-premium-note]')!.hidden = category !== 1;
     results.scrollTop = 0;
   }
@@ -109,24 +109,24 @@ export function openTemplateLibrary(host: HTMLElement, options: LibraryOptions) 
     selected = trigger;
     browse.hidden = true;
     preview.hidden = false;
-    preview.innerHTML = `<button class="diagram-back" type="button">${icon('chevronLeft')}一覧へ戻る</button>
-      <div class="template-preview-heading"><div><small>${group}${premiumTemplates.has(key) ? '　·　プレミアム' : ''}</small><h2>${title}</h2></div>
-        <div class="template-preview-actions"><button type="button" class="btn" data-edit-fields aria-expanded="false">${icon('edit')}見本の文字を編集</button>
+    preview.innerHTML = `<button class="diagram-back" type="button">${icon('chevronLeft')}Back to list</button>
+      <div class="template-preview-heading"><div><small>${group}${premiumTemplates.has(key) ? ' · Premium' : ''}</small><h2>${title}</h2></div>
+        <div class="template-preview-actions"><button type="button" class="btn" data-edit-fields aria-expanded="false">${icon('edit')}Edit sample text</button>
         <button class="btn btn-primary" type="button" data-use>${icon('plus')}${options.useLabel}</button></div></div>
-      ${options.destination ? '<div class="template-creation"><label>図の名前<input type="text" class="form-control" name="template-title" maxlength="200" autocomplete="off"></label><small data-destination></small></div>' : ''}
+      ${options.destination ? '<div class="template-creation"><label>Diagram name<input type="text" class="form-control" name="template-title" maxlength="200" autocomplete="off"></label><small data-destination></small></div>' : ''}
       <div class="template-stage"><div class="template-figure">
-        <div data-template="${key}" tabindex="0"><canvas width="1920" height="960" aria-label="${title}の配置例"></canvas></div>
-        <div class="template-zoom" role="group" aria-label="配置例のズーム">
-          <button type="button" aria-label="縮小" data-out disabled>−</button>
-          <button type="button" aria-label="全体表示に戻す" title="全体表示に戻す" data-reset-zoom>100%</button>
-          <button type="button" aria-label="拡大" data-in>＋</button>
+        <div data-template="${key}" tabindex="0"><canvas width="1920" height="960" aria-label="Sample layout for ${title}"></canvas></div>
+        <div class="template-zoom" role="group" aria-label="Preview zoom">
+          <button type="button" aria-label="Zoom out" data-out disabled>-</button>
+          <button type="button" aria-label="Fit view" title="Fit view" data-reset-zoom>100%</button>
+          <button type="button" aria-label="Zoom in" data-in>+</button>
         </div>
-      </div><section class="template-fields" aria-label="見本の文字を編集" hidden>
-        <header><strong>見本の文字</strong><button type="button" class="btn" data-restore-fields disabled>元に戻す</button>
-        <button type="button" aria-label="文字の編集を閉じる" class="icon-btn" data-close-fields>${icon('close', 16)}</button></header>
+      </div><section class="template-fields" aria-label="Edit sample text" hidden>
+        <header><strong>Sample text</strong><button type="button" class="btn" data-restore-fields disabled>Reset</button>
+        <button type="button" aria-label="Close text editor" class="icon-btn" data-close-fields>${icon('close', 16)}</button></header>
         <div data-fields></div>
       </section></div>
-      <p>${description}　図の中の文字を選ぶと、作成前に書き換えられます。</p>`;
+      <p>${description} Click text inside the diagram to edit it before creating.</p>`;
     const scene = diagramFromTemplate(key);
     mountTemplateFields(preview, scene.pages[0]);
     const viewport = preview.querySelector<HTMLElement>('[data-template]')!;
@@ -165,9 +165,9 @@ export function openTemplateLibrary(host: HTMLElement, options: LibraryOptions) 
         destination.name = 'template-destination';
         destination.value = options.destinations.value;
         const label = document.createElement('label');
-        label.append('保存先', destination);
+        label.append('Save to', destination);
         output.replaceWith(label);
-      } else output.textContent = '保存先　' + options.destination;
+      } else output.textContent = 'Save to ' + options.destination;
     }
     use.onclick = () => {
       const previous = recent.indexOf(key);

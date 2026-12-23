@@ -22,10 +22,10 @@ export const PATCH = defineHandler(async (c) => {
   const db = orm(env.DB);
   const body = await parseBody(request);
   if (body.filename !== undefined && typeof body.filename !== 'string') {
-    return error('ファイル名は文字列で指定してください', 400);
+    return error('File name must be a string', 400);
   }
   if (body.folder_path !== undefined && body.folder_path !== null && typeof body.folder_path !== 'string') {
-    return error('フォルダパスは文字列で指定してください', 400);
+    return error('Folder path must be a string', 400);
   }
   const nextName = body.filename !== undefined ? body.filename.trim().replace(/[\\/]/g, '') || att.filename : att.filename;
   const nextFolder = body.folder_path !== undefined ? normalizeFolder(body.folder_path) : normalizeFolder(att.folder_path);
@@ -33,7 +33,7 @@ export const PATCH = defineHandler(async (c) => {
   if (att.is_folder) {
     const oldPath = joinFolder(att.folder_path, att.filename);
     const newPath = joinFolder(nextFolder, nextName);
-    if (nextFolder === oldPath || nextFolder.startsWith(`${oldPath}/`)) return error('フォルダを自分自身の中には移動できません', 400);
+    if (nextFolder === oldPath || nextFolder.startsWith(`${oldPath}/`)) return error('Cannot move a folder into itself', 400);
     if (newPath !== oldPath) {
       const taken = await db
         .select({ 1: sql`1` })
@@ -49,7 +49,7 @@ export const PATCH = defineHandler(async (c) => {
           )
         )
         .get();
-      if (taken) return error('同じ名前のフォルダが既にあります', 409);
+      if (taken) return error('A folder with that name already exists', 409);
       await db
         .update(attachments)
         .set({ folder_path: sql`${newPath} || substr(${attachments.folder_path}, length(${oldPath}) + 1)` })
@@ -63,7 +63,7 @@ export const PATCH = defineHandler(async (c) => {
     .set({ filename: nextName, folder_path: nextFolder })
     .where(and(eq(attachments.id, att.id), user ? connectorWriteWhere(user, att.project_id) : undefined))
     .run();
-  if (!meta.changes) return error('ファイルが見つかりません', 404);
+  if (!meta.changes) return error('File not found', 404);
   const updated = (await db.select().from(attachments).where(eq(attachments.id, att.id)).get()) ?? null;
   return json({ attachment: updated });
 });
@@ -83,7 +83,7 @@ export const DELETE = defineHandler(async (c) => {
       connectorWriteWhere(user, att.project_id)
     );
     if (!(await deleteWithFiles(env, 'id', att.id, guard)))
-      return error('ファイルが変更されました。再度確認してください。', 409, 'CONFLICT');
+      return error('File has been modified. Please check again.', 409, 'CONFLICT');
     return json({ ok: true, deleted: 1 });
   }
   const db = orm(env.DB);

@@ -29,7 +29,7 @@ export const POST = defineHandler(async (c) => {
   if (denied) return denied;
   const body = await parseBody(c.req.raw);
   const name = String(body.name || '').trim();
-  if (!name) return error('チーム名を入力してください', 400);
+  if (!name) return error('Please enter a Team name', 400);
   const db = orm(c.env.DB);
   const description = String(body.description || '');
   const created = await db
@@ -38,7 +38,7 @@ export const POST = defineHandler(async (c) => {
     .onConflictDoNothing({ target: teams.name })
     .returning({ id: teams.id });
   if (!created.length) {
-    return error(`チーム「${name}」は既にあります`, 409, 'TEAM_EXISTS');
+    return error(`Team "${name}" already exists`, 409, 'TEAM_EXISTS');
   }
   const memberIds = teamMemberIds(Array.isArray(body.member_ids) ? body.member_ids : []);
   const teamId = created[0].id;

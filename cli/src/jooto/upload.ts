@@ -48,9 +48,9 @@ interface Target {
 async function issueFiles(target: Target, keyId: number): Promise<{ id: number; files: Map<string, number[]> }> {
   const data = await send(target.transport, { method: 'GET', path: `/api/issues/${target.project.project_key}-${keyId}`, query: {} });
   if (!isRecord(data) || !isRecord(data.issue) || typeof data.issue.id !== 'number')
-    throw new ApiError(502, 'INVALID_RESPONSE', 'Tasklog サーバーから不正な応答が返りました');
+    throw new ApiError(502, 'INVALID_RESPONSE', 'Received an invalid response from the Tasklog server');
   if (data.issue.project_id !== target.project.id || data.issue.key_id !== keyId)
-    throw new ApiError(409, 'CONFLICT', '送信先のプロジェクトまたは課題が変わったため添付を中止しました');
+    throw new ApiError(409, 'CONFLICT', 'Target project or issue changed; aborted attachment upload');
   const files = new Map<string, number[]>();
   for (const attachment of Array.isArray(data.attachments) ? data.attachments : []) {
     if (!isRecord(attachment) || typeof attachment.id !== 'number' || typeof attachment.filename !== 'string') continue;
@@ -76,7 +76,7 @@ async function serverHash(target: Target, id: number): Promise<string> {
     { sameOriginOnly: true }
   );
   if (!res.ok)
-    throw new ApiError(res.status, 'ERROR', `添付ファイル ${id} を確かめるためのダウンロードに失敗しました（HTTP ${res.status}）`);
+    throw new ApiError(res.status, 'ERROR', `Failed to download attachment ${id} for verification (HTTP ${res.status})`);
   return sha256(new Uint8Array(await res.arrayBuffer()));
 }
 
@@ -138,7 +138,7 @@ async function upload(target: Target, issueId: number, attachment: AttachmentToS
     );
   }
   if (!isRecord(data) || !isRecord(data.attachment) || typeof data.attachment.id !== 'number')
-    throw new ApiError(502, 'INVALID_RESPONSE', 'Tasklog サーバーから不正な応答が返りました');
+    throw new ApiError(502, 'INVALID_RESPONSE', 'Received an invalid response from the Tasklog server');
   return data.attachment.id;
 }
 
@@ -192,7 +192,7 @@ export async function sendAttachments(
   const uncertain = jobs.find(({ attachment }) => pending?.includes(attachment.source_key));
   if (uncertain && !target.resend)
     throw new UsageError(
-      `${uncertain.attachment.filename}: 前回の添付送信の結果が不明です。時間をおいて再実行し、処理中でも送信済みでもないことを確認した場合だけ --resend を指定してください`
+      `${uncertain.attachment.filename}: Outcome of the previous upload is unknown. Wait and retry; pass --resend only after confirming it is neither still processing nor already uploaded`
     );
 
   // A failure stops taking new files but lets the one on its way finish, so the record has every file that arrived.
@@ -212,7 +212,7 @@ export async function sendAttachments(
         const id = await upload(target, issueId, attachment, bytes);
         target.record.recordAttachments(target.entry, [[attachment.source_key, id]]);
         result.sent++;
-        progress(`添付ファイル ${result.sent + result.found}/${total}`);
+        progress(`Attachments ${result.sent + result.found}/${total}`);
       } catch (err) {
         failure ??= err;
       }

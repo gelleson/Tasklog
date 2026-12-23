@@ -16,13 +16,13 @@ import {
 import '../css/recurring.css';
 
 const WEEKDAYS = [
-  { value: 0, label: '日曜日', short: '日' },
-  { value: 1, label: '月曜日', short: '月' },
-  { value: 2, label: '火曜日', short: '火' },
-  { value: 3, label: '水曜日', short: '水' },
-  { value: 4, label: '木曜日', short: '木' },
-  { value: 5, label: '金曜日', short: '金' },
-  { value: 6, label: '土曜日', short: '土' },
+  { value: 0, label: 'Sunday', short: 'Sun' },
+  { value: 1, label: 'Monday', short: 'Mon' },
+  { value: 2, label: 'Tuesday', short: 'Tue' },
+  { value: 3, label: 'Wednesday', short: 'Wed' },
+  { value: 4, label: 'Thursday', short: 'Thu' },
+  { value: 5, label: 'Friday', short: 'Fri' },
+  { value: 6, label: 'Saturday', short: 'Sat' },
 ] as const;
 
 const COMMON_TIMEZONES = ['Asia/Tokyo', 'UTC', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Asia/Singapore'] as const;
@@ -90,23 +90,23 @@ function formatScheduleLabel(rule: ApiData): string {
   const interval = Number(rule.interval_value) || 1;
   const tz = String(rule.timezone || 'Asia/Tokyo');
   if (rule.frequency === 'daily') {
-    const unit = interval === 1 ? '毎日' : `${interval}日ごと`;
+    const unit = interval === 1 ? 'Daily' : `Every ${interval} days`;
     return `${unit} ${hour} (${tz})`;
   }
   if (rule.frequency === 'weekly') {
-    const dow = WEEKDAYS[Number(rule.day_of_week) || 0]?.short ?? '月';
-    const unit = interval === 1 ? `毎週 ${dow}曜` : `${interval}週ごと ${dow}曜`;
+    const dow = WEEKDAYS[Number(rule.day_of_week) || 0]?.short ?? 'Mon';
+    const unit = interval === 1 ? `Weekly ${dow}` : `Every ${interval} weeks ${dow}`;
     return `${unit} ${hour} (${tz})`;
   }
   const dom = Number(rule.day_of_month) || 1;
-  const unit = interval === 1 ? `毎月 ${dom}日` : `${interval}か月ごと ${dom}日`;
+  const unit = interval === 1 ? `Monthly day ${dom}` : `Every ${interval} months day ${dom}`;
   return `${unit} ${hour} (${tz})`;
 }
 
 function intervalUnitLabel(frequency: string): string {
-  if (frequency === 'daily') return '日ごと';
-  if (frequency === 'weekly') return '週ごと';
-  return 'か月ごと';
+  if (frequency === 'daily') return 'day(s)';
+  if (frequency === 'weekly') return 'week(s)';
+  return 'month(s)';
 }
 
 export async function renderRecurringIssuesPanel(container: HTMLElement, projectKey: string, meta: ApiData): Promise<void> {
@@ -148,7 +148,7 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
     ).join('');
     const domOptions = Array.from({ length: 31 }, (_, i) => {
       const d = i + 1;
-      return `<option value="${d}" ${d === Number(domVal) ? 'selected' : ''}>${d}日</option>`;
+      return `<option value="${d}" ${d === Number(domVal) ? 'selected' : ''}>Day ${d}</option>`;
     }).join('');
     const dowOptions = WEEKDAYS.map(
       (w) => `<option value="${w.value}" ${w.value === Number(dowVal) ? 'selected' : ''}>${w.label}</option>`
@@ -158,26 +158,26 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
       <div class="recurring-panel">
         <div class="recurring-header">
           <div>
-            <h2>繰り返しタスク (${rules.length}件)</h2>
+            <h2>Recurring Issues (${rules.length})</h2>
             <p class="text-sm text-muted" style="margin:0;">
-              Cloudflare Cron Triggers により、毎時0分に実行時刻を迎えたルールから自動で課題を起票します。
+              Cloudflare Cron Triggers run at the top of every hour to automatically create issues from rules that are due.
             </p>
           </div>
         </div>
 
         <form id="recurring-rule-form" class="card recurring-form-card ${editing ? 'is-editing' : ''}">
           <div class="card-header recurring-form-header">
-            <span>${editing ? `${ICONS.edit} ルールを編集: ${esc(editing.name)}` : `${ICONS.plus} 新しい繰り返しルールを追加`}</span>
-            ${editing ? '<button type="button" class="btn btn-xs" id="recurring-cancel-edit">新規作成に戻る</button>' : ''}
+            <span>${editing ? `${ICONS.edit} Edit rule: ${esc(editing.name)}` : `${ICONS.plus} Add recurring rule`}</span>
+            ${editing ? '<button type="button" class="btn btn-xs" id="recurring-cancel-edit">Back to new rule</button>' : ''}
           </div>
           <div class="card-body">
             <div class="recurring-grid-wide">
               <div class="recurring-field">
-                <label for="rec-name">ルール名 <span style="color:#d9383a;">*</span></label>
-                <input class="form-control" id="rec-name" name="name" required maxlength="120" value="${esc(editing?.name || '')}" placeholder="例: 週次定例レポート作成" />
+                <label for="rec-name">Rule Name <span style="color:#d9383a;">*</span></label>
+                <input class="form-control" id="rec-name" name="name" required maxlength="120" value="${esc(editing?.name || '')}" placeholder="e.g., Weekly status report" />
               </div>
               <div class="recurring-field">
-                <label for="rec-tz">タイムゾーン</label>
+                <label for="rec-tz">Timezone</label>
                 <select class="form-control" id="rec-tz" name="timezone">
                   ${tzList.map((z) => `<option value="${esc(z)}" ${z === tzVal ? 'selected' : ''}>${esc(z)}</option>`).join('')}
                 </select>
@@ -186,89 +186,89 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
 
             <div class="recurring-grid">
               <div class="recurring-field">
-                <label for="rec-freq">繰り返し頻度</label>
+                <label for="rec-freq">Frequency</label>
                 <select class="form-control" id="rec-freq" name="frequency">
-                  <option value="daily" ${freq === 'daily' ? 'selected' : ''}>毎日</option>
-                  <option value="weekly" ${freq === 'weekly' ? 'selected' : ''}>毎週</option>
-                  <option value="monthly" ${freq === 'monthly' ? 'selected' : ''}>毎月</option>
+                  <option value="daily" ${freq === 'daily' ? 'selected' : ''}>Daily</option>
+                  <option value="weekly" ${freq === 'weekly' ? 'selected' : ''}>Weekly</option>
+                  <option value="monthly" ${freq === 'monthly' ? 'selected' : ''}>Monthly</option>
                 </select>
               </div>
               <div class="recurring-field">
-                <label for="rec-interval">間隔</label>
+                <label for="rec-interval">Interval</label>
                 <div class="recurring-interval-row">
                   <input class="form-control" id="rec-interval" name="interval_value" type="number" min="1" max="52" required value="${esc(intervalVal)}" />
                   <span class="text-xs text-muted" id="rec-interval-unit">${intervalUnitLabel(freq)}</span>
                 </div>
               </div>
               <div class="recurring-field" id="rec-dow-wrap" style="${freq === 'weekly' ? '' : 'display:none;'}">
-                <label for="rec-dow">曜日</label>
+                <label for="rec-dow">Day of Week</label>
                 <select class="form-control" id="rec-dow" name="day_of_week">${dowOptions}</select>
               </div>
               <div class="recurring-field" id="rec-dom-wrap" style="${freq === 'monthly' ? '' : 'display:none;'}">
-                <label for="rec-dom">実行日</label>
+                <label for="rec-dom">Day of Month</label>
                 <select class="form-control" id="rec-dom" name="day_of_month">${domOptions}</select>
               </div>
               <div class="recurring-field">
-                <label for="rec-hour">実行時刻</label>
+                <label for="rec-hour">Run Hour</label>
                 <select class="form-control" id="rec-hour" name="run_hour">${hourOptions}</select>
               </div>
               <div class="recurring-field">
-                <label for="rec-due-offset">期限日 (実行日からN日後)</label>
-                <input class="form-control" id="rec-due-offset" name="due_offset_days" type="number" min="0" max="365" value="${esc(dueOffsetVal)}" placeholder="未設定" />
+                <label for="rec-due-offset">Due Date (N days after run)</label>
+                <input class="form-control" id="rec-due-offset" name="due_offset_days" type="number" min="0" max="365" value="${esc(dueOffsetVal)}" placeholder="Unset" />
               </div>
             </div>
 
             <div class="form-group mb-2">
-              <label class="form-label" for="rec-summary">件名テンプレート <span style="color:#d9383a;">*</span></label>
-              <input class="form-control" id="rec-summary" name="summary_template" required maxlength="255" value="${esc(summaryVal)}" placeholder="例: [週次] {{date}} ({{weekday}}) 進捗確認" />
+              <label class="form-label" for="rec-summary">Summary Template <span style="color:#d9383a;">*</span></label>
+              <input class="form-control" id="rec-summary" name="summary_template" required maxlength="255" value="${esc(summaryVal)}" placeholder="e.g., [Weekly] {{date}} ({{weekday}}) Progress check" />
               <div class="recurring-token-bar">
-                <span class="text-xs text-muted">変数挿入:</span>
+                <span class="text-xs text-muted">Insert variable:</span>
                 ${TEMPLATE_TOKENS.map((tok) => `<button type="button" class="recurring-token-chip" data-insert-token="${tok}">${tok}</button>`).join('')}
               </div>
               <div class="recurring-preview-box">
-                <span class="recurring-preview-label">プレビュー:</span>
+                <span class="recurring-preview-label">Preview:</span>
                 <span class="recurring-preview-value" id="rec-summary-preview"></span>
                 <span class="recurring-preview-due" id="rec-due-preview"></span>
               </div>
             </div>
 
             <div class="form-group mb-2">
-              <label class="form-label" for="rec-desc">詳細テンプレート (Markdown対応)</label>
-              <textarea class="form-control" id="rec-desc" name="description_template" style="min-height:90px;" placeholder="チェックリストや定型メモを記載できます（{{date}} などの変数も利用可能）">${esc(descVal)}</textarea>
+              <label class="form-label" for="rec-desc">Description Template (Markdown supported)</label>
+              <textarea class="form-control" id="rec-desc" name="description_template" style="min-height:90px;" placeholder="Add a checklist or standard notes (variables such as {{date}} are supported)">${esc(descVal)}</textarea>
             </div>
 
             <div class="recurring-grid">
               <div class="recurring-field">
-                <label for="rec-type">種別</label>
+                <label for="rec-type">Issue Type</label>
                 <select class="form-control" id="rec-type" name="issue_type_id">
-                  <option value="">既定（先頭の種別）</option>
+                  <option value="">Default (first issue type)</option>
                   ${optionsHtml(meta.issueTypes || [], editing?.issue_type_id ?? '')}
                 </select>
               </div>
               <div class="recurring-field">
-                <label for="rec-priority">優先度</label>
+                <label for="rec-priority">Priority</label>
                 <select class="form-control" id="rec-priority" name="priority_id">
                   ${state.priorities.map((pr) => `<option value="${pr.id}" ${pr.id === Number(priorityVal) ? 'selected' : ''}>${esc(pr.name)}</option>`).join('')}
                 </select>
               </div>
               <div class="recurring-field">
-                <label for="rec-assignee">担当者</label>
+                <label for="rec-assignee">Assignee</label>
                 <select class="form-control" id="rec-assignee" name="assignee_id">
-                  <option value="">未割り当て</option>
+                  <option value="">Unassigned</option>
                   ${optionsHtml(meta.members || [], editing?.assignee_id ?? '')}
                 </select>
               </div>
               <div class="recurring-field">
-                <label for="rec-category">カテゴリー</label>
+                <label for="rec-category">Category</label>
                 <select class="form-control" id="rec-category" name="category_id">
-                  <option value="">未設定</option>
+                  <option value="">Unset</option>
                   ${optionsHtml(meta.categories || [], editing?.category_id ?? '')}
                 </select>
               </div>
               <div class="recurring-field">
-                <label for="rec-milestone">マイルストーン</label>
+                <label for="rec-milestone">Milestone</label>
                 <select class="form-control" id="rec-milestone" name="milestone_id">
-                  <option value="">未設定</option>
+                  <option value="">Unset</option>
                   ${optionsHtml(meta.milestones || [], editing?.milestone_id ?? '')}
                 </select>
               </div>
@@ -276,10 +276,10 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
 
             <div class="recurring-form-actions">
               <label class="text-xs flex items-center gap-1" style="margin-right:auto;cursor:pointer;">
-                <input type="checkbox" name="active" ${activeChecked ? 'checked' : ''} /> 有効にする
+                <input type="checkbox" name="active" ${activeChecked ? 'checked' : ''} /> Active
               </label>
-              ${editing ? '<button type="button" class="btn btn-sm" id="recurring-cancel-btn">キャンセル</button>' : ''}
-              <button type="submit" class="btn btn-primary btn-sm">${editing ? '変更を保存' : 'ルールを追加'}</button>
+              ${editing ? '<button type="button" class="btn btn-sm" id="recurring-cancel-btn">Cancel</button>' : ''}
+              <button type="submit" class="btn btn-primary btn-sm">${editing ? 'Save Changes' : 'Add Rule'}</button>
             </div>
           </div>
         </form>
@@ -289,10 +289,10 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
             ? `<table class="data-table recurring-table">
                 <thead>
                   <tr>
-                    <th>ルール / スケジュール</th>
-                    <th style="width:160px;">次回実行</th>
-                    <th style="width:155px;">最終起票</th>
-                    <th style="width:220px;">操作</th>
+                    <th>Rule / Schedule</th>
+                    <th style="width:160px;">Next Run</th>
+                    <th style="width:155px;">Last Created</th>
+                    <th style="width:220px;">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -302,32 +302,32 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
                     <tr>
                       <td>
                         <div class="recurring-rule-title">
-                          <span class="recurring-status-badge ${r.active ? 'active' : 'paused'}">${r.active ? '有効' : '停止中'}</span>
+                          <span class="recurring-status-badge ${r.active ? 'active' : 'paused'}">${r.active ? 'Active' : 'Paused'}</span>
                           <span>${esc(r.name)}</span>
                         </div>
                         <div class="text-xs text-muted" style="margin-top:2px;">${esc(r.summary_template)}</div>
                         <div class="recurring-meta-row">
                           <span class="recurring-schedule-text">${ICONS.clock} ${esc(formatScheduleLabel(r))}</span>
-                          ${r.due_offset_days !== null && r.due_offset_days !== undefined ? `<span class="recurring-due-tag">期限 +${esc(r.due_offset_days)}日</span>` : ''}
+                          ${r.due_offset_days !== null && r.due_offset_days !== undefined ? `<span class="recurring-due-tag">Due +${esc(r.due_offset_days)}d</span>` : ''}
                           ${r.issue_type_name ? `<span class="pill pill-type" style="background:${safeColor(r.issue_type_color, '#1C7ED6')}">${esc(r.issue_type_name)}</span>` : ''}
-                          <span class="text-xs text-muted">優先度: ${esc(priorityLabel(Number(r.priority_id) || 3))}</span>
+                          <span class="text-xs text-muted">Priority: ${esc(priorityLabel(Number(r.priority_id) || 3))}</span>
                           ${r.assignee_name ? `<span class="flex items-center gap-1 text-xs">${avatarHtml(r.assignee_name, r.assignee_color || '#4655C4', 'avatar-xs')} ${esc(r.assignee_name)}</span>` : ''}
                         </div>
                       </td>
-                      <td class="text-xs">${r.active ? esc(formatDateTime(r.next_run_at)) : '<span class="text-muted">停止中</span>'}</td>
+                      <td class="text-xs">${r.active ? esc(formatDateTime(r.next_run_at)) : '<span class="text-muted">Paused</span>'}</td>
                       <td class="text-xs">
                         ${
                           r.last_issue_key
                             ? `<div><a href="/view/${esc(r.last_issue_key)}" data-nav="/view/${esc(r.last_issue_key)}"><strong>${esc(r.last_issue_key)}</strong></a></div><div class="text-muted">${esc(formatDateTime(r.last_run_at))}</div>`
-                            : '<span class="text-muted">未実行</span>'
+                            : '<span class="text-muted">Never run</span>'
                         }
                       </td>
                       <td>
                         <div class="recurring-actions">
-                          <button type="button" class="btn btn-xs" data-rec-run="${r.id}">${ICONS.send} 今すぐ実行</button>
-                          <button type="button" class="btn btn-xs" data-rec-edit="${r.id}">編集</button>
-                          <button type="button" class="btn btn-xs" data-rec-toggle="${r.id}" data-rec-active="${r.active ? '1' : '0'}">${r.active ? '停止' : '再開'}</button>
-                          <button type="button" class="btn btn-xs recurring-danger-btn" data-rec-del="${r.id}">削除</button>
+                          <button type="button" class="btn btn-xs" data-rec-run="${r.id}">${ICONS.send} Run Now</button>
+                          <button type="button" class="btn btn-xs" data-rec-edit="${r.id}">Edit</button>
+                          <button type="button" class="btn btn-xs" data-rec-toggle="${r.id}" data-rec-active="${r.active ? '1' : '0'}">${r.active ? 'Pause' : 'Resume'}</button>
+                          <button type="button" class="btn btn-xs recurring-danger-btn" data-rec-del="${r.id}">Delete</button>
                         </div>
                       </td>
                     </tr>
@@ -336,7 +336,7 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
                     .join('')}
                 </tbody>
               </table>`
-            : '<div class="card"><div class="empty-state">繰り返しタスクはまだ登録されていません。上のフォームから最初のルールを作成してください。</div></div>'
+            : '<div class="card"><div class="empty-state">No recurring issues yet. Create your first rule using the form above.</div></div>'
         }
       </div>
     `;
@@ -361,9 +361,9 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
     const updatePreview = () => {
       const tz = tzSel.value || 'Asia/Tokyo';
       const raw = summaryInput.value.trim();
-      summaryPreview.textContent = raw ? previewSummaryTemplate(raw, tz) : '(件名テンプレートを入力すると表示されます)';
+      summaryPreview.textContent = raw ? previewSummaryTemplate(raw, tz) : '(Enter a summary template to see a preview)';
       const due = previewDueDate(tz, dueOffsetInput.value);
-      duePreview.textContent = due ? `期限日: ${due}` : '';
+      duePreview.textContent = due ? `Due Date: ${due}` : '';
     };
 
     const syncFrequency = () => {
@@ -426,11 +426,11 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
       try {
         if (editingId !== null) {
           await api(`${basePath}/${editingId}`, { method: 'PATCH', body: payload });
-          toast('繰り返しルールを更新しました');
+          toast('Recurring rule updated');
           editingId = null;
         } else {
           await api(basePath, { method: 'POST', body: payload });
-          toast('繰り返しルールを追加しました');
+          toast('Recurring rule added');
         }
         await refresh();
       } catch (err) {
@@ -452,7 +452,7 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
         const nextActive = btn.dataset.recActive !== '1';
         try {
           await api(`${basePath}/${id}`, { method: 'PATCH', body: { active: nextActive } });
-          toast(nextActive ? 'ルールを有効化しました' : 'ルールを停止しました');
+          toast(nextActive ? 'Rule enabled' : 'Rule paused');
           await refresh();
         } catch (err) {
           toast((err as ApiError).message, 'error');
@@ -466,7 +466,7 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
         btn.disabled = true;
         try {
           const res = await api(`${basePath}/${id}/run`, { method: 'POST' });
-          toast(`${res.issue.issue_key} を起票しました`);
+          toast(`Created ${res.issue.issue_key}`);
           await refresh();
         } catch (err) {
           btn.disabled = false;
@@ -478,11 +478,11 @@ export async function renderRecurringIssuesPanel(container: HTMLElement, project
     container.querySelectorAll<HTMLButtonElement>('[data-rec-del]').forEach((btn) => {
       btn.onclick = async () => {
         const id = Number(btn.dataset.recDel);
-        if (!confirm('この繰り返しルールを削除しますか？')) return;
+        if (!confirm('Delete this recurring rule?')) return;
         try {
           await api(`${basePath}/${id}`, { method: 'DELETE' });
           if (editingId === id) editingId = null;
-          toast('ルールを削除しました');
+          toast('Rule deleted');
           await refresh();
         } catch (err) {
           toast((err as ApiError).message, 'error');

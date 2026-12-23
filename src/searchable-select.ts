@@ -34,7 +34,7 @@ export function makeSearchable(select: HTMLSelectElement, avatarColors?: Map<str
   const current = choices.find((c) => c.value === select.value);
   trigger.innerHTML = current
     ? `<span class="ss-value">${avatar(current)}<span class="ss-value-text">${esc(current.label)}</span></span>
-       <span class="ss-clear" role="button" aria-label="選択を解除" title="選択を解除">${ICONS.close}</span>`
+       <span class="ss-clear" role="button" aria-label="Clear selection" title="Clear selection">${ICONS.close}</span>`
     : '<span class="ss-value"></span>';
 
   const commit = (value: string) => {
@@ -63,7 +63,7 @@ export function makeSearchable(select: HTMLSelectElement, avatarColors?: Map<str
     panel = document.createElement('div');
     panel.className = 'dropdown-menu ss-panel';
     panel.innerHTML = `
-      <div class="ss-search">${ICONS.search}<input type="text" role="combobox" aria-expanded="true" aria-controls="${id}-list" aria-autocomplete="list" autocomplete="off" aria-label="絞り込み" /></div>
+      <div class="ss-search">${ICONS.search}<input type="text" role="combobox" aria-expanded="true" aria-controls="${id}-list" aria-autocomplete="list" autocomplete="off" aria-label="Filter" /></div>
       <ul class="ss-options" role="listbox" id="${id}-list">
         ${choices
           .map(
@@ -71,7 +71,7 @@ export function makeSearchable(select: HTMLSelectElement, avatarColors?: Map<str
               `<li role="option" id="${id}-opt-${i}" data-value="${esc(c.value)}" aria-selected="${c.value === select.value}">${avatar(c)}<span>${esc(c.label)}</span></li>`
           )
           .join('')}
-        <li class="ss-empty" hidden>該当するものはありません</li>
+        <li class="ss-empty" hidden>No matching options</li>
       </ul>`;
     wrap.appendChild(panel);
     trigger.setAttribute('aria-expanded', 'true');

@@ -130,7 +130,7 @@ export const POST = defineHandler(async (c) => {
           new RegExp(`(?:fix(?:es|ed)?|close(?:s|d)?|resolve(?:s|d)?)\\s+#?${issue.issue_key}\\b`, 'i').test(text);
 
         const safeUrl = safeGithubUrl(urlLink);
-        const commentBody = `**GitHub ${eventLabel}**: ${safeUrl ? `[詳細を見る](${safeUrl})` : ''}\n> ${text.slice(0, 300)}`;
+        const commentBody = `**GitHub ${eventLabel}**: ${safeUrl ? `[View details](${safeUrl})` : ''}\n> ${text.slice(0, 300)}`;
         const changeLog: ChangeLogEntry[] = [];
         const db = orm(env.DB);
         const now = nowSql();
@@ -138,8 +138,8 @@ export const POST = defineHandler(async (c) => {
         if (close) {
           changeLog.push({
             field: 'status_id',
-            label: '状態',
-            old: issue.status_name || '未設定',
+            label: 'Status',
+            old: issue.status_name || 'Unset',
             new: close.name,
             old_id: issue.status_id,
             new_id: close.id,

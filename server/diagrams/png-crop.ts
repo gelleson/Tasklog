@@ -15,7 +15,7 @@ export function cropPixels(page: Raster, region: CropRegion) {
   const { pixelWidth, pixelHeight, worldBounds } = page;
   if (pixelWidth * pixelHeight > MAX_PUBLIC_SOURCE_PIXELS || Math.max(pixelWidth, pixelHeight) > 4096) return tooLarge();
   const rect = insidePixels(worldBounds, pixelWidth, pixelHeight, region);
-  if (!rect) return invalid('ページ内の一部を1画素以上選んでください');
+  if (!rect) return invalid('Select at least 1 pixel within the page');
   if (rect.width * rect.height > MAX_PUBLIC_CROP_PIXELS) return tooLarge();
   return rect;
 }
@@ -27,9 +27,9 @@ function decodeData(bytes: Uint8Array, expected: number): Buffer {
     raw = inflateSync(Buffer.concat(parts), { maxOutputLength: expected });
   } catch (err) {
     if (!(err instanceof Error)) throw err;
-    return invalid('PNGを展開できません');
+    return invalid('Could not decompress PNG');
   }
-  if (raw.length !== expected) return invalid('PNGの画素数が一致しません');
+  if (raw.length !== expected) return invalid('PNG pixel count does not match');
   return raw;
 }
 
@@ -58,10 +58,10 @@ export function cropPng(bytes: Uint8Array, page: Raster, region: CropRegion) {
   const rect = cropPixels(page, region);
   if (bytes.length > 10 * 1024 * 1024) return tooLarge();
   const dims = pngSize(bytes);
-  if (page.pixelWidth !== dims.width || page.pixelHeight !== dims.height) return invalid('プレビューの寸法が一致しません');
+  if (page.pixelWidth !== dims.width || page.pixelHeight !== dims.height) return invalid('Preview dimensions do not match');
   const color = bytes[25];
   if (bytes[24] !== 8 || (color !== 2 && color !== 6) || bytes[28] !== 0)
-    return invalid('8ビットのRGBまたはRGBAの非インターレースPNGを使用してください');
+    return invalid('Use an 8-bit non-interlaced RGB or RGBA PNG');
   const channels = color === 6 ? 4 : 3;
   const stride = 1 + dims.width * channels;
   const rowBytes = rect.width * channels;

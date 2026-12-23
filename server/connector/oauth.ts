@@ -29,7 +29,7 @@ const scopesFor = (env: ConnectorEnv) =>
     return !scope.startsWith('diagrams:') || diagramsEnabled(env);
   });
 export const configured = (env: ConnectorEnv) => (env.MCP_CONNECTOR_SECRET?.length ?? 0) >= 32;
-export const unavailable = () => error('このスペースでは AI 連携の設定が完了していません。', 503, 'CONNECTOR_DISABLED');
+export const unavailable = () => error('AI connector setup is not complete for this space.', 503, 'CONNECTOR_DISABLED');
 const invalid = (code = 'invalid_request') => json({ error: code }, 400);
 
 export function metadata(env: ConnectorEnv, url: URL): Response | null {
@@ -55,7 +55,7 @@ export function metadata(env: ConnectorEnv, url: URL): Response | null {
 }
 
 export function challenge(env: ConnectorEnv, origin: string): Response {
-  return error('Tasklog に接続してください。', 401, 'UNAUTHORIZED', {
+  return error('Connect to Tasklog to continue.', 401, 'UNAUTHORIZED', {
     'WWW-Authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource${RESOURCE_PATH}", scope="${scopesFor(env).join(' ')}"`,
   });
 }
@@ -161,9 +161,9 @@ export async function grantAccess(env: ConnectorEnv, request: Request, user: Aut
   const url = new URL(request.url);
   const client = await authorization(env, url);
   const session = await requestSession(request, env.DB, user.id);
-  if (!client || !session) return error('接続リクエストが無効です。連携元でやり直してください。', 400);
+  if (!client || !session) return error('Invalid connection request. Please restart from the connected app.', 400);
   const body = await parseBody(request);
-  if (body.userId !== user.id) return error('ログイン中のアカウントが変わりました。', 409);
+  if (body.userId !== user.id) return error('The signed-in account has changed.', 409);
   const callback = new URL(client.redirect);
   callback.searchParams.set('iss', url.origin);
   if (url.searchParams.has('state')) callback.searchParams.set('state', url.searchParams.get('state')!);
@@ -172,7 +172,7 @@ export async function grantAccess(env: ConnectorEnv, request: Request, user: Aut
     return json({ redirect: callback.href, decision: 'deny', client: client.name });
   }
   const projects = body.action === 'allow' && (await selectedProjects(env.DB, user, body.projects));
-  if (!projects) return error('共有するプロジェクトを選び直してください。', 400);
+  if (!projects) return error('Please reselect the projects to share.', 400);
   const canWrite = client.scope.includes('tasks:write') && body.write === true;
   const canReadContent = client.scope.includes('content:read') && body.content === true;
   const canWriteContent = canReadContent && client.scope.includes('content:write') && body.contentWrite === true;

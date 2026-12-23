@@ -75,7 +75,7 @@ interface CommentLine {
   author: string | null;
 }
 
-/** In an id list, `none` stands for 未設定: the issue has no value in that field. */
+/** In an id list, `none` stands for unset: the issue has no value in that field. */
 const NONE = 'none';
 
 /** Repeatable id parameters and the issue column each narrows. */
@@ -101,13 +101,13 @@ const FLAG_PARAMS: Record<string, string> = {
 
 /**
  * Inclusive date ranges. Timestamps compare by their date part, the part the screen shows.
- * A range and the 未設定 flag of the same date contradict each other, so asking for both is an error.
+ * A range and the unset flag of the same date contradict each other, so asking for both is an error.
  */
 const DATE_RANGES: { label: string; since: string; until: string; column: string; unsetFlag: string | null }[] = [
-  { label: '登録日', since: 'createdSince', until: 'createdUntil', column: 'substr(i.created_at, 1, 10)', unsetFlag: null },
-  { label: '更新日', since: 'updatedSince', until: 'updatedUntil', column: 'substr(i.updated_at, 1, 10)', unsetFlag: null },
-  { label: '開始日', since: 'startDateSince', until: 'startDateUntil', column: "COALESCE(i.start_date, '')", unsetFlag: 'startDateUnset' },
-  { label: '期限日', since: 'dueDateSince', until: 'dueDateUntil', column: "COALESCE(i.due_date, '')", unsetFlag: 'dueDateUnset' },
+  { label: 'Created Date', since: 'createdSince', until: 'createdUntil', column: 'substr(i.created_at, 1, 10)', unsetFlag: null },
+  { label: 'Updated Date', since: 'updatedSince', until: 'updatedUntil', column: 'substr(i.updated_at, 1, 10)', unsetFlag: null },
+  { label: 'Start Date', since: 'startDateSince', until: 'startDateUntil', column: "COALESCE(i.start_date, '')", unsetFlag: 'startDateUnset' },
+  { label: 'Due Date', since: 'dueDateSince', until: 'dueDateUntil', column: "COALESCE(i.due_date, '')", unsetFlag: 'dueDateUnset' },
 ];
 
 /** Sort keys and the expressions they order by. Empty nullable values sort last. */
@@ -122,7 +122,7 @@ const SORTS: Record<string, { expr: string; nullable: boolean }[]> = {
   assignee: [{ expr: 'u.name', nullable: true }],
   status: [{ expr: 'st.display_order', nullable: true }],
   category: [{ expr: 'c.name', nullable: true }],
-  // Priority ids run 2 (高) to 4 (低), so negating them makes ascending mean 低 to 高.
+  // Priority ids run 2 (High) to 4 (Low), so negating them makes ascending mean Low to High.
   priority: [{ expr: '-i.priority_id', nullable: false }],
   milestone: [{ expr: 'm.name', nullable: true }],
   created: [{ expr: 'i.created_at', nullable: false }],
@@ -229,7 +229,7 @@ function parseFilter(sp: URLSearchParams, user: AuthUser): ParseResult<SearchFil
     if (values.length === 0) continue;
     const ids = values.filter((v) => v !== NONE);
     if (ids.some((v) => !/^\d+$/.test(v)) || (!allowsNone && ids.length < values.length)) {
-      return { value: null, problem: `${param} には${allowsNone ? '数値か none' : '数値'}を指定してください` };
+      return { value: null, problem: `${param} must be ${allowsNone ? 'a number or none' : 'a number'}` };
     }
     const isCategory = param === 'categoryId';
     const terms = ids.length ? [isCategory ? ANY_CATEGORY_SQL : `${column} ${IN_JSON_LIST}`] : [];
@@ -246,7 +246,7 @@ function parseFilter(sp: URLSearchParams, user: AuthUser): ParseResult<SearchFil
   if (assigneeValues.length > 0) {
     const ids = assigneeValues.filter((v) => v !== NONE);
     if (ids.some((v) => !/^\d+$/.test(v))) {
-      return { value: null, problem: 'assigneeId には数値か none を指定してください' };
+      return { value: null, problem: 'assigneeId must be a number or none' };
     }
     const terms: string[] = [];
     if (ids.length) {
@@ -266,7 +266,7 @@ function parseFilter(sp: URLSearchParams, user: AuthUser): ParseResult<SearchFil
   const reviewerValues = sp.getAll('reviewerId');
   if (reviewerValues.length > 0) {
     if (reviewerValues.some((v) => !/^\d+$/.test(v))) {
-      return { value: null, problem: 'reviewerId には数値を指定してください' };
+      return { value: null, problem: 'reviewerId must be a number' };
     }
     const jsonIds = JSON.stringify(reviewerValues.map(Number));
     where.push(PROJECT_PEOPLE.reviewer);
@@ -278,7 +278,7 @@ function parseFilter(sp: URLSearchParams, user: AuthUser): ParseResult<SearchFil
   if (ballValues.length > 0) {
     const ids = ballValues.filter((v) => v !== NONE);
     if (ids.some((v) => !/^\d+$/.test(v))) {
-      return { value: null, problem: 'ballHolderId には数値か none を指定してください' };
+      return { value: null, problem: 'ballHolderId must be a number or none' };
     }
     const terms: string[] = [];
     if (ids.length) {
@@ -303,7 +303,7 @@ function parseFilter(sp: URLSearchParams, user: AuthUser): ParseResult<SearchFil
   for (const [param, condition] of Object.entries(FLAG_PARAMS)) {
     const value = sp.get(param);
     if (value === null || value === 'false') continue;
-    if (value !== 'true') return { value: null, problem: `${param} には true か false を指定してください` };
+    if (value !== 'true') return { value: null, problem: `${param} must be true or false` };
     where.push(condition);
   }
 
@@ -322,9 +322,9 @@ function parseFilter(sp: URLSearchParams, user: AuthUser): ParseResult<SearchFil
     ] as const) {
       if (!raw) continue;
       const date = parseDate(raw);
-      if (!date) return { value: null, problem: `${range.label}は YYYY/MM/DD の形式で入力してください` };
+      if (!date) return { value: null, problem: `${range.label} must be in YYYY/MM/DD format` };
       if (range.unsetFlag && sp.get(range.unsetFlag) === 'true') {
-        return { value: null, problem: `${range.label}の範囲と未設定は同時に指定できません` };
+        return { value: null, problem: `${range.label} range and unset flag cannot be specified together` };
       }
       if (isUntil) {
         where.push(isTimestamp ? `${col} < ?` : `${col} > '' AND ${col} <= ?`);
@@ -372,15 +372,15 @@ function parseFilter(sp: URLSearchParams, user: AuthUser): ParseResult<SearchFil
 function parseOrder(sp: URLSearchParams): ParseResult<SearchOrder> {
   const sort = sp.get('sort') || 'updated';
   const expressions = Object.hasOwn(SORTS, sort) ? SORTS[sort] : null;
-  if (!expressions) return { value: null, problem: `sort には ${Object.keys(SORTS).join(', ')} のいずれかを指定してください` };
+  if (!expressions) return { value: null, problem: `sort must be one of: ${Object.keys(SORTS).join(', ')}` };
   const order = sp.get('order') || 'desc';
-  if (order !== 'asc' && order !== 'desc') return { value: null, problem: 'order には asc か desc を指定してください' };
+  if (order !== 'asc' && order !== 'desc') return { value: null, problem: 'order must be asc or desc' };
   const direction = order.toUpperCase();
   const offsetRaw = sp.get('offset') || '0';
   const countRaw = sp.get('count') || String(COUNT_DEFAULT);
-  if (!/^\d+$/.test(offsetRaw)) return { value: null, problem: 'offset には 0 以上の整数を指定してください' };
+  if (!/^\d+$/.test(offsetRaw)) return { value: null, problem: 'offset must be a non-negative integer' };
   const count = /^\d+$/.test(countRaw) ? Number(countRaw) : 0;
-  if (count < 1 || count > COUNT_MAX) return { value: null, problem: `count には 1 から ${COUNT_MAX} の整数を指定してください` };
+  if (count < 1 || count > COUNT_MAX) return { value: null, problem: `count must be an integer between 1 and ${COUNT_MAX}` };
   const keys = expressions.map(({ expr, nullable }) => (nullable ? `(${expr}) IS NULL, ${expr} ${direction}` : `${expr} ${direction}`));
   return { value: { sort, orderBy: `${keys.join(', ')}, i.id ${direction}`, offset: Number(offsetRaw), count }, problem: null };
 }
@@ -449,28 +449,28 @@ async function csvResponse(
   const commentColumns = Math.max(0, ...[...commentsByIssue.values()].map((lines) => lines.length));
 
   const header = [
-    'キー',
-    'プロジェクト名',
-    '種別',
-    '件名',
-    '詳細',
-    '状態',
-    '優先度',
-    '完了理由',
-    '担当者',
-    '登録者',
-    'カテゴリー',
-    'マイルストーン',
-    '開始日',
-    '期限日',
-    '予定時間',
-    '実績時間',
-    '登録日',
-    '更新日',
-    '親課題',
-    ...Array.from({ length: commentColumns }, (_, n) => `コメント${n + 1}`),
-    '開始時刻',
-    '期限時刻',
+    'Key',
+    'Project Name',
+    'Issue Type',
+    'Summary',
+    'Description',
+    'Status',
+    'Priority',
+    'Resolution',
+    'Assignee',
+    'Creator',
+    'Category',
+    'Milestone',
+    'Start Date',
+    'Due Date',
+    'Estimated Hours',
+    'Actual Hours',
+    'Created',
+    'Updated',
+    'Parent Issue',
+    ...Array.from({ length: commentColumns }, (_, n) => `Comment ${n + 1}`),
+    'Start Time',
+    'Due Time',
   ];
   const rows = issues.map((r) => {
     const comments = commentsByIssue.get(r.id) ?? [];

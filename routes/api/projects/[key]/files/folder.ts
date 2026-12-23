@@ -14,13 +14,13 @@ export const POST = defineHandler(async (c) => {
 
   const body = await parseBody(request);
   if (body.name !== undefined && typeof body.name !== 'string') {
-    return error('フォルダ名は文字列で指定してください', 400);
+    return error('Folder name must be a string', 400);
   }
   if (body.folder !== undefined && body.folder !== null && typeof body.folder !== 'string') {
-    return error('フォルダパスは文字列で指定してください', 400);
+    return error('Folder path must be a string', 400);
   }
   const name = (body.name || '').trim().replace(/[\\/]/g, '');
-  if (!name) return error('フォルダ名を入力してください', 400);
+  if (!name) return error('Please enter a folder name', 400);
   const parent = normalizeFolder(body.folder);
   const res = await env.DB.prepare(
     `INSERT INTO attachments (project_id, folder_path, is_shared_file, is_folder, filename, uploaded_by, created_at)

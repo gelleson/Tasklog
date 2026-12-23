@@ -8,21 +8,21 @@ function repoPath(r: ApiData) {
 }
 
 function source(r: ApiData) {
-  return r.repo ? `${esc(r.owner)}/${esc(r.repo)}` : '手動登録';
+  return r.repo ? `${esc(r.owner)}/${esc(r.repo)}` : 'Manual';
 }
 
 function issueRow(issue: ApiData, plan: ApiData, included?: Set<number>) {
   const href = '/view/' + encodeURIComponent(issue.issue_key);
   const labels: string[] = [];
   if (included) {
-    if (included.has(issue.id)) labels.push('収録済み');
-    if (issue.is_closed) labels.push('現在は完了');
-    else if (issue.milestone_id !== plan.id) labels.push(issue.milestone_name ? `${issue.milestone_name} へ移動` : '予定から除外');
+    if (included.has(issue.id)) labels.push('Included');
+    if (issue.is_closed) labels.push('Now closed');
+    else if (issue.milestone_id !== plan.id) labels.push(issue.milestone_name ? `Moved to ${issue.milestone_name}` : 'Removed from milestone');
   } else {
     if (issue.issue_type_name) labels.push(issue.issue_type_name);
     if (issue.planned === false) {
       const early = issue.due && plan.release_due_date && issue.due > plan.release_due_date;
-      labels.push(early ? `前倒し · ${issue.milestone_name} 予定` : '計画外');
+      labels.push(early ? `Early · planned for ${issue.milestone_name}` : 'Unplanned');
     }
   }
   return `<a class="release-issue" href="${href}" data-nav="${href}">
@@ -35,33 +35,33 @@ function issueRow(issue: ApiData, plan: ApiData, included?: Set<number>) {
 
 function issueList(items: ApiData[], plan: ApiData, included?: Set<number>) {
   if (items.length === 0)
-    return `<p class="release-message">${included ? '未完了の課題はありません。' : '収録課題はまだ紐付いていません。'}</p>`;
+    return `<p class="release-message">${included ? 'No open issues.' : 'No issues are linked yet.'}</p>`;
   return items.map((i) => issueRow(i, plan, included)).join('');
 }
 
 function changes(data: ApiData) {
   const { release, pulls } = data;
   const sections = new Map<string, string[]>([
-    ['機能追加', []],
-    ['修正', []],
-    ['その他の変更', []],
+    ['Features', []],
+    ['Fixes', []],
+    ['Other Changes', []],
   ]);
   for (const pull of pulls) {
     const kind = /^(?:feat(?:ure)?\b|機能追加|新機能)/i.test(pull.title)
-      ? '機能追加'
+      ? 'Features'
       : /^(?:fix\b|bugfix\b|修正|不具合)/i.test(pull.title)
-        ? '修正'
-        : 'その他の変更';
+        ? 'Fixes'
+        : 'Other Changes';
     sections.get(kind)!
       .push(`<a href="${repoPath(release)}/pull/${pull.number}" target="_blank" rel="noopener noreferrer" class="release-pr">
-      <strong>#${pull.number}</strong> <span>${esc(pull.title || 'プルリクエスト')}</span> ${ICONS.externalLink}</a>`);
+      <strong>#${pull.number}</strong> <span>${esc(pull.title || 'Pull Request')}</span> ${ICONS.externalLink}</a>`);
   }
   return (
     Array.from(sections, ([name, links]) => (links.length ? `<h4>${name} <span>${links.length}</span></h4>${links.join('')}` : '')).join(
       ''
     ) +
     (release.notes
-      ? `<details class="release-notes" ${pulls.length ? '' : 'open'}><summary>リリースノート</summary><p>${esc(release.notes)}</p></details>`
+      ? `<details class="release-notes" ${pulls.length ? '' : 'open'}><summary>Release Notes</summary><p>${esc(release.notes)}</p></details>`
       : '')
   );
 }
@@ -69,35 +69,35 @@ function changes(data: ApiData) {
 function progress(data: ApiData, current: boolean) {
   const view = current ? data.current : data.snapshot;
   const { milestone, total, remaining, closed, open_issues } = view;
-  const range = [milestone.start_date, milestone.release_due_date].map(formatDateShort).join(' 〜 ');
+  const range = [milestone.start_date, milestone.release_due_date].map(formatDateShort).join(' - ');
   const missing = remaining - open_issues.length;
   const graph = burndownChart(view, [data.release]);
   const included = new Set<number>(data.issues.map((i: ApiData) => i.id));
   return `<div class="release-heading">
-    <div><h3>マイルストーン ${esc(milestone.name)}</h3>
+    <div><h3>Milestone ${esc(milestone.name)}</h3>
       ${milestone.start_date && milestone.release_due_date ? `<small>${esc(range)}</small>` : ''}
     </div>
     ${
       data.current
-        ? `<div class="release-switch" role="group" aria-label="集計時点">
-      <button data-at="published" aria-pressed="${!current}">公開時点</button>
-      <button data-at="current" aria-pressed="${current}">現在</button>
+        ? `<div class="release-switch" role="group" aria-label="Snapshot time">
+      <button data-at="published" aria-pressed="${!current}">At release</button>
+      <button data-at="current" aria-pressed="${current}">Current</button>
     </div>`
         : ''
     }
   </div>
   <div class="release-totals">
-    <span>残り <strong>${remaining}</strong> 件</span>
-    <span>${closed} / ${total} 件完了</span>
-    ${graph ? '<small>日別 · UTC</small>' : ''}
+    <span><strong>${remaining}</strong> remaining</span>
+    <span>${closed} / ${total} closed</span>
+    ${graph ? '<small>Daily · UTC</small>' : ''}
   </div>
   ${graph}
   <div class="release-heading release-subhead">
-    <h4>${current ? '現在の未完了課題' : '公開時点の未完了課題'} <span>${remaining}</span></h4>
-    ${remaining ? '<small>現在の状態</small>' : ''}
+    <h4>${current ? 'Current open issues' : 'Open issues at release'} <span>${remaining}</span></h4>
+    ${remaining ? '<small>Current status</small>' : ''}
   </div>
   ${remaining && !open_issues.length ? '' : issueList(open_issues, milestone, included)}
-  ${missing > 0 ? `<small>削除などで表示できない課題が ${missing} 件あります。</small>` : ''}`;
+  ${missing > 0 ? `<small>${missing} issue(s) cannot be shown because they were deleted or are inaccessible.</small>` : ''}`;
 }
 
 function releaseContent(data: ApiData, canManage: boolean) {
@@ -107,36 +107,36 @@ function releaseContent(data: ApiData, canManage: boolean) {
     : source(r);
   const coverage =
     r.coverage === 'notes'
-      ? 'リリースノートをもとに表示しています。公開直後はタグ間の比較が終わるまで少し時間がかかります。'
+      ? 'Displayed from release notes. Right after publishing, comparing tags may take a moment to finish.'
       : r.coverage === 'partial'
-        ? '取得できなかった変更や PR があるため、収録課題がすべて表示されていない場合があります。'
+        ? 'Some changes or PRs could not be fetched, so the included issues list may be incomplete.'
         : '';
   const content = changes(data);
   return `<div class="card release-overview">
     <div class="release-heading">
       <div><h2>${esc(r.tag)}</h2>
-      <div class="release-meta"><span>${esc(formatDateTime(r.published_at))} 公開</span> ${external}</div></div>
-      ${canManage ? `<button class="btn btn-sm" data-edit>${ICONS.settings} 設定</button>` : ''}
+      <div class="release-meta"><span>Published ${esc(formatDateTime(r.published_at))}</span> ${external}</div></div>
+      ${canManage ? `<button class="btn btn-sm" data-edit>${ICONS.settings} Settings</button>` : ''}
     </div>
     ${
       snapshot
-        ? `<section class="release-progress" aria-label="マイルストーンの進捗">${progress(data, false)}</section>`
-        : `<p class="release-message">マイルストーンは未設定です。${canManage ? '「設定」から紐付けると、公開時の残件数を確認できます。' : ''}</p>`
+        ? `<section class="release-progress" aria-label="Milestone progress">${progress(data, false)}</section>`
+        : `<p class="release-message">No milestone linked.${canManage ? ' Link one in Settings to view remaining issues at release.' : ''}</p>`
     }
   </div>
   <section class="card release-section">
-    <h3>収録課題 <span>${issues.length}</span></h3>
+    <h3>Included Issues <span>${issues.length}</span></h3>
     ${coverage ? `<p class="release-notice">${coverage}</p>` : ''}
     ${issueList(issues, snapshot?.milestone)}
   </section>
-  ${content ? `<section class="card release-section"><h3>変更内容</h3>${content}</section>` : ''}`;
+  ${content ? `<section class="card release-section"><h3>Changes</h3>${content}</section>` : ''}`;
 }
 
 function historyEntry(projectKey: string, row: ApiData, selected: string) {
   return `<a href="${esc(releasePath(projectKey, row.id))}" data-release="${esc(row.id)}" ${row.id === selected ? 'aria-current="page"' : ''}>
     <strong>${esc(row.tag)}</strong>
     <small>${esc(formatDateTime(row.published_at).slice(0, 10))} · ${source(row)}</small>
-    ${row.milestone_name ? `<span>${ICONS.flag} ${esc(row.milestone_name)} · 公開時 残り ${row.remaining} 件</span>` : '<span>マイルストーン未設定</span>'}
+    ${row.milestone_name ? `<span>${ICONS.flag} ${esc(row.milestone_name)} · ${row.remaining} remaining at release</span>` : '<span>No milestone</span>'}
   </a>`;
 }
 
@@ -148,23 +148,23 @@ export async function renderReleases(container: HTMLElement, projectKey: string)
   const canManage = page.can_manage;
   const guide =
     state.currentProject?.git_enabled && state.projectMeta?.githubRepos?.length
-      ? 'GitHub の Webhook で「Releases」を選択すると、正式版の公開時に自動登録されます。'
-      : '公開したバージョンと収録課題を手動で登録できます。';
+      ? 'Select "Releases" in your GitHub webhook to automatically register published releases.'
+      : 'Manually register published versions and their included issues.';
   container.innerHTML = `<div class="release-page">
-    <header class="release-heading"><h1>リリース</h1>
-    ${canManage ? `<button class="btn btn-primary" data-add>${ICONS.plus} リリースを登録</button>` : ''}</header>
+    <header class="release-heading"><h1>Releases</h1>
+    ${canManage ? `<button class="btn btn-primary" data-add>${ICONS.plus} Register Release</button>` : ''}</header>
     ${
       selected
         ? `<div class="release-layout">
-      <nav class="card release-history" aria-label="リリース履歴">
-        <h2 class="card-header">リリース履歴</h2>
+      <nav class="card release-history" aria-label="Release history">
+        <h2 class="card-header">Release History</h2>
         <div data-versions></div>
-        <button class="btn btn-sm" data-more ${page.has_more ? '' : 'hidden'}>さらに読み込む</button>
+        <button class="btn btn-sm" data-more ${page.has_more ? '' : 'hidden'}>Load more</button>
       </nav>
       <div class="release-detail"></div>
     </div>`
-        : `<div class="card empty-state"><h2>リリースはまだありません</h2>
-      <p>${canManage ? guide : 'プロジェクト管理者が登録すると、収録課題とマイルストーンの進捗が表示されます。'}</p></div>`
+        : `<div class="card empty-state"><h2>No releases yet</h2>
+      <p>${canManage ? guide : 'Once a Project Admin registers a release, its included issues and milestone progress will appear here.'}</p></div>`
     }
   </div>`;
   const add = container.querySelector<HTMLButtonElement>('[data-add]');
@@ -188,7 +188,7 @@ export async function renderReleases(container: HTMLElement, projectKey: string)
     selected = id;
     const seq = ++request;
     drawList();
-    detail.innerHTML = '<p role="status">リリースを読み込んでいます…</p>';
+    detail.innerHTML = '<p role="status">Loading release...</p>';
     try {
       const data = await api(apiPath + '/' + encodeURIComponent(id));
       if (seq !== request) return;
@@ -209,7 +209,7 @@ export async function renderReleases(container: HTMLElement, projectKey: string)
         };
     } catch (err) {
       if (seq !== request) return;
-      detail.innerHTML = `<div class="card card-body" role="alert">${esc((err as Error).message)} <button class="btn">再試行</button></div>`;
+      detail.innerHTML = `<div class="card card-body" role="alert">${esc((err as Error).message)} <button class="btn">Retry</button></div>`;
       detail.querySelector('button')!.onclick = () => void show(id);
     }
   }

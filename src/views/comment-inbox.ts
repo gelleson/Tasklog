@@ -69,29 +69,29 @@ type Counts = { unreadCount: number; attentionCount: number; unreadNotifications
 type Page = Counts & { notifications: Card[]; nextBefore: number | null };
 
 function reasonLabel(card: Card) {
-  if (card.reason === 'mention') return 'メンション';
-  if (card.review_requested && card.reason === 'assign') return '担当・確認依頼';
-  if (card.reason === 'review' || card.review_requested) return '確認依頼';
-  if (card.reason === 'assign') return '担当に追加';
-  if (card.reason === 'create') return '新規作成';
-  if (card.has_ball) return '自分の番';
-  return card.comment_id ? 'コメント' : '更新';
+  if (card.reason === 'mention') return 'Mention';
+  if (card.review_requested && card.reason === 'assign') return 'Assigned & Review Request';
+  if (card.reason === 'review' || card.review_requested) return 'Review Request';
+  if (card.reason === 'assign') return 'Assigned';
+  if (card.reason === 'create') return 'Created';
+  if (card.has_ball) return 'Your Turn';
+  return card.comment_id ? 'Comment' : 'Update';
 }
 
 function inboxBody(projectKey?: string) {
   return `
-    <div class="notif-tabs" role="group" aria-label="通知の絞り込み">
-      <button type="button" class="notif-tab" data-filter="unread">未読 <span class="notif-tab-badge"></span></button>
-      <button type="button" class="notif-tab" data-filter="attention">要確認 <span class="notif-tab-badge"></span></button>
-      <button type="button" class="notif-tab" data-filter="read">既読</button>
-      <button type="button" class="notif-tab" data-filter="responses">応答</button>
+    <div class="notif-tabs" role="group" aria-label="Filter notifications">
+      <button type="button" class="notif-tab" data-filter="unread">Unread <span class="notif-tab-badge"></span></button>
+      <button type="button" class="notif-tab" data-filter="attention">Needs Attention <span class="notif-tab-badge"></span></button>
+      <button type="button" class="notif-tab" data-filter="read">Read</button>
+      <button type="button" class="notif-tab" data-filter="responses">Reactions</button>
     </div>
     <div class="inbox-stage">
       <div class="inbox-toolbar">
-        <span class="inbox-project">${projectKey ? esc(state.currentProject?.name || projectKey) : projectSelect('お知らせをプロジェクトで絞り込む', document.querySelector<HTMLSelectElement>('#personal-work select')?.value)}</span>
-        <span class="inbox-scope" hidden>メンション・確認依頼・自分のボール</span>
+        <span class="inbox-project">${projectKey ? esc(state.currentProject?.name || projectKey) : projectSelect('Filter notifications by project', document.querySelector<HTMLSelectElement>('#personal-work select')?.value)}</span>
+        <span class="inbox-scope" hidden>Mentions, review requests, and your ball</span>
         <span class="inbox-remaining"></span>
-        <button type="button" class="inbox-back" title="既読・未読とピン留め、応答を戻します。送信した返信は残ります" disabled>${icon('undo', 15)} ひとつ戻る</button>
+        <button type="button" class="inbox-back" title="Undoes read/unread, pin, and reaction. Sent replies remain." disabled>${icon('undo', 15)} Undo</button>
       </div>
       <div class="inbox-responses" hidden></div>
       <div class="inbox-list" hidden></div>
@@ -100,13 +100,13 @@ function inboxBody(projectKey?: string) {
       <div class="inbox-error" role="alert" hidden></div>
       <div class="inbox-controls" hidden>
         <div class="inbox-response-row">
-        <div class="inbox-reactions" role="group" aria-label="右スワイプで送る応答">
+        <div class="inbox-reactions" role="group" aria-label="Reaction sent on right swipe">
           ${reactionChoices()}
         </div>
-        <button type="button" class="btn" data-reply>${icon('comment')} 返信</button></div>
+        <button type="button" class="btn" data-reply>${icon('comment')} Reply</button></div>
         <div class="inbox-actions">
           <button type="button" class="btn" data-unread>${icon('chevronLeft')} <span></span></button>
-          <button type="button" class="btn" data-pin>${icon('arrowUp')} ピン留め</button>
+          <button type="button" class="btn" data-pin>${icon('arrowUp')} Pin</button>
           <button type="button" class="btn btn-primary" data-read><span></span> ${icon('chevronRight')}</button>
         </div>
       </div>
@@ -115,8 +115,8 @@ function inboxBody(projectKey?: string) {
         <label for="inbox-text"></label>
         <textarea class="form-control" rows="3" id="inbox-text" required></textarea>
         <div class="flex items-center justify-between gap-2">
-          <button type="button" class="btn" data-cancel>キャンセル</button>
-          <button type="submit" class="btn btn-primary">${icon('send', 15)} 返信して既読にする</button>
+          <button type="button" class="btn" data-cancel>Cancel</button>
+          <button type="submit" class="btn btn-primary">${icon('send', 15)} Reply & Mark Read</button>
         </div>
       </form>
     </div>`;
@@ -135,12 +135,12 @@ function issueUrl(card: Card) {
       : '/';
 }
 function changeSummary(card: Card) {
-  if (card.review_requested && card.reason === 'assign') return '担当者に追加され、確認を依頼されました。';
-  if (card.reason === 'assign') return '担当者に追加されました。';
-  if (card.reason === 'review') return '確認を依頼されました。';
-  if (card.reason === 'ball') return 'あなたにボールが渡されました。';
-  if (card.reason === 'create') return '課題が作成されました。';
-  return card.issue_key ? '課題が更新されました。' : '新しいお知らせが届きました。';
+  if (card.review_requested && card.reason === 'assign') return 'You were added as an Assignee and requested to review.';
+  if (card.reason === 'assign') return 'You were added as an Assignee.';
+  if (card.reason === 'review') return 'You were requested to review.';
+  if (card.reason === 'ball') return 'The ball was passed to you.';
+  if (card.reason === 'create') return 'An issue was created.';
+  return card.issue_key ? 'An issue was updated.' : 'You have a new notification.';
 }
 
 export function toggleGlobalInbox(view: View, manage: () => void) {
@@ -153,13 +153,13 @@ export function toggleGlobalInbox(view: View, manage: () => void) {
   const dialog = document.createElement('dialog');
   dialog.className = 'global-inbox comment-inbox';
   dialog.tabIndex = -1;
-  dialog.setAttribute('aria-label', 'お知らせ');
+  dialog.setAttribute('aria-label', 'Notifications');
   dialog.dataset.view = view;
-  dialog.innerHTML = `<div class="inbox-title"><h2>お知らせ</h2>
- <div class="inbox-modes"><button type="button" data-mode="list">${icon('list', 15)} 一覧</button>
- <button type="button" data-mode="cards">${icon('cards', 16)} カード</button></div>
- <button type="button" class="icon-btn" data-manage aria-label="通知設定・スヌーズ・一括既読" title="通知設定・スヌーズ・一括既読">${icon('sliders', 16)}</button>
- <button type="button" class="icon-btn" data-close aria-label="お知らせを閉じる">${icon('close', 18)}</button></div>
+  dialog.innerHTML = `<div class="inbox-title"><h2>Notifications</h2>
+ <div class="inbox-modes"><button type="button" data-mode="list">${icon('list', 15)} List</button>
+ <button type="button" data-mode="cards">${icon('cards', 16)} Cards</button></div>
+ <button type="button" class="icon-btn" data-manage aria-label="Notification settings, snooze, and mark all read" title="Notification settings, snooze, and mark all read">${icon('sliders', 16)}</button>
+ <button type="button" class="icon-btn" data-close aria-label="Close notifications">${icon('close', 18)}</button></div>
  ${inboxBody()}`;
   document.querySelector('.app-shell')!.append(dialog);
   dialog.show();
@@ -189,7 +189,7 @@ export function toggleGlobalInbox(view: View, manage: () => void) {
     try {
       await fetchPage('limit=0');
     } catch (err) {
-      toast(`未読件数を更新できませんでした（${(err as Error).message}）`, 'error');
+      toast(`Failed to refresh unread count (${(err as Error).message})`, 'error');
     }
     document.getElementById('comment-inbox-trigger')?.dispatchEvent(new window.Event('refresh'));
   }
@@ -203,7 +203,7 @@ export function mountCommentInbox(actions: HTMLElement, projectKey: string) {
   button.id = 'comment-inbox-trigger';
   button.className = 'btn-pill';
   button.setAttribute('aria-haspopup', 'dialog');
-  button.innerHTML = `${icon('comment')} コメント通知 <span class="notif-count-pill" hidden></span>`;
+  button.innerHTML = `${icon('comment')} Comment Notifications <span class="notif-count-pill" hidden></span>`;
   actions.prepend(button);
   const badge = button.querySelector('span')!;
   let revision = 0;
@@ -216,7 +216,7 @@ export function mountCommentInbox(actions: HTMLElement, projectKey: string) {
       button.removeAttribute('title');
       badge.hidden = page.unreadCount === 0;
       badge.textContent = String(page.unreadCount);
-      button.setAttribute('aria-label', `コメント通知、未読${page.unreadCount}件`);
+      button.setAttribute('aria-label', `Comment notifications, ${page.unreadCount} unread`);
       onCounts?.(page);
     }
     return page;
@@ -234,13 +234,13 @@ export function mountCommentInbox(actions: HTMLElement, projectKey: string) {
       if (current !== revision) return;
       badge.hidden = true;
       button.removeAttribute('aria-label');
-      button.title = `未読件数の取得に失敗しました。開いて再試行します（${(err as Error).message}）`;
+      button.title = `Failed to load unread count. Open to retry (${(err as Error).message})`;
     }
   }
   button.addEventListener('refresh', refresh);
   void refresh();
   button.onclick = () =>
-    openModal('コメント通知', inboxBody(projectKey), (dialog) => {
+    openModal('Comment Notifications', inboxBody(projectKey), (dialog) => {
       const update = bindInbox(dialog, project, fetchPage, refresh);
       onCounts = update;
       dialog.addEventListener('close', () => {
@@ -296,10 +296,10 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
   function updateRemaining() {
     const count = filter === 'attention' ? attention : filter === 'unread' ? unread : 0;
     const remaining = before === null ? Math.min(count, cards.length) : Math.max(0, count - skipped);
-    remainingLabel.textContent = view === 'cards' && remaining && cards.length ? `残り ${remaining}件` : '';
+    remainingLabel.textContent = view === 'cards' && remaining && cards.length ? `${remaining} remaining` : '';
     readAll.hidden = view !== 'list' || !count || !cards.length;
     readAll.querySelector('span')!.textContent =
-      `${scope?.value ? 'このプロジェクトの' : ''}${filter === 'attention' ? '要確認' : '未読'} ${count}件をすべて既読にする`;
+      `Mark all ${count} ${filter === 'attention' ? 'needs-attention' : 'unread'} notification${count === 1 ? '' : 's'}${scope?.value ? ' in this project' : ''} as read`;
   }
 
   function refreshChangedWork() {
@@ -370,16 +370,16 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
     reply.hidden = !card.comment_id;
     responseRow.hidden = !card.comment_id || !form.hidden;
     pin.disabled = !card.issue_id;
-    pin.innerHTML = icon('arrowUp', 15) + (card.pinned && !card.completed ? ' ピン済み' : ' ピン留め');
-    pin.title = card.issue_id ? '既読にして自分の仕事だけに保存' : '課題のないお知らせです';
+    pin.innerHTML = icon('arrowUp', 15) + (card.pinned && !card.completed ? ' Pinned' : ' Pin');
+    pin.title = card.issue_id ? 'Mark read and save to My Work' : 'Notification without an issue';
     for (const option of choices.querySelectorAll('button')) {
       option.setAttribute('aria-pressed', String(option.dataset.emoji === emoji));
     }
     const send = emoji && emoji !== card.my_reaction;
-    const action = send ? emoji : card.is_read ? '次へ' : '既読';
+    const action = send ? emoji : card.is_read ? 'Next' : 'Read';
     stack.querySelector('article')!.dataset.right = action;
-    readButton.querySelector('span')!.textContent = send ? `${emoji} 送って既読` : card.is_read ? '次へ' : '既読にする';
-    if (send) readButton.setAttribute('aria-label', `${REACTIONS[emoji]}を送って既読にする`);
+    readButton.querySelector('span')!.textContent = send ? `${emoji} Send & Read` : card.is_read ? 'Next' : 'Mark Read';
+    if (send) readButton.setAttribute('aria-label', `Send ${REACTIONS[emoji]} and mark read`);
     else readButton.removeAttribute('aria-label');
   }
 
@@ -395,24 +395,24 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
     list.innerHTML =
       cards
         .map((card, index) => {
-          const author = card.guest_author_name || card.sender_name || 'システム';
+          const author = card.guest_author_name || card.sender_name || 'System';
           const link = issueUrl(card);
           const saved = card.pinned && !card.completed;
           return `<div class="inbox-item ${card.is_read ? '' : 'unread'}">
        ${avatarHtml(author, safeColor(card.sender_color))}
        <div><a href="${link}" data-nav="${link}" data-open="${index}">
-       <div class="inbox-author"><strong>${esc(author)}</strong>${card.via_connector ? '<span>AI連携</span>' : ''}<span>${esc(reasonLabel(card))}</span><time>${esc(formatRelativeTimeJa(card.created_at))}</time></div>
-       <b>${esc(card.issue_key || card.project_name || '')}　${esc(card.issue_summary || reasonLabel(card))}</b>
-       <p>${card.is_internal ? '社内メモ · ' : ''}${esc(card.content ? commentSnippet(card.content) : changeSummary(card))}</p></a>
+       <div class="inbox-author"><strong>${esc(author)}</strong>${card.via_connector ? '<span>AI Connector</span>' : ''}<span>${esc(reasonLabel(card))}</span><time>${esc(formatRelativeTimeJa(card.created_at))}</time></div>
+       <b>${esc(card.issue_key || card.project_name || '')} ${esc(card.issue_summary || reasonLabel(card))}</b>
+       <p>${card.is_internal ? 'Internal Note - ' : ''}${esc(card.content ? commentSnippet(card.content) : changeSummary(card))}</p></a>
        <div class="inbox-item-buttons">
-       <button type="button" data-toggle="${index}">${icon('mail', 13)} ${card.is_read ? '未読に戻す' : '既読にする'}</button>
-       ${card.issue_id ? `<button type="button" data-save="${index}">${icon(saved ? 'pinOff' : 'pin', 13)} ${saved ? 'ピンを外す' : 'ピン留め'}</button>` : ''}
-       ${card.comment_id ? `<button type="button" data-answer="${index}">${icon('comment', 13)} 返信</button>` : ''}
+       <button type="button" data-toggle="${index}">${icon('mail', 13)} ${card.is_read ? 'Mark Unread' : 'Mark Read'}</button>
+       ${card.issue_id ? `<button type="button" data-save="${index}">${icon(saved ? 'pinOff' : 'pin', 13)} ${saved ? 'Unpin' : 'Pin'}</button>` : ''}
+       ${card.comment_id ? `<button type="button" data-answer="${index}">${icon('comment', 13)} Reply</button>` : ''}
        </div></div></div>`;
         })
-        .join('') + (before !== null ? '<button type="button" data-more class="btn">さらに表示</button>' : '');
+        .join('') + (before !== null ? '<button type="button" data-more class="btn">Show more</button>' : '');
     if (!cards.length && before === null) {
-      list.innerHTML = `<div class="inbox-empty">${icon('check', 22)}${filter === 'read' ? '既読' : filter === 'attention' ? '要確認' : '未読'}のお知らせはありません<button data-refresh class="btn">再読み込み</button></div>`;
+      list.innerHTML = `<div class="inbox-empty">${icon('check', 22)}No ${filter === 'read' ? 'read' : filter === 'attention' ? 'needs-attention' : 'unread'} notifications<button data-refresh class="btn">Reload</button></div>`;
     }
     list.scrollTop = scroll;
   }
@@ -426,44 +426,44 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
     stack.classList.toggle('has-more', cards.length > 1 || before !== null);
     if (!card) {
       const remaining = filter === 'attention' ? attention : filter === 'unread' ? unread : 0;
-      const noun = project ? 'コメント' : 'お知らせ';
-      const label = filter === 'attention' ? '要確認の未読' + noun : filter === 'read' ? '既読の' + noun : '未読の' + noun;
+      const noun = project ? 'comments' : 'notifications';
+      const label = filter === 'attention' ? 'unread needs-attention ' + noun : filter === 'read' ? 'read ' + noun : 'unread ' + noun;
       stack.innerHTML = `<div class="inbox-empty">
         ${icon('check', 28)}
-        <strong>${remaining || last ? 'ここまで確認しました' : `${label}はありません`}</strong>
-        ${remaining ? `<span>${label}が${remaining}件残っています</span>` : ''}
-        <button type="button" class="btn" data-refresh>${remaining ? '残りを確認する' : '再読み込み'}</button>
+        <strong>${remaining || last ? 'You are all caught up here' : `No ${label}`}</strong>
+        ${remaining ? `<span>${remaining} ${label} remaining</span>` : ''}
+        <button type="button" class="btn" data-refresh>${remaining ? 'Review remaining' : 'Reload'}</button>
       </div>`;
       stack.querySelector('button')!.onclick = () => load();
       return;
     }
-    const author = card.guest_author_name || card.sender_name || 'システム';
+    const author = card.guest_author_name || card.sender_name || 'System';
     const reason = reasonLabel(card);
     stack.innerHTML = `
-      <article class="inbox-card" aria-label="${esc(card.issue_key || card.project_name || 'お知らせ')} ${esc(reason)}">
+      <article class="inbox-card" aria-label="${esc(card.issue_key || card.project_name || 'Notification')} ${esc(reason)}">
         <div class="inbox-meta">
           ${!project && card.project_name ? `<span class="inbox-origin">${esc(card.project_name)}</span>` : ''}
           ${card.issue_key ? `<a href="${issueUrl(card)}" target="_blank" rel="noopener">${esc(card.issue_key)} ${icon('externalLink', 13)}</a>` : ''}
           ${card.status_name ? `<span class="pill pill-status" style="--pill:${safeColor(card.status_color)}">${esc(card.status_name)}</span>` : ''}
-          ${card.is_internal ? `<span class="inbox-internal">${icon('lock', 13)} 社内メモ</span>` : ''}
+          ${card.is_internal ? `<span class="inbox-internal">${icon('lock', 13)} Internal Note</span>` : ''}
           <time title="${esc(formatDateTime(card.created_at))}">${esc(formatRelativeTimeJa(card.created_at))}</time>
         </div>
         <h2>${esc(card.issue_summary || reason)}</h2>
         <div class="inbox-author">
           ${avatarHtml(author, safeColor(card.sender_color))}
-          <strong>${card.via_connector ? `${icon('sparkle', 14)} AI連携（${esc(author)}）` : esc(author)}</strong>
-          ${card.guest_author_name ? '<span>外部共有</span>' : ''}
+          <strong>${card.via_connector ? `${icon('sparkle', 14)} AI Connector (${esc(author)})` : esc(author)}</strong>
+          ${card.guest_author_name ? '<span>External Share</span>' : ''}
           <span class="notif-count-pill">${reason}</span>
         </div>
         <div class="md-body">${card.comment_id ? renderMarkdown(card.content, { allowExternalImages: false, diagrams: true }) : esc(changeSummary(card))}</div>
-        ${card.reply_id ? `<a class="inbox-reacted" href="/view/${encodeURIComponent(card.issue_key)}?comment=${card.reply_id}">返信済み ${icon('externalLink', 13)}</a>` : ''}
-        ${isReaction(card.my_reaction) ? `<div class="inbox-reacted"><span role="img" aria-label="${REACTIONS[card.my_reaction]}">${card.my_reaction}</span> 送信済み</div>` : ''}
+        ${card.reply_id ? `<a class="inbox-reacted" href="/view/${encodeURIComponent(card.issue_key)}?comment=${card.reply_id}">Replied ${icon('externalLink', 13)}</a>` : ''}
+        ${isReaction(card.my_reaction) ? `<div class="inbox-reacted"><span role="img" aria-label="${REACTIONS[card.my_reaction]}">${card.my_reaction}</span> Sent</div>` : ''}
         ${
           card.issue_id
             ? `<div class="inbox-work-preview">
-        <div>${icon('pin', 14)} ${card.pinned && !card.completed ? '自分の仕事にピン留め済み' : card.has_ball && !card.completed ? '自分の仕事・自分の番' : '自分の仕事にピン留め'}
+        <div>${icon('pin', 14)} ${card.pinned && !card.completed ? 'Pinned to My Work' : card.has_ball && !card.completed ? 'My Work - Your Turn' : 'Pin to My Work'}
         ${card.due_date ? `<span>${icon('calendar', 13)} ${esc(formatMonthDayJa(card.due_date))}</span>` : ''}</div>
-        <strong>${esc(card.issue_key)}　${esc(card.issue_summary)}</strong></div>`
+        <strong>${esc(card.issue_key)} ${esc(card.issue_summary)}</strong></div>`
             : ''
         }
       </article>`;
@@ -474,7 +474,7 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
     });
-    controls.querySelector('[data-unread] span')!.textContent = card.is_read ? '未読に戻す' : '未読のまま';
+    controls.querySelector('[data-unread] span')!.textContent = card.is_read ? 'Mark Unread' : 'Keep Unread';
     selectReaction();
     bindSwipe(
       article,
@@ -485,13 +485,13 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
 
   async function loadResponses(cursor: number | null) {
     if (!cursor) {
-      responses.innerHTML = '<h2>自分のコメントへの応答</h2><div class="response-list"></div>';
+      responses.innerHTML = '<h2>Reactions to Your Comments</h2><div class="response-list"></div>';
     }
     const list = responses.querySelector<HTMLElement>('.response-list')!;
     const more = responses.querySelector('button') ?? document.createElement('button');
     more.type = 'button';
     more.className = 'btn';
-    more.textContent = '読み込み中…';
+    more.textContent = 'Loading...';
     responses.append(more);
     try {
       const page: { reactions: ReceivedResponse[]; nextBefore: number | null } = await api(
@@ -509,18 +509,18 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
               <strong>${esc(row.sender_name)}</strong><span role="img" aria-label="${REACTIONS[row.emoji]}">${row.emoji}</span>
               <time title="${esc(formatDateTime(row.responded_at))}">${esc(formatRelativeTimeJa(row.responded_at))}</time>
             </div>
-            <strong>${esc(row.issue_key)}　${esc(row.issue_summary)} ${icon('externalLink', 12)}</strong>
-            <p>${row.is_internal ? '社内メモ · ' : ''}${esc(row.content)}</p>
+            <strong>${esc(row.issue_key)} ${esc(row.issue_summary)} ${icon('externalLink', 12)}</strong>
+            <p>${row.is_internal ? 'Internal Note - ' : ''}${esc(row.content)}</p>
           </a>`
         );
       }
-      if (!list.children.length) list.textContent = '届いた応答はありません';
+      if (!list.children.length) list.textContent = 'No reactions received yet';
       if (page.nextBefore) {
-        more.textContent = 'さらに表示';
+        more.textContent = 'Show more';
         more.onclick = () => load(page.nextBefore);
       } else more.remove();
     } catch (err) {
-      more.textContent = '再試行';
+      more.textContent = 'Retry';
       more.onclick = () => load(cursor);
       message((err as Error).message);
     }
@@ -542,7 +542,7 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
     message();
     stack.classList.remove('has-more');
     if (!append) {
-      stack.innerHTML = '<div class="inbox-empty">読み込み中...</div>';
+      stack.innerHTML = '<div class="inbox-empty">Loading...</div>';
       list.innerHTML = view === 'list' ? stack.innerHTML : '';
       list.scrollTop = 0;
     }
@@ -563,7 +563,7 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
     } catch (err) {
       const target = view === 'list' ? list : stack;
       if (!append) {
-        target.innerHTML = '<div class="inbox-empty"><button type="button" class="btn">再試行</button></div>';
+        target.innerHTML = '<div class="inbox-empty"><button type="button" class="btn">Retry</button></div>';
         target.querySelector('button')!.onclick = () => load(cursor);
       }
       message((err as Error).message);
@@ -579,7 +579,7 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
     reload.type = 'button';
     reload.className = 'btn';
     reload.dataset.reloadCard = '';
-    reload.textContent = '最新の状態を確認';
+    reload.textContent = 'Check latest status';
     error.append(' ', reload);
     reload.onclick = async () => {
       if (busy || !cards.includes(card)) return;
@@ -591,7 +591,7 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
         if (!dialog.open || !dialog.isConnected) return;
         const latest = page.notifications.at(0);
         if (latest?.id !== card.id || latest.comment_id !== card.comment_id || latest.is_internal !== card.is_internal) {
-          message('元のコメントを同じ公開範囲で取得できませんでした。');
+          message('Could not retrieve the original comment with the same visibility.');
           return;
         }
         cards[cards.indexOf(card)] = latest;
@@ -600,7 +600,7 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
         if (!form.hidden) replyRequestId = operationId();
         message();
         draw();
-        result.textContent = latest.is_read ? '更新しました（既読）' : '更新しました（未読）';
+        result.textContent = latest.is_read ? 'Updated (read)' : 'Updated (unread)';
       } catch (err) {
         showConflict(card, (err as Error).message);
       } finally {
@@ -673,7 +673,7 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
           }
           busy = false;
           await load();
-          result.textContent = '返信済みです';
+          result.textContent = 'Already replied';
           return;
         }
         void refresh();
@@ -709,13 +709,13 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
       }
       last = { card, changed, sent, index, workVersion };
       if (pinAction) {
-        result.textContent = savePin ? '「自分の仕事」にピン留めしました' : 'ピン留めを外しました';
+        result.textContent = savePin ? 'Pinned to My Work' : 'Unpinned';
         const issueId = card.issue_id;
         if (savePin && issueId) {
           const show = document.createElement('button');
           show.type = 'button';
           show.className = 'inbox-show-work';
-          show.textContent = '仕事を見る';
+          show.textContent = 'View Work';
           show.onclick = () => {
             dialog.close();
             if (document.getElementById('personal-work')) {
@@ -724,12 +724,12 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
           };
           result.append(show);
         }
-      } else if (content) result.textContent = '返信しました';
-      else if (sent) result.textContent = `${card.issue_key} に ${sent} を送信`;
-      else if (changed) result.textContent = read ? '既読にしました' : '未読に戻しました';
+      } else if (content) result.textContent = 'Reply sent';
+      else if (sent) result.textContent = `Sent ${sent} to ${card.issue_key}`;
+      else if (changed) result.textContent = read ? 'Marked as read' : 'Marked as unread';
       else if (!read) {
         skipped++;
-        result.textContent = '未読のまま残しました。次に開くと再表示されます';
+        result.textContent = 'Kept unread. It will appear again next time you open this.';
       }
       if (view === 'list' && !changed && pinAction) last.index = -1;
       else cards.splice(index, 1);
@@ -868,7 +868,7 @@ function bindInbox(dialog: HTMLDialogElement, project: string, fetchPage: (query
   reply.onclick = () => {
     replyRequestId = operationId();
     form.hidden = false;
-    form.querySelector('label')!.textContent = cards.at(0)?.is_internal ? '社内メモで返信（ゲストには非公開）' : '課題にコメントを追加';
+    form.querySelector('label')!.textContent = cards.at(0)?.is_internal ? 'Reply with Internal Note (hidden from guests)' : 'Add a comment to this issue';
     updateControls();
     text.focus();
   };

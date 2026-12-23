@@ -38,10 +38,10 @@ export function vertexKind(style: Map<string, string>, warn: Warn): VertexKind {
     case 'rhombus':
       return 'diamond';
     case 'swimlane':
-      warn('レーンをフレームに置き換えました');
+      warn('Replaced swimlane with frame');
       return 'frame';
     default:
-      warn('未対応の図形を矩形に置き換えました: ' + shape.slice(0, 64));
+      warn('Replaced unsupported shape with rectangle: ' + shape.slice(0, 64));
       return 'rect';
   }
 }
@@ -92,7 +92,7 @@ export function cellStyle(style: Map<string, string>, warn: Warn, box?: Box) {
     if (!color) continue;
     if (color === 'none') result[property] = 'transparent';
     else if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(color)) result[property] = color;
-    else warn('未対応の色指定: ' + key);
+    else warn('Unsupported color: ' + key);
   }
   for (const [key, property] of [
     ['strokeWidth', 'width'],
@@ -101,7 +101,7 @@ export function cellStyle(style: Map<string, string>, warn: Warn, box?: Box) {
     if (!style.has(key)) continue;
     const size = Number(style.get(key));
     if (size >= (property === 'fontSize' ? 1 : 0) && size <= 1024) result[property] = size;
-    else warn('範囲外のサイズ指定: ' + key);
+    else warn('Size out of range: ' + key);
   }
   const align = style.get('align');
   if (align === 'left' || align === 'right' || align === 'center')
@@ -112,7 +112,7 @@ export function cellStyle(style: Map<string, string>, warn: Warn, box?: Box) {
   const radius = corners(style, box, omitted);
   if (radius) result.cornerRadius = radius;
   if (!box) arrows(style, result, omitted);
-  if (omitted.length) warn('再現できない装飾: ' + omitted.join(', '));
+  if (omitted.length) warn('Unsupported decoration: ' + omitted.join(', '));
   return result;
 }
 

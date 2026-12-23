@@ -31,7 +31,7 @@ function readInput(file: string): Buffer {
   try {
     return readFileSync(file);
   } catch (err) {
-    throw new UsageError(`ファイルを読み込めません: ${file}（${err instanceof Error ? err.message : String(err)}）`);
+    throw new UsageError(`Cannot read file: ${file} (${err instanceof Error ? err.message : String(err)})`);
   }
 }
 

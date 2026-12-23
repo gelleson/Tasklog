@@ -93,7 +93,7 @@ function makeLayer(host: HTMLElement, name: string) {
   layer.setAttribute('aria-hidden', 'true');
   host.append(layer);
   const ctx = layer.getContext('2d', { alpha: name !== 'still' });
-  if (!ctx) throw new Error('このブラウザでは図を描画できません。');
+  if (!ctx) throw new Error('This browser cannot render diagrams.');
   return ctx;
 }
 
@@ -349,7 +349,7 @@ export function mountCanvas(
         if (!disposed && index.page === page) invalidate();
       })
       .catch(() => {
-        if (!disposed && index.page === page) options.onError('アイコンを読み込めませんでした。通信状況を確認してください。');
+        if (!disposed && index.page === page) options.onError('Failed to load icons. Please check your connection.');
       });
   }
   function load(page: Page) {
